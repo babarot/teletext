@@ -161,7 +161,7 @@ func (d *document) check(m *model) tea.Cmd {
 	d.checking = j
 	return tea.Batch(
 		m.background(func() tea.Msg {
-			found, ok := files.Now(j.ctx, d.src.Look, known)
+			found, ok := files.Now(j.ctx, d.lookAt(j.ctx), known)
 			return nowMsg{d, j, found, ok}
 		}),
 		d.asks.after(checkTime, func() tea.Cmd {

@@ -16,9 +16,10 @@ import (
 // document is one document and where it is read, with all that goes on in the
 // background for it.
 type document struct {
-	src Source
-	tab tab
-	doc *doc.Doc // what is on the screen, or nil until it was read
+	src  Source
+	gate gate // of the calls to src
+	tab  tab
+	doc  *doc.Doc // what is on the screen, or nil until it was read
 	// err is why the file cannot be read now: it is not there (fs.ErrNotExist)
 	// or another reason. doc stays what it was.
 	err error
@@ -80,7 +81,9 @@ type syntaxMsg struct {
 	code highlight.Code
 }
 
-func newDocument(s Source) *document { return &document{src: s, found: map[doc.Key]bool{}} }
+func newDocument(s Source) *document {
+	return &document{src: s, gate: newGate(), found: map[doc.Key]bool{}}
+}
 
 // open reads the document, for the first time or once more. What comes from a
 // pipe can be read once, so nothing but the end of the program and of its tab
@@ -98,9 +101,9 @@ func (d *document) open(m *model) tea.Cmd {
 	return m.background(func() tea.Msg {
 		var is files.Found
 		if d.src.Look != nil {
-			is = d.src.Look()
+			is = d.lookAt(j.ctx)()
 		}
-		src, stamp, err := d.src.Read(j.ctx)
+		src, stamp, err := d.readFile(j.ctx)
 		if err != nil {
 			return loadedMsg{of: d, job: j, stamp: is.Stamp, err: err}
 		}

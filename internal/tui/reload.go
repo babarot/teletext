@@ -55,7 +55,7 @@ func (d *document) follow(m *model, known files.Found) tea.Cmd {
 	j := m.newJob()
 	d.looking = j
 	return m.background(func() tea.Msg {
-		found, err := files.Next(j.ctx, d.src.Look, known)
+		found, err := files.Next(j.ctx, d.lookAt(j.ctx), known)
 		if err != nil {
 			return nil
 		}
