@@ -125,9 +125,14 @@ func (l *Layout) pictureIn(pics *[]shown, x *box, span int, ask bool) Drawn {
 	return d
 }
 
+// inText reports whether a picture can be in a line of the text of x.
+func (d Drawn) inText(x *box, room int) bool {
+	return d.Stage == Ready && (d.Rows <= 1 && d.Cols <= room || d.Rows > 1 && x.b.Kind != doc.Table)
+}
+
 // inText adds a picture to a line of text, if it can be there.
 func (l *Layout) inText(out *[]piece, p piece, d Drawn, from, to, room int, x *box, span int) bool {
-	if d.Stage != Ready || d.Rows > 1 && x.b.Kind == doc.Table || d.Rows <= 1 && d.Cols > room {
+	if !d.inText(x, room) {
 		return false
 	}
 	p.off, p.n, p.whole = int32(from), int32(to-from), true
