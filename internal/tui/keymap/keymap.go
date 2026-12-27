@@ -104,7 +104,7 @@ func Bind(bindings []Binding) (Map, []Problem) {
 		}
 		if p, ok := check(b.Keys); !ok {
 			p.Binding = i
-			p.Reason += rest(defs[at])
+			p.Reason += InUse(defs[at].Keys)
 			problems = append(problems, p)
 			continue
 		}
@@ -122,7 +122,7 @@ func Bind(bindings []Binding) (Map, []Problem) {
 			if key, other, ok := m.clash(d.Action, defs); ok {
 				falls = append(falls, Problem{
 					Binding: i, Key: slices.Index(m.keys[d.Action], key), Taken: other.Action,
-					Reason: fmt.Sprintf("%q is taken by %q", key, other.Does) + rest(d),
+					Reason: fmt.Sprintf("%q is taken by %q", key, other.Does) + InUse(d.Keys),
 				})
 			}
 		}
@@ -140,15 +140,16 @@ func Bind(bindings []Binding) (Map, []Problem) {
 	return m, problems
 }
 
-// rest tells what an action does with after a mistake.
-func rest(d Def) string {
-	switch len(d.Keys) {
+// InUse ends the reason of a mistake with the keys that the action has all the
+// same.
+func InUse(keys []string) string {
+	switch len(keys) {
 	case 0:
 		return "; it is left without a key"
 	case 1:
-		return "; " + d.Keys[0] + " is used"
+		return "; " + keys[0] + " is used"
 	}
-	return "; " + strings.Join(d.Keys, " and ") + " are used"
+	return "; " + strings.Join(keys, " and ") + " are used"
 }
 
 // clash is the first key of an action that another has too.

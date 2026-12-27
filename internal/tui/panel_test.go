@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -435,4 +437,26 @@ func TestPanelScreens(t *testing.T) {
 			golden(t, fmt.Sprintf("panel-%d", w), b.String())
 		})
 	}
+}
+
+// TestPanelTellsTheKeysInUse has a key that was written wrong while the program
+// runs, which leaves the one from before.
+func TestPanelTellsTheKeysInUse(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	write := func(src string) {
+		if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("[keys]\nclose_tab = \"X\"\n")
+	f, _ := config.Follow(path, "")
+	write("[keys]\nclose_tab = \"P\"\n")
+	file := f.Read()
+	in(t, 150, 44, "text\n", nil, func(x *world) {
+		x.conf.news <- file
+		x.settle()
+		x.keys(",")
+		x.has("config.toml has 1 mistake", "X is used")
+		x.hasNot("x is used")
+	})
 }

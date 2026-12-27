@@ -147,6 +147,31 @@ func TestFollowWithMistakes(t *testing.T) {
 	})
 }
 
+// TestFollowTellsTheKeysInUse has a mistake in a key tell which keys there are
+// then, and those are the ones from before while teletext runs.
+func TestFollowTellsTheKeysInUse(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	write(t, path, "[keys]\nclose_tab = [\"X\", \"z\"]\nedit = []\noutline = [\"T\"]\nquit = [\"x y\"]\n")
+	f, file := Follow(path, "")
+	is := func(want string) {
+		t.Helper()
+		var got []string
+		for _, p := range file.Problems {
+			got = append(got, p.Message())
+		}
+		if s := strings.Join(got, "\n"); s != want {
+			t.Errorf("it tells\n%s\nand not\n%s", s, want)
+		}
+	}
+	is(`keys.quit: "x y" is not a key; q is used`)
+	write(t, path, "[keys]\nclose_tab = \"P\"\nedit = \"P\"\noutline = \"qq\"\nquit = \"x y\"\n")
+	file = f.Read()
+	is(`keys.close_tab: "P" is taken by "Find a file by name"; X and z are used
+keys.edit: "P" is taken by "Find a file by name"; it is left without a key
+keys.outline: "qq" is not a key; T is used
+keys.quit: "x y" is not a key; q is used`)
+}
+
 // The colors on the screen stay while a theme is written.
 func TestFollowAThemeWithMistakes(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)

@@ -211,6 +211,14 @@ func (f *Follower) keep(file *File) {
 		}
 	}
 	file.Settings.Keys = keepKeys(file.Settings.Keys, f.good.Keys, wrong)
+	for i := range file.Problems {
+		p := &file.Problems[i]
+		for _, d := range keymap.Defs() {
+			if says, ok := strings.CutSuffix(p.Reason, keymap.InUse(d.Keys)); ok && p.Setting == d.Name() {
+				p.Reason = says + keymap.InUse(file.Settings.Keys.Bound(d.Action))
+			}
+		}
+	}
 }
 
 // keepKeys is now, with the keys that the actions with a mistake had in good. A
