@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -31,6 +32,8 @@ type sim struct {
 	*memory
 	of    map[*document]*memory
 	at    *document // that memory is of
+	all   []step
+	hush  atomic.Int64 // how long the terminal takes to be quiet
 	edits int
 }
 
@@ -285,6 +288,33 @@ var steps = []step{
 		}
 		of.write(strings.Join(lines, "\n"))
 		return fmt.Sprintf("%d at %d, %d", n, i, s.edits)
+	}},
+	{"editor", 6, false, func(s *sim) string {
+		s.hush.Store(int64([]time.Duration{0, 0, 150 * time.Millisecond, 500 * time.Millisecond, hushTime + time.Second}[s.r.IntN(5)]))
+		what := []string{"nothing", "edit", "add lines", "save", "lose"}[s.r.IntN(5)]
+		ends := []error{nil, Exited(1), errClosed}[s.r.IntN(3)]
+		open := time.Duration(s.r.IntN(3000)) * time.Millisecond
+		s.editor.ends = ends
+		s.editor.do = func() {
+			time.Sleep(open)
+			did := what
+			if i := slices.IndexFunc(s.all, func(st step) bool { return st.name == what }); i >= 0 {
+				did += " " + s.all[i].do(s)
+			}
+			s.did = append(s.did, "in the editor: "+did)
+		}
+		for i := 0; i < 30 && (s.m.over != nil || s.m.doc().coming); i++ { // else it is seldom opened
+			if s.m.over != nil {
+				s.keyNow("esc")
+			}
+			s.pass(100 * time.Millisecond)
+		}
+		was := s.m.inEditor()
+		s.keyNow("e")
+		if was || !s.m.inEditor() {
+			return "it does not open"
+		}
+		return fmt.Sprint(what, ", ", ends)
 	}},
 	{"save", 1, false, func(s *sim) string { of := s.any(); of.file.write(of.file.says()); return "" }},
 	{"lose", 2, false, func(s *sim) string { s.any().file.lose(errGone); return "" }},
@@ -633,7 +663,8 @@ func simulate(t *testing.T, seed int, open []string) {
 		}
 		x.world.shows.Protocol, x.world.easel.draw = shows, drawAny
 	}, func(x *world) {
-		s.world = x
+		s.world, s.all = x, steps
+		x.hushes = func() time.Duration { return time.Duration(s.hush.Load()) }
 		s.follow()
 		defer func() {
 			if x.t.Failed() {
@@ -675,7 +706,11 @@ func simulate(t *testing.T, seed int, open []string) {
 			}
 		}
 		// In the end the screen is that of the state, however it came about
+		x.settle() // an editor can take longer than a pass
 		x.pass(time.Minute)
+		if x.m.inEditor() || x.m.editing.stale {
+			x.t.Fatal("the editor is still there")
+		}
 		if d, is := x.m.doc(), s.file.look(); is.Err != nil && d.err != is.Err && d.doc != nil { //nolint:errorlint // it is the very one
 			x.t.Errorf("the file has %v, and the document %v", is.Err, d.err)
 		}
