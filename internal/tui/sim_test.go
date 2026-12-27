@@ -108,6 +108,19 @@ var steps = []step{
 		s.send(tea.BackgroundColorMsg{Color: s.back})
 		return ""
 	}},
+	{"turn", 3, false, func(s *sim) string {
+		g := []ground{night, day}[s.r.IntN(2)]
+		s.wears(g)
+		if s.r.IntN(3) > 0 {
+			s.tells(g.dark)
+		}
+		return fmt.Sprint("dark ", g.dark)
+	}},
+	{"focus", 2, false, func(s *sim) string {
+		s.send(tea.BlurMsg{})
+		s.send(tea.FocusMsg{})
+		return ""
+	}},
 	{"emoji", 1, false, func(s *sim) string {
 		s.send(tea.ModeReportMsg{Mode: ansi.ModeUnicodeCore, Value: ansi.ModeReset})
 		return ""
@@ -335,11 +348,12 @@ func simulate(t *testing.T, seed int, src string) {
 		if d := x.m.doc(); d.doc.Source() != x.disk.says() || d.err != nil {
 			x.t.Fatalf("the screen is not that of the file, with %v", d.err)
 		}
-		var now strings.Builder
-		for _, l := range x.m.screen().Lines {
-			now.WriteString(l.String() + "\n")
+		x.send(tea.FocusMsg{})
+		x.pass(time.Minute)
+		if is := x.m.terminal.known.Background; is != x.back {
+			x.t.Errorf("the colors go with %v on a terminal of %v", is, x.back)
 		}
-		if want := s.anew(src); now.String() != want {
+		if want := s.anew(src); x.styles() != want {
 			x.t.Errorf("drawn anew the screen is\n%s", want)
 		}
 	})

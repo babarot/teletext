@@ -189,14 +189,14 @@ func (p *program) modesLeft() []string {
 			on[mode] = m[2] == "h"
 		}
 	}
-	const cursor, wrap, altScreen, mouse = "25", "7", "1049", "1002"
+	const cursor, wrap, altScreen, mouse, focus, lightDark = "25", "7", "1049", "1002", "1004", "2031"
 	var wrong []string
 	for mode, is := range on {
 		if is != (mode == cursor || mode == wrap) { // the two a shell has on
 			wrong = append(wrong, fmt.Sprintf("mode %s was left %v", mode, is))
 		}
 	}
-	for _, mode := range []string{cursor, altScreen, mouse} {
+	for _, mode := range []string{cursor, altScreen, mouse, focus, lightDark} {
 		if _, ok := on[mode]; !ok {
 			wrong = append(wrong, fmt.Sprintf("mode %s was never set", mode))
 		}
@@ -375,6 +375,49 @@ func TestProgramReload(t *testing.T) {
 	if log := p.log(); strings.Contains(log, "Good") {
 		t.Errorf("the text is in the log:\n%s", log)
 	}
+}
+
+// TestProgramTurns has the terminal turn light and dark again, and looks at every
+// cell of it.
+func TestProgramTurns(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{
+		"letter.md": letter, ".config/teletext/config.toml": "[theme]\ndark = \"github-dark\"\nlight = \"github-light\"\n",
+	}})
+	filled := func(want color.RGBA) func() bool {
+		return func() bool {
+			p.mu.Lock()
+			defer p.mu.Unlock()
+			for y := range p.emu.Height() {
+				for x := range p.emu.Width() {
+					c := p.emu.CellAt(x, y)
+					if c == nil || c.Style.Bg == nil {
+						return false
+					}
+					r, g, b, _ := c.Style.Bg.RGBA()
+					if (color.RGBA{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), 0xff}) != want { //nolint:gosec // it is 8 bits then
+						return false
+					}
+				}
+			}
+			return true
+		}
+	}
+	dark, light := color.RGBA{0x0d, 0x11, 0x17, 0xff}, color.RGBA{0xff, 0xff, 0xff, 0xff}
+	turn := func(back color.RGBA, tells string) {
+		p.mu.Lock()
+		p.emu.SetDefaultBackgroundColor(back)
+		p.mu.Unlock()
+		p.types(tells)
+	}
+	p.wants("Good morning.")
+	p.until("all is dark", filled(dark))
+	turn(light, "\x1b[?997;2n")
+	p.until("all is light", filled(light))
+	turn(color.RGBA{0x10, 0x10, 0x10, 0xff}, "\x1b[I") // only the focus is back
+	p.until("all is dark again", filled(dark))
+	p.types("q")
+	p.ends(0)
 }
 
 // TestProgramEnds ends it in every way there is from outside.

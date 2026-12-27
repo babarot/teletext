@@ -63,7 +63,8 @@ func Run(ctx context.Context, o Options) error {
 		return err
 	}
 	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler())
-	_, err = p.Run()
+	_, err = p.Run() // it returns after a panic too
+	_, _ = io.WriteString(o.Out, stopListening)
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
 		return nil // it was asked to end from outside
 	}

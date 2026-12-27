@@ -71,7 +71,7 @@ func TestPanicGivesTheTerminalBack(t *testing.T) {
 	if l := string(log); !strings.Contains(l, "msg=panic what=string") || strings.Contains(l, secret) {
 		t.Errorf("the log is %q", l)
 	}
-	for _, mode := range []string{"1049", "1002"} {
+	for _, mode := range []string{"1049", "1002", "1004", "2031"} {
 		on, off := strings.LastIndex(s, "\x1b[?"+mode+"h"), strings.LastIndex(s, "\x1b[?"+mode+"l")
 		if on < 0 || off < on {
 			t.Errorf("mode %s is set at %d and reset at %d", mode, on, off)

@@ -10,12 +10,14 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/files"
@@ -38,6 +40,9 @@ type world struct {
 	// long. Without a background it does not answer.
 	back, fore color.Color
 	sixteen    [16]string
+	wearing    sync.Mutex   // for the three
+	listens    atomic.Bool  // whether it was asked to tell when its colors change
+	asked      atomic.Int32 // how often it was asked for its background
 	lag        func() time.Duration
 	// layout is how long it takes until rows are there.
 	layout func() time.Duration
@@ -225,7 +230,13 @@ func (x *world) took(msg tea.Msg) {
 	case nil:
 		return
 	case tea.RawMsg:
-		for i, c := range x.sixteen {
+		switch msg.Msg {
+		case ansi.SetModeLightDark:
+			x.listens.Store(true)
+		case ansi.ResetModeLightDark:
+			x.listens.Store(false)
+		}
+		for i, c := range x.worn().sixteen {
 			if c != "" && strings.Contains(fmt.Sprint(msg.Msg), fmt.Sprintf("\x1b]4;%d;?\x07", i)) {
 				x.msgs <- uv.UnknownOscEvent(fmt.Sprintf("\x1b]4;%d;%s\x1b\\", i, c))
 			}
@@ -240,13 +251,14 @@ func (x *world) took(msg tea.Msg) {
 	v := reflect.ValueOf(msg)
 	switch v.Type() {
 	case reflect.TypeOf(tea.RequestBackgroundColor()):
-		if x.back != nil {
+		x.asked.Add(1)
+		if is := x.worn().back; is != nil {
 			time.Sleep(x.lag())
-			x.msgs <- tea.BackgroundColorMsg{Color: x.back}
+			x.msgs <- tea.BackgroundColorMsg{Color: is}
 		}
 	case reflect.TypeOf(tea.RequestForegroundColor()):
-		if x.back != nil {
-			x.msgs <- tea.ForegroundColorMsg{Color: x.fore}
+		if is := x.worn(); is.back != nil {
+			x.msgs <- tea.ForegroundColorMsg{Color: is.fore}
 		}
 	case reflect.TypeOf(tea.Sequence(tea.Quit, tea.Quit)()):
 		for i := range v.Len() {
@@ -322,6 +334,55 @@ func (x *world) keys(names ...string) {
 		x.send(tea.KeyPressMsg(k))
 		x.settle()
 	}
+}
+
+// ground are the colors of a terminal.
+type ground struct {
+	dark       bool
+	back, fore color.Color
+	sixteen    [16]string
+}
+
+var (
+	night = ground{dark: true, back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff},
+		sixteen: [16]string{1: "rgb:cc/66/66", 2: "rgb:b5/bd/68", 3: "rgb:f0/c6/74", 4: "rgb:81/a2/be", 5: "rgb:b2/94/bb", 6: "rgb:8a/be/b7", 8: "rgb:96/98/96"}}
+	day = ground{back: color.RGBA{0xff, 0xff, 0xff, 0xff}, fore: color.RGBA{0x24, 0x29, 0x2f, 0xff},
+		sixteen: [16]string{1: "rgb:cf/22/2e", 2: "rgb:11/63/29", 3: "rgb:4d/2d/00", 4: "rgb:09/69/da", 5: "rgb:82/50/df", 6: "rgb:1b/7c/83"}} // and it does not tell of 8
+)
+
+// wears has the terminal have other colors, and tell nobody.
+func (x *world) wears(g ground) {
+	x.wearing.Lock()
+	defer x.wearing.Unlock()
+	x.back, x.fore, x.sixteen = g.back, g.fore, g.sixteen
+}
+
+// worn are the colors that it has now.
+func (x *world) worn() ground {
+	x.wearing.Lock()
+	defer x.wearing.Unlock()
+	return ground{back: x.back, fore: x.fore, sixteen: x.sixteen}
+}
+
+// tells has the terminal say that it is dark or light now, if it was asked to.
+func (x *world) tells(dark bool) {
+	if !x.listens.Load() {
+		return
+	}
+	if dark {
+		x.send(uv.DarkColorSchemeEvent{})
+	} else {
+		x.send(uv.LightColorSchemeEvent{})
+	}
+}
+
+// styles is the screen as the terminal takes it.
+func (x *world) styles() string {
+	var b strings.Builder
+	for _, l := range x.m.screen().Lines {
+		b.WriteString(l.String() + "\n")
+	}
+	return b.String()
 }
 
 func (x *world) resize(w, h int) {

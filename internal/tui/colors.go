@@ -15,9 +15,21 @@ import (
 	"github.com/babarot/teletext/internal/tui/theme"
 )
 
-// answerTime is how long the first screen waits for the terminal to tell its
-// colors. Without the wait a dark theme would flash up on a light terminal.
-const answerTime = 100 * time.Millisecond
+const (
+	// answerTime is how long the first screen waits for the terminal to tell
+	// its colors. Without the wait a dark theme would flash up on a light
+	// terminal.
+	answerTime = 100 * time.Millisecond
+	// silence is how long it is until a terminal is taken not to answer.
+	silence = time.Second
+	// turnTime is how long a terminal gets that told of new colors and has the
+	// old ones still.
+	turnTime = 200 * time.Millisecond
+)
+
+// stopListening takes back what listen asked for. The end of the program writes
+// it too, since nothing else does.
+const stopListening = ansi.ResetModeLightDark
 
 // terminal is what the terminal tells of its colors.
 type terminal struct {
@@ -27,25 +39,77 @@ type terminal struct {
 	told   theme.Terminal
 	waits  bool // nothing is drawn yet
 	answer timer
+
+	asking bool // answers are on their way
+	again  bool // and are of no use, since the colors changed meanwhile
+	silent timer
+	// said is what the terminal called itself when it told of a change: "" or
+	// one of the sides. Its colors go before that, once they are known.
+	said  string
+	retry bool // to ask once more is worth it
+	turn  timer
 }
 
-// askTerminal asks the terminal for its colors.
+// listen has the terminal tell when it turns light or dark. Not all can.
+func (m *model) listen() tea.Cmd { return tea.Raw(ansi.SetModeLightDark) }
+
+// unlisten has it tell no more, for a program that takes the terminal over for a
+// while. After that comes listen, and ask for what was missed.
+func (m *model) unlisten() tea.Cmd { return tea.Raw(stopListening) }
+
+// firstAsk is ask, with the first screen waiting for the answer.
+func (m *model) firstAsk() tea.Cmd {
+	m.terminal.waits = true
+	return tea.Batch(m.ask(), m.terminal.answer.after(answerTime, func() tea.Cmd {
+		m.terminal.waits = false
+		return nil
+	}))
+}
+
+// ask asks the terminal for its colors, unless the answers are on their way.
 //
 // The background is asked for last. A terminal answers in order, so that one
 // tells that all the others are there.
-func (m *model) askTerminal() tea.Cmd {
-	m.terminal.waits = true
+func (m *model) ask() tea.Cmd {
+	t := &m.terminal
+	if t.asking {
+		return nil
+	}
+	t.asking, t.again, t.told = true, false, theme.Terminal{}
 	var sixteen strings.Builder
-	for i := range len(m.terminal.told.ANSI) {
+	for i := range len(t.told.ANSI) {
 		fmt.Fprintf(&sixteen, "\x1b]4;%d;?\x07", i)
 	}
 	return tea.Batch(
 		tea.Sequence(tea.Raw(sixteen.String()), tea.RequestForegroundColor, tea.RequestBackgroundColor),
-		m.terminal.answer.after(answerTime, func() tea.Cmd {
-			m.terminal.waits = false
-			return nil
-		}),
+		t.silent.after(silence, m.onSilence),
 	)
+}
+
+// onTurn takes in that the terminal is dark or light now.
+func (m *model) onTurn(side string) tea.Cmd {
+	t := &m.terminal
+	t.said, t.retry = side, true
+	return m.askAnew()
+}
+
+// askAnew is ask, and answers that are on their way do not count.
+func (m *model) askAnew() tea.Cmd {
+	if m.terminal.asking {
+		m.terminal.again = true
+		return nil
+	}
+	return m.ask()
+}
+
+// onSilence goes by what the terminal called itself, when it tells no colors.
+func (m *model) onSilence() tea.Cmd {
+	t := &m.terminal
+	t.asking = false
+	if t.said == "" {
+		return nil
+	}
+	return m.know(theme.Terminal{SchemeKnown: true, SchemeDark: t.said == theme.Dark})
 }
 
 // onColor takes in an answer.
@@ -60,11 +124,30 @@ func (m *model) onColor(msg tea.Msg) tea.Cmd {
 		t.told.Foreground = msg.Color
 	case tea.BackgroundColorMsg:
 		t.told.Background = msg.Color
-		t.known, t.waits = t.told, false
+		t.asking = false
+		t.silent.stop()
+		if t.again {
+			return m.ask()
+		}
+		t.waits = false
 		t.answer.stop()
-		return m.retheme()
+		cmd := m.know(t.told)
+		if t.retry && t.said != "" && t.told.Dark() != (t.said == theme.Dark) {
+			t.retry = false
+			cmd = tea.Batch(cmd, t.turn.after(turnTime, m.askAnew))
+		}
+		return cmd
 	}
 	return nil
+}
+
+// know draws with the colors of the terminal.
+func (m *model) know(is theme.Terminal) tea.Cmd {
+	if is == m.terminal.known {
+		return nil
+	}
+	m.terminal.known = is
+	return m.retheme()
 }
 
 // oneOf16 reads the answer about one of the 16 colors.

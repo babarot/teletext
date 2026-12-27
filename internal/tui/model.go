@@ -68,7 +68,8 @@ func (m *model) doc() *document { return m.docs[m.shown] }
 
 func (m *model) Init() tea.Cmd {
 	return tea.Batch(
-		m.askTerminal(),
+		m.listen(),
+		m.firstAsk(),
 		m.follow(),
 		m.doc().open(m),
 		m.patient.after(patience, func() tea.Cmd {
@@ -93,6 +94,12 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onMode(msg)
 	case tea.BackgroundColorMsg, tea.ForegroundColorMsg, uv.UnknownOscEvent:
 		return m.onColor(msg)
+	case uv.DarkColorSchemeEvent:
+		return m.onTurn(theme.Dark)
+	case uv.LightColorSchemeEvent:
+		return m.onTurn(theme.Light)
+	case tea.FocusMsg:
+		return m.ask() // its colors may have changed without a word
 	case tea.KeyPressMsg:
 		return m.onKey(msg)
 	case tea.MouseClickMsg, tea.MouseReleaseMsg, tea.MouseMotionMsg:
@@ -150,6 +157,7 @@ func (m *model) View() tea.View {
 	v := tea.NewView(b.String())
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
+	v.ReportFocus = true
 	// Without this a terminal may tell of < as shift and a comma.
 	v.KeyboardEnhancements.ReportAlternateKeys = true
 	return v
