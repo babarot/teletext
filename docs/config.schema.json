@@ -86,12 +86,12 @@
       "properties": {
         "japanese": {
           "default": "",
-          "description": "The font of Japanese characters. Empty, teletext looks for one on this computer.",
+          "description": "The font of the Japanese characters in diagrams and formulas that fonts.latin does not have. Empty, it is IBM Plex Sans JP or Hiragino Kaku Gothic, the first that this computer has.",
           "type": "string"
         },
         "latin": {
           "default": "",
-          "description": "The font of Latin letters. Empty, it is the one that comes with teletext.",
+          "description": "The font of Latin letters in diagrams, and of Japanese characters as well where it has them. Empty, it is Helvetica or Arial, the first that this computer has. Formulas have a font of their own, which comes with teletext.",
           "type": "string"
         }
       },

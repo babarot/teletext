@@ -79,7 +79,7 @@ type Tabs struct{ Show, Sort string }
 // Release is what teletext does about its own releases.
 type Release struct{ Check bool }
 
-// Fonts are the fonts of diagrams and math. An empty one is that of teletext.
+// Fonts are the fonts of diagrams and math. An empty one is chosen by teletext.
 type Fonts struct{ Latin, Japanese string }
 
 // Open is the commands that open things outside teletext. An empty one leaves
@@ -273,10 +273,10 @@ func All() []Setting {
 			field: func(s *Settings) any { return &s.Release.Check }},
 
 		{Name: "fonts.latin", Kind: String, check: checkFont,
-			Does:  "The font of Latin letters. Empty, it is the one that comes with teletext.",
+			Does:  "The font of Latin letters in diagrams, and of Japanese characters as well where it has them. Empty, it is Helvetica or Arial, the first that this computer has. Formulas have a font of their own, which comes with teletext.",
 			field: func(s *Settings) any { return &s.Fonts.Latin }},
 		{Name: "fonts.japanese", Kind: String, check: checkFont,
-			Does:  "The font of Japanese characters. Empty, teletext looks for one on this computer.",
+			Does:  "The font of the Japanese characters in diagrams and formulas that fonts.latin does not have. Empty, it is IBM Plex Sans JP or Hiragino Kaku Gothic, the first that this computer has.",
 			field: func(s *Settings) any { return &s.Fonts.Japanese }},
 
 		{Name: "open.editor", Kind: String, check: checkEditor,
