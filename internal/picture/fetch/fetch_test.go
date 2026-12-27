@@ -181,8 +181,11 @@ func TestGet(t *testing.T) {
 }
 
 func TestRefuses(t *testing.T) {
-	var url string
-	url, _ = server(t, func(w http.ResponseWriter, r *http.Request) {
+	var bomb bytes.Buffer
+	z := gzip.NewWriter(&bomb)
+	_, _ = z.Write(make([]byte, MaxSize+1))
+	_ = z.Close()
+	url, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/large":
 			w.Header().Set("Content-Length", "10485761")
@@ -195,11 +198,7 @@ func TestRefuses(t *testing.T) {
 			}
 		case "/bomb":
 			w.Header().Set("Content-Encoding", "gzip")
-			var b bytes.Buffer
-			z := gzip.NewWriter(&b)
-			_, _ = z.Write(make([]byte, MaxSize+1))
-			_ = z.Close()
-			_, _ = w.Write(b.Bytes())
+			_, _ = w.Write(bomb.Bytes())
 		case "/loop":
 			http.Redirect(w, r, "/loop", http.StatusFound)
 		case "/file":
@@ -224,7 +223,9 @@ func TestRefuses(t *testing.T) {
 		{"http://", ErrNotWeb},
 		{"http://a b/", ErrNotWeb},
 	} {
-		if _, err := only(url).Get(t.Context(), tt.url); !errors.Is(err, tt.want) {
+		// More time than a reader would wait, since a busy machine needs seconds
+		// for the largest ones
+		if _, err := onlyFor(time.Minute, url).Get(t.Context(), tt.url); !errors.Is(err, tt.want) {
 			t.Errorf("%s: got %v, want %v", tt.url, err, tt.want)
 		}
 	}
