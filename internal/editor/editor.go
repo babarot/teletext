@@ -10,6 +10,7 @@ import (
 	"cmp"
 	"errors"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -31,7 +32,7 @@ type Sources struct {
 
 // Command is a command that opens a file.
 type Command struct {
-	Script string // for sh -c
+	Script string // for sh, which is to be run with Args
 	// Program is the first word of it, to see whether it is there.
 	Program string
 	// Window tells that the editor has a window of its own and does not need the
@@ -83,6 +84,55 @@ func For(s Sources, file string, line int) (Command, error) {
 	}
 	c.Script = command + " " + e.args(file, line)
 	return c, nil
+}
+
+// Args are the arguments for sh to run the script with. A shell that waits for
+// the editor would come between the two: it ends by the ctrl+c that was for
+// the editor, once that has ended, and alone by a signal to it. So the editor
+// takes the place of the shell, which only some do by themselves. A script
+// that is not surely one program, with variables before it, stays as it is.
+func (c Command) Args() []string {
+	name, end := program(c.Script)
+	start := end - len(name)
+	if q := c.Script[max(end-1, 0):end]; (q == `"` || q == "'") && !strings.Contains(name, q) {
+		start -= 2
+	}
+	words := strings.Fields(name) // a tab does not end the name
+	if start < 0 || len(words) == 0 || !variables.MatchString(c.Script[:start]) || !single(c.Script[:start]) || !single(c.Script) || slices.Contains(ofShell, words[0]) {
+		return []string{"-c", c.Script}
+	}
+	return []string{"-c", c.Script[:start] + "exec " + c.Script[start:]}
+}
+
+// variables are the settings of variables before a program, without the braces,
+// backslashes and spaces that would take more than this to read.
+var variables = regexp.MustCompile(`^[ \t]*([A-Za-z_][A-Za-z0-9_]*=[^ \t{}\\]*[ \t]+)*$`)
+
+// ofShell are words that only a shell knows, and exec does not.
+var ofShell = []string{"!", ".", "builtin", "command", "eval", "exec"}
+
+// single reports whether a script is one command, as far as can be told without
+// parsing it: it has nothing outside of quotes that could end one.
+func single(script string) bool {
+	if strings.Contains(script, "\n") { // after a backslash it joins two lines
+		return false
+	}
+	var open byte // the quote that is open, or 0
+	for i := 0; i < len(script); i++ {
+		switch c := script[i]; {
+		case c == '\\' && open != '\'':
+			i++
+		case open != 0:
+			if c == open {
+				open = 0
+			}
+		case c == '\'' || c == '"':
+			open = c
+		case strings.IndexByte(";|&<>()`#", c) >= 0:
+			return false
+		}
+	}
+	return open == 0
 }
 
 // fill puts the file and the line into a command. Inside of quotes the file is

@@ -195,12 +195,12 @@ func editConfig(cmd *cobra.Command, path string, env xdg.Env, stdin io.Reader) e
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	t := run.InTerminal(ctx, run.Cmd{
-		Name: "/bin/sh", Args: []string{"-c", c.Script}, Dir: filepath.Dir(path), Env: append(append(xdg.Env{}, env...), c.Vars[:]...), What: c.Program,
+		Name: "/bin/sh", Args: c.Args(), Dir: filepath.Dir(path), Env: append(append(xdg.Env{}, env...), c.Vars[:]...), What: c.Program,
 	})
 	t.SetStdin(stdin)
 	t.SetStdout(out)
 	t.SetStderr(cmd.ErrOrStderr())
-	if err := t.Run(); err != nil {
+	if err := t.Run(); err != nil && !run.Interrupted(err) {
 		return failure{err}
 	}
 	err = checkConfig(out, path)

@@ -54,6 +54,17 @@ func (t *Terminal) Run() error {
 	return nil
 }
 
+// Interrupted reports whether a program ended by ctrl+c. That can be a
+// shell between this process and an editor, which ended well before it.
+func Interrupted(err error) bool {
+	e, ok := errors.AsType[*exec.ExitError](err)
+	if !ok {
+		return false
+	}
+	status, ok := e.Sys().(syscall.WaitStatus)
+	return ok && status.Signaled() && status.Signal() == syscall.SIGINT
+}
+
 // Start starts a program that goes on by itself, also after this process, as
 // one with a window of its own does. It waits for settle to tell of one that
 // fails at once, and for no longer. Every error is an *Error.

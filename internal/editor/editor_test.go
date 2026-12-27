@@ -2,7 +2,9 @@ package editor
 
 import (
 	"errors"
+	"math/rand/v2"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -70,6 +72,81 @@ func TestFor(t *testing.T) {
 	}
 }
 
+func TestArgs(t *testing.T) {
+	t.Parallel()
+	for command, want := range map[string]string{
+		"vi":                             "exec vi +1 '/r/a'",
+		"A=b C= vi -u NONE":              "A=b C= exec vi -u NONE +1 '/r/a'",
+		`'/a b/vi'`:                      "exec '/a b/vi' +1 '/r/a'",
+		`x=1 "/a b/vi" 'a;b' "c&d" e\;f`: `x=1 exec "/a b/vi" 'a;b' "c&d" e\;f +1 '/r/a'`,
+		`A="b" C='d' vi`:                 `A="b" C='d' exec vi +1 '/r/a'`,
+		// What is not surely a program after variables is left as it is.
+		"${X:=vi}": "${X:=vi} '/r/a'", "A=b ${X:=vi}": "A=b ${X:=vi} '/r/a'", "A=${B:-x y} vi": "A=${B:-x y} vi '/r/a'",
+		`A=b\ c vi`:  `A=b\ c vi '/r/a'`,
+		`A=" c" vi`:  `A=" c" vi '/r/a'`,
+		"true && vi": "true && vi '/r/a'",
+		"vi | cat":   "vi | cat +1 '/r/a'",
+		"true\nvi":   "true\nvi '/r/a'",
+		"\\\n! vi":   "\\\n! vi '/r/a'",
+		"command vi": "command vi '/r/a'",
+		"exec\tvi":   "exec\tvi '/r/a'",
+		"exec vi":    "exec vi '/r/a'",
+		`A="b c" vi`: `A="b c" vi '/r/a'`,
+	} {
+		c, err := For(Sources{Editor: command}, "/r/a", 1)
+		if got := c.Args(); err != nil || len(got) != 2 || got[0] != "-c" || got[1] != want {
+			t.Errorf("%q gives %q, %v; want %q", command, got, err, want)
+		}
+	}
+}
+
+// TestArgsRunTheSame has sh run commands put together from pieces, as they are
+// and as Args has them: the same program gets the same arguments and variables.
+func TestArgsRunTheSame(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	for _, name := range []string{"one", "two"} {
+		script := "#!/bin/sh\nprintf '" + name + " [%s] [%s]' \"$A\" \"$B\"; for a; do printf ' <%s>' \"$a\"; done; echo\n"
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pieces := []string{"one", "two", " ", " ", " ", "A=", "B=", "x", `"`, `"`, "'", "'", `\`, "$A", "${B:-", "${B:=", "}", "=", ";", "&&", "#", "\t", "\n", "!", "one ", " two", "A=x "}
+	r := rand.New(rand.NewPCG(1, 2))
+	const enough = 40
+	taken := 0
+	for tries := 0; taken < enough && tries < 200000; tries++ {
+		var b strings.Builder
+		for range 2 + r.IntN(9) {
+			b.WriteString(pieces[r.IntN(len(pieces))])
+		}
+		c, err := For(Sources{Editor: b.String()}, "/r/a", 1)
+		if err != nil || c.Args()[1] == c.Script {
+			continue
+		}
+		run := func(script string) string {
+			cmd := exec.CommandContext(t.Context(), "/bin/sh", "-c", script)
+			cmd.Dir, cmd.Env = dir, []string{"PATH=" + dir}
+			out, err := cmd.Output()
+			if err != nil {
+				return "failed" // in words of the shell that need not be the same
+			}
+			return string(out)
+		}
+		was := run(c.Script)
+		if was == "failed" {
+			continue
+		}
+		taken++
+		if is := run(c.Args()[1]); is != was {
+			t.Errorf("%q gives %q, and as %q %q", c.Script, was, c.Args()[1], is)
+		}
+	}
+	if taken < enough {
+		t.Errorf("only %d commands ran", taken)
+	}
+}
+
 // TestNoNameRunsAnything has sh run each command, with a program that tells its
 // arguments as the editor.
 func TestNoNameRunsAnything(t *testing.T) {
@@ -96,7 +173,7 @@ func TestNoNameRunsAnything(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			out, err := run.Output(t.Context(), run.Cmd{Name: "sh", Args: []string{"-c", cmd.Script}, Dir: dir, Env: append(slices.Clip(env), cmd.Vars[:]...)})
+			out, err := run.Output(t.Context(), run.Cmd{Name: "sh", Args: cmd.Args(), Dir: dir, Env: append(slices.Clip(env), cmd.Vars[:]...)})
 			if string(out) != c.want || err != nil {
 				t.Errorf("%q gives %q, %v; want %q", cmd.Script, out, err, c.want)
 			}
@@ -155,6 +232,8 @@ func FuzzCheck(f *testing.F) {
 		}
 		if c, err := For(Sources{Setting: s}, "/r/a b.md", 1); err != nil || strings.Contains(c.Script, "\x00") {
 			t.Errorf("%q passes, and gives %q, %v", s, c.Script, err)
+		} else if args := c.Args(); !strings.Contains(args[1], c.Script) && strings.Replace(args[1], "exec ", "", 1) != c.Script && !strings.Contains(c.Script, "exec ") {
+			t.Errorf("%q becomes %q", c.Script, args[1])
 		}
 	})
 }

@@ -208,39 +208,69 @@ func TestConfigEditRunsNothingOfTheFile(t *testing.T) {
 	}
 }
 
-// TestConfigEditInterrupted sends the ctrl+c that a terminal sends to all that
-// run in it. It is for the editor, and the file is still checked.
-func TestConfigEditInterrupted(t *testing.T) {
-	if dir := os.Getenv("TELETEXT_TEST_EDIT"); dir != "" { // the process that is interrupted
+// TestConfigEditSignals runs an editor that keeps what it has when it is told
+// to end. A shell that stays between the two has signals of its own, and not
+// every sh gives its place to the last command by itself.
+func TestConfigEditSignals(t *testing.T) {
+	if os.Getenv("TELETEXT_TEST_EDIT") != "" { // the process that gets the signal
 		os.Exit(Run([]string{"config", "edit"}, os.Environ(), os.Stdin, os.Stdout, os.Stderr))
 	}
 	t.Parallel()
-	dir := t.TempDir()
-	fakeEditor(t, dir, "vi", "trap 'echo code.wrap = 1 >> \"$2\"; exit 0' INT; : > '"+dir+"/ready'; while :; do sleep 0.02; done")
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := exec.CommandContext(t.Context(), self, "-test.run=^TestConfigEditInterrupted$")
-	c.Env = []string{"TELETEXT_TEST_EDIT=" + dir, "XDG_CONFIG_HOME=" + dir, "PATH=" + dir + ":/usr/bin:/bin", "EDITOR=vi"}
-	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	var out bytes.Buffer
-	c.Stdout, c.Stderr = &out, &out
-	if err := c.Start(); err != nil {
-		t.Fatal(err)
-	}
-	stop := time.AfterFunc(patience, func() { _ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL) })
-	defer stop.Stop()
-	for until := time.Now().Add(patience); time.Now().Before(until); time.Sleep(10 * time.Millisecond) {
-		if _, err := os.Stat(filepath.Join(dir, "ready")); err == nil {
-			break
-		}
-	}
-	if err := syscall.Kill(-c.Process.Pid, syscall.SIGINT); err != nil {
-		t.Error(err)
-	}
-	err = c.Wait()
-	if e, ok := errors.AsType[*exec.ExitError](err); !ok || e.ExitCode() != 1 || !strings.Contains(out.String(), "code.wrap: must be true or false, not 1") {
-		t.Errorf("it ended with %v and printed\n%s", err, out.String())
+	// ctrl+c goes to all that run in the terminal. It is for the editor, and
+	// the file is still checked.
+	const checked = "code.wrap: must be true or false, not 1"
+	for _, tt := range []struct {
+		name, editor string
+		all          bool // the signal is for all that run in the terminal
+		signal       syscall.Signal
+		want         string
+	}{
+		{"ctrl+c", "vi", true, syscall.SIGINT, checked},
+		{"ctrl+c with a variable", "A=b vi", true, syscall.SIGINT, checked},
+		{"teletext is told to end with a quoted variable", `A="b" vi`, false, syscall.SIGTERM, "teletext: vi: "},
+		{"ctrl+c with more than one command", "true && vi", true, syscall.SIGINT, checked},
+		{"teletext is told to end", "vi", false, syscall.SIGTERM, "teletext: vi: "},
+		{"teletext is told to end with a variable", "A=b vi", false, syscall.SIGTERM, "teletext: vi: "},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			fakeEditor(t, dir, "vi", "for f; do :; done; trap 'echo code.wrap = 1 >> \"$f\"; : > "+dir+"/kept; exit 0' INT HUP; : > '"+dir+"/ready'; while :; do sleep 0.02; done")
+			self, err := os.Executable()
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := exec.CommandContext(t.Context(), self, "-test.run=^TestConfigEditSignals$")
+			c.Env = []string{"TELETEXT_TEST_EDIT=1", "XDG_CONFIG_HOME=" + dir, "PATH=" + dir + ":/usr/bin:/bin", "EDITOR=" + tt.editor}
+			c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+			var out bytes.Buffer
+			c.Stdout, c.Stderr = &out, &out
+			if err := c.Start(); err != nil {
+				t.Fatal(err)
+			}
+			group := -c.Process.Pid
+			defer func() { _ = syscall.Kill(group, syscall.SIGKILL) }() // an editor that is left
+			stop := time.AfterFunc(patience, func() { _ = syscall.Kill(group, syscall.SIGKILL) })
+			defer stop.Stop()
+			for until := time.Now().Add(patience); time.Now().Before(until); time.Sleep(10 * time.Millisecond) {
+				if _, err := os.Stat(filepath.Join(dir, "ready")); err == nil {
+					break
+				}
+			}
+			to := c.Process.Pid
+			if tt.all {
+				to = group
+			}
+			if err := syscall.Kill(to, tt.signal); err != nil {
+				t.Error(err)
+			}
+			err = c.Wait()
+			if e, ok := errors.AsType[*exec.ExitError](err); !ok || e.ExitCode() != 1 || !strings.Contains(out.String(), tt.want) {
+				t.Errorf("it ended with %v and printed\n%s", err, out.String())
+			}
+			if _, err := os.Stat(filepath.Join(dir, "kept")); err != nil {
+				t.Error("teletext ended before the editor did")
+			}
+		})
 	}
 }

@@ -32,6 +32,15 @@ func TestInTerminal(t *testing.T) {
 	}
 }
 
+func TestInterrupted(t *testing.T) {
+	t.Parallel()
+	for script, want := range map[string]bool{"kill -INT $$": true, "kill -TERM $$": false, "exit 130": false, "exit 0": false} {
+		if err := InTerminal(t.Context(), editing(t.TempDir(), script)).Run(); Interrupted(err) != want {
+			t.Errorf("%q ended with %v", script, err)
+		}
+	}
+}
+
 // An editor is told that its terminal is gone, by which it keeps what is
 // unsaved.
 func TestInTerminalHangsUp(t *testing.T) {
