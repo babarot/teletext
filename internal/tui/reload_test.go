@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -145,6 +146,42 @@ func TestReloadBeforeWhatIsRead(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// TestReloadInSeveralPlaces adds lines before what is read and after it, in the
+// same block at once.
+func TestReloadInSeveralPlaces(t *testing.T) {
+	var code, words, table strings.Builder
+	table.WriteString("| a | b |\n|---|---|\n")
+	for i := range 100 {
+		fmt.Fprintf(&code, "    call%d()\n", i)
+		fmt.Fprintf(&words, "Sentence %d of a paragraph that is too long for one row of so narrow a screen.  \n", i)
+		fmt.Fprintf(&table, "| row %d | x |\n", i)
+	}
+	for _, tt := range []struct{ src, line, more, at string }{
+		{"```go\n" + code.String() + "```\n", "    call%d()\n", "    new()\n", "call50()"},
+		{words.String(), "Sentence %d of", "A new one.  \n", "Sentence 50 "},
+		{words.String(), "Sentence %d of", "A new one.  \n", ""}, // the second row of one
+		{table.String(), "| row %d |", "| new | x |\n", "row 50 "},
+	} {
+		in(t, 70, 16, tt.src, with(t, "scrollbar", "never"), func(x *world) {
+			for !strings.Contains(x.lines()[1], cmp.Or(tt.at, "Sentence 50 ")) {
+				x.keys("j")
+			}
+			if tt.at == "" {
+				x.keys("j")
+			}
+			was, now := x.lines()[1:12], tt.src
+			for _, i := range []int{10, 98} {
+				at := fmt.Sprintf(tt.line, i)
+				now = strings.Replace(now, at, strings.Repeat(tt.more, 20)+at, 1)
+			}
+			x.changes(now)
+			if !slices.Equal(x.lines()[1:12], was) {
+				t.Errorf("%q was the first:\n%s", was[0], x.screen())
+			}
+		})
 	}
 }
 

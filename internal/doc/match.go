@@ -2,8 +2,10 @@ package doc
 
 import (
 	"cmp"
+	"iter"
 	"slices"
 	"sort"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -353,7 +355,8 @@ func (m *Moves) first() Place {
 	return Place{}
 }
 
-// carry is where byte off of a text is in what became of it.
+// carry is where byte off of a text is in what became of it. It looks at all of
+// the text, once for each call.
 func carry(old, now string, off int) int {
 	off = min(max(off, 0), len(old))
 	if old == now {
@@ -368,22 +371,131 @@ func carry(old, now string, off int) int {
 	for after < n-before && old[len(old)-1-after] == now[len(now)-1-after] {
 		after++
 	}
-	if before+after == n {
-		return slide(old, now, off, before)
-	}
+	common, once := before, before+after == n // the rest was only added, or taken away
 	for before > 0 && before < len(now) && !utf8.RuneStart(now[before]) {
 		before--
 	}
 	for after > 0 && !utf8.RuneStart(old[len(old)-after]) {
 		after--
 	}
-	switch {
-	case off <= before:
-		return off
-	case off >= len(old)-after:
-		return off + len(now) - len(old)
+	// All of the lines that the change is in, without the end of the last
+	from := strings.LastIndexByte(old[:before], '\n') + 1
+	rest := strings.IndexByte(old[len(old)-after:], '\n')
+	if rest < 0 {
+		rest = after
 	}
-	return before
+	rest = after - rest
+	was, is := old[from:len(old)-rest], now[from:len(now)-rest]
+	within := off >= from && off <= len(old)-rest
+	if within {
+		start := strings.LastIndexByte(was[:off-from], '\n') + 1
+		if line := lineAt(was, start); line != "" && onlyAt(was, line) >= 0 {
+			if at := onlyAt(is, line); at >= 0 {
+				return from + at + off - from - start
+			}
+		}
+	}
+	shifted := off + len(now) - len(old)
+	switch {
+	case once:
+		return slide(old, now, off, common)
+	case off < from:
+		return off
+	case !within, after > 0 && off >= len(old)-after:
+		return shifted
+	}
+	if to, ok := follow(was, is, off-from); ok {
+		return min(from+to, len(now))
+	}
+	return min(off, before)
+}
+
+// follow finds what is now where byte off of some lines was, when they changed in
+// several places and its line cannot be told. A line that is there once in each
+// is the same line, and the nearest one before leads to it.
+func follow(old, now string, off int) (int, bool) {
+	start := strings.LastIndexByte(old[:off], '\n') + 1
+	type seen struct{ old, now, at int }
+	lines := map[string]*seen{}
+	for line, at := range linesOf(old) {
+		s := lines[line]
+		if s == nil {
+			if at >= start {
+				continue
+			}
+			s = &seen{}
+			lines[line] = s
+		}
+		s.old++
+	}
+	for line, at := range linesOf(now) {
+		if s := lines[line]; s != nil {
+			s.now++
+			s.at = at
+		}
+	}
+	// was and is are where the two are the same, line by line, up to the place
+	was, is, found := 0, 0, false
+	for line, at := range linesOf(old) {
+		same := found && was == at && is <= len(now) && lineAt(now, is) == line
+		if at == start {
+			if same {
+				return is + off - start, true
+			}
+			break
+		}
+		if s := lines[line]; s.old == 1 && s.now == 1 {
+			was, is, found = at, s.at, true
+		} else if !same {
+			continue
+		}
+		was += len(line) + 1
+		is += len(line) + 1
+	}
+	return is, found
+}
+
+// onlyAt is where a line is in a text, or -1 when it is not there just once.
+func onlyAt(s, line string) int {
+	at := -1
+	for from := 0; from <= len(s); {
+		i := strings.Index(s[from:], line)
+		if i < 0 {
+			break
+		}
+		i += from
+		end := i + len(line)
+		if (i == 0 || s[i-1] == '\n') && (end == len(s) || s[end] == '\n') {
+			if at >= 0 {
+				return -1
+			}
+			at = i
+		}
+		next := strings.IndexByte(s[i:], '\n')
+		if next < 0 {
+			break
+		}
+		from = i + next + 1
+	}
+	return at
+}
+
+func lineAt(s string, at int) string {
+	line, _, _ := strings.Cut(s[at:], "\n")
+	return line
+}
+
+// linesOf is each line of a text and where it begins.
+func linesOf(s string) iter.Seq2[string, int] {
+	return func(yield func(string, int) bool) {
+		at := 0
+		for line := range strings.SplitSeq(s, "\n") {
+			if !yield(line, at) {
+				return
+			}
+			at += len(line) + 1
+		}
+	}
 }
 
 // slide is carry where something was only added, or only taken away. The two are

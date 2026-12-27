@@ -177,6 +177,10 @@ var steps = []step{
 		for k := range n { // each begins as the line that it comes before
 			lines = slices.Insert(lines, i+k, fmt.Sprintf("%sLine %d of %d", indent, k, s.edits))
 		}
+		if s.r.IntN(2) == 0 { // and in another place at once
+			at := s.r.IntN(len(lines))
+			lines = slices.Insert(lines, at, lines[at])
+		}
 		s.write(strings.Join(lines, "\n"))
 		return fmt.Sprintf("%d at %d, %d", n, i, s.edits)
 	}},

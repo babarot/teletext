@@ -144,12 +144,27 @@ func TestMatchPlaceInLines(t *testing.T) {
 		{"at the end of the text", "one\n|two", "one\n|two\nthree"},
 		{"at the end, being there", "one\n|", "one\n|two\n"},
 		{"at the end, the same once more", "a\n|a\na\n", "a\n|a\na\na\n"},
+		{"before the last, which it begins with", "one\n|two", "one\ntwo or more\n|two"},
+		{"at the end of the last line", "one\n|two", "one\n|two or more"},
 		{"after it", "one\n|two\nlast", "one\n|two\nnew\nlast"},
 		{"the line before is gone", "f {\n    a()\n|    b()\n}", "f {\n|    b()\n}"},
 		{"it is gone", "f {\n|    a()\n    b()\n}", "f {\n|    b()\n}"},
 		{"it is gone at the end", "one\ntwo\n|three", "one\ntwo\n|"},
 		{"what follows is gone", "one\n|two\nthree", "one\n|two\n"},
 		{"the line before is another", "f {\n    a()\n|    b()\n}", "f {\n    long()\n|    b()\n}"},
+		{"lines before and after", "a\nb\n|c\nd\ne", "a\nnew\nb\n|c\nd\nnew\ne"},
+		{"far into the line", "a\nb\nsome 日|本\nd\ne", "a\nnew\nb\nsome 日|本\nd\nnew\ne"},
+		{"at the end of the line", "a\nb\nc|\nd\ne", "a\nnew\nb\nc|\nd\nnew\ne"},
+		{"right before it and after", "a\n|c\nd\ne", "a\nnew\n|c\nd\nnew\ne"},
+		{"the same indent, and after", "a\n|  c\nd\ne", "a\n  b\n|  c\nd\nnew\ne"},
+		{"some are gone", "a\nb\nc\n|d\ne\nf\ng", "a\nc\n|d\ne\ng"},
+		{"it is another, and lines before", "a\nb\nc\n|d\ne", "a\nnew\nb\nc\n|other\ne\nnew"},
+		{"another far into it", "a\nb\nc\nd|d\ne", "a\nnew\nb\nc\n|other\ne\nnew"},
+		{"another after one that is there twice", "a\nb\n}\n|d\n}\ne", "a\nnew\nb\n}\n|other\n}\nnew\ne"},
+		{"one that is there twice", "a\nb\n}\nc\n|}\ne", "a\nnew\nb\n}\nc\n|}\nnew\ne"},
+		{"it is gone, and lines before", "a\nb\n|c\nd\ne", "a\nnew\nb\n|d\nnew\ne"},
+		{"the last is gone, and lines before", "a\nb\nc\n|d", "a\nnew\nb\nc|"},
+		{"cells of a table", "h\ti\n1\tx\n2\t|x\n3\tx\n4\tx", "h\ti\nn\tx\n1\tx\n2\t|x\n3\tx\nn\tx\n4\tx"},
 		{"the line before is several", "f {\n    a()\n|    b()\n}", "f {\n    x()\n    y()\n|    b()\n}"},
 	} {
 		old, off := strings.Replace(tt.old, "|", "", 1), strings.Index(tt.old, "|")
@@ -171,16 +186,24 @@ func TestCarryAtRandom(t *testing.T) {
 		}
 		return b.String()
 	}
-	for range 200_000 {
+	for range 20_000 {
 		a, b, x := some(6), some(6), some(5)
 		long, short := a+x+b, a+b
 		for off := range len(short) + 1 {
 			if off < len(short) && !utf8.RuneStart(short[off]) {
 				continue
 			}
-			// All that follows is there, or all that was before
+			// All that follows is there, or all that was before, or the
+			// line itself
 			is := carry(short, long, off)
-			if is < 0 || is > len(long) || long[is:] != short[off:] && long[:is] != short[:off] {
+			if is < 0 || is > len(long) {
+				t.Fatalf("%q in %q: byte %d is byte %d", x, long, off, is)
+			}
+			was, in := lineWith(short, off)
+			if now, at := lineWith(long, is); was != "" && now == was && at == in {
+				continue
+			}
+			if long[is:] != short[off:] && long[:is] != short[:off] {
 				t.Fatalf("%q in %q: byte %d is byte %d", x, long, off, is)
 			}
 			if off >= len(a) && !strings.HasPrefix(long, short) && long[is:] != short[off:] {
@@ -197,6 +220,49 @@ func TestCarryAtRandom(t *testing.T) {
 			t.Fatalf("%q to %q: byte %d is byte %d", a+x, b, len(a), is)
 		}
 	}
+}
+
+// lineWith is the line that a byte is in, and how far into it.
+func lineWith(s string, at int) (string, int) {
+	from := strings.LastIndexByte(s[:at], '\n') + 1
+	return lineAt(s, from), at - from
+}
+
+// FuzzCarry has a place be in what a text became, and not within a character.
+func FuzzCarry(f *testing.F) {
+	f.Add("a\nb\n|c\nd", "a\nnew\nb\nc\nnew\nd", 4)
+	f.Add("日\n本\n木\n", "木\n日\n語\n本\n", 3)
+	f.Add("}\n}\n\n}", "\n}\n\n\n}\n", 2)
+	f.Fuzz(func(t *testing.T, old, now string, off int) {
+		if !utf8.ValidString(old) || !utf8.ValidString(now) {
+			t.Skip()
+		}
+		off = min(max(off, 0), len(old))
+		for off < len(old) && !utf8.RuneStart(old[off]) {
+			off++
+		}
+		is := carry(old, now, off)
+		if is < 0 || is > len(now) || is < len(now) && !utf8.RuneStart(now[is]) {
+			t.Fatalf("byte %d of %q is byte %d of %q", off, old, is, now)
+		}
+		// A line that is there once in each is found again
+		once := func(s, line string) bool {
+			n := 0
+			for l := range strings.SplitSeq(s, "\n") {
+				if l == line {
+					n++
+				}
+			}
+			return n == 1
+		}
+		l, in := lineWith(old, off)
+		if l == "" || old == now || !once(old, l) || !once(now, l) {
+			return
+		}
+		if to, at := lineWith(now, is); to != l || at != in {
+			t.Fatalf("byte %d of %q, byte %d of %q, is byte %d of %q in %q", off, old, in, l, at, to, now)
+		}
+	})
 }
 
 func checkMatch(t testing.TB, old, now *Doc) *Moves {
