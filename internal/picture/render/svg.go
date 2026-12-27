@@ -22,6 +22,7 @@ func (im *images) svg(r Request, data []byte) (Picture, error) {
 		}
 		return Picture{}, brokenSVG
 	}
+	im.fonts.use(r.Fonts)
 	tree, err := svg.FromData(data, svgOptions(im.fonts)...)
 	if err != nil {
 		return Picture{}, brokenSVG
@@ -35,7 +36,7 @@ func (im *images) svg(r Request, data []byte) (Picture, error) {
 	}
 	canvas := pixmap.AsMut()
 	svg.Render(tree, okage.TransformFromScale(float32(pixels.X)/w, float32(pixels.Y)/h), &canvas)
-	return Picture{Image: pixmap.AsRGBA(), Size: size}, nil
+	return Picture{Image: pixmap.AsRGBA(), Size: size, Missing: im.fonts.missing}, nil
 }
 
 // svgOptions keep an SVG to itself. It may have images inside it, as the

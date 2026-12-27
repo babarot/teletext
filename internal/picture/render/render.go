@@ -39,6 +39,21 @@ type Request struct {
 	Width int `json:"width,omitempty"`
 	// Max is the room there is, in pixels of the screen.
 	Max image.Point `json:"max"`
+	// Fonts are the fonts for the text in it.
+	Fonts Fonts `json:"fonts"`
+}
+
+// Fonts are the families that the user chose. An empty one is chosen here.
+type Fonts struct {
+	Latin    string `json:"latin,omitempty"`
+	Japanese string `json:"japanese,omitempty"` // for what Latin does not have
+}
+
+// Missing tells which of the Fonts asked for are not on this computer.
+// Others were taken in their place.
+type Missing struct {
+	Latin    bool `json:"latin,omitempty"`
+	Japanese bool `json:"japanese,omitempty"`
 }
 
 // Source is what a picture is made from: one of Data, File and URL.
@@ -62,6 +77,9 @@ type Picture struct {
 	Image *image.RGBA
 	// Size is how large to show it, in pixels of the screen.
 	Size image.Point
+	// Missing is set for a picture with text only: fonts are not looked for
+	// before they are needed.
+	Missing Missing
 }
 
 // Failure is a reason not to draw something, for the reader of the document.

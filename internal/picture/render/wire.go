@@ -26,6 +26,7 @@ type resultHeader struct {
 	Failure string      `json:"failure,omitempty"`
 	Pixels  image.Point `json:"pixels"`
 	Size    image.Point `json:"size"`
+	Missing Missing     `json:"missing"`
 }
 
 // WriteRequest writes r with source, which is what it is drawn from, or the
@@ -57,7 +58,7 @@ func writeResult(w io.Writer, p Picture, failure string) error {
 		return write(w, resultHeader{Failure: failure}, nil)
 	}
 	size := p.Image.Rect.Size()
-	return write(w, resultHeader{Pixels: size, Size: p.Size}, p.Image.Pix[:4*size.X*size.Y])
+	return write(w, resultHeader{Pixels: size, Size: p.Size, Missing: p.Missing}, p.Image.Pix[:4*size.X*size.Y])
 }
 
 // began is the byte that tells that a request was read.
@@ -95,7 +96,7 @@ func ReadResult(in io.Reader, r Request) (Picture, error) {
 	if _, err := io.ReadFull(in, img.Pix); err != nil {
 		return Picture{}, err
 	}
-	return Picture{Image: img, Size: h.Size}, nil
+	return Picture{Image: img, Size: h.Size, Missing: h.Missing}, nil
 }
 
 func write(w io.Writer, header any, body []byte) error {

@@ -12,19 +12,19 @@ import (
 
 func TestWire(t *testing.T) {
 	var b bytes.Buffer
-	r := Request{Kind: "x", Source: Source{File: "/a/\xff\n.png"}, Scale: 1.5, Width: 3, Max: image.Pt(4, 5)}
+	r := Request{Kind: "x", Source: Source{File: "/a/\xff\n.png"}, Scale: 1.5, Width: 3, Max: image.Pt(4, 5), Fonts: Fonts{Latin: "字\n", Japanese: "b"}}
 	if err := WriteRequest(&b, r, []byte(r.Source.File)); err != nil {
 		t.Fatal(err)
 	}
 	if got, _, err := readRequest(&b); err != nil || got != r {
 		t.Errorf("got %+v, %v", got, err)
 	}
-	p := Picture{Image: quarters(4, 2), Size: image.Pt(4, 5)}
+	p := Picture{Image: quarters(4, 2), Size: image.Pt(4, 5), Missing: Missing{Japanese: true}}
 	if err := writeResult(&b, p, ""); err != nil {
 		t.Fatal(err)
 	}
 	got, err := ReadResult(&b, r)
-	if err != nil || got.Size != p.Size || !bytes.Equal(got.Image.Pix, p.Image.Pix) {
+	if err != nil || got.Size != p.Size || got.Missing != p.Missing || !bytes.Equal(got.Image.Pix, p.Image.Pix) {
 		t.Errorf("got %+v, %v", got, err)
 	}
 	if err := writeResult(&b, Picture{}, "No"); err != nil {

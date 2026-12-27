@@ -4,14 +4,17 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/xo/okage/svg"
+	"github.com/xo/okage/typesetting/font"
 )
 
 // fonts are the fonts that text in a picture is drawn with. Reading every font
 // of the system takes a while and a lot of memory, so there are a few to begin
 // with, read once when the first text comes: one for Latin letters and one for
-// Japanese. The rest is read when a character is in none of them.
+// Japanese. The rest is read when a character is in none of them. The names of
+// all are read as well when the user chose a font, by its name.
 //
 // It is the font resolver of the SVG renderer, which asks it from one
 // goroutine.
@@ -20,9 +23,30 @@ type fonts struct {
 	dirs            func() []string         // where fonts are
 	readAll         func(*svg.FontDatabase) // reads every font of the system
 
-	db       *svg.FontDatabase // nil until the first text
-	japan    string            // the family of the Japanese font, if there is one
-	complete bool              // readAll was called
+	chosen Fonts // by the user
+	loaded
+}
+
+// loaded is what there is once the first text came.
+type loaded struct {
+	db       *svg.FontDatabase // nil until then
+	main     string            // the family of the Latin font, if there is one
+	japan    string            // that of the Japanese one
+	missing  Missing
+	complete bool // readAll was called
+	advances map[glyph]float64
+}
+
+type glyph struct {
+	char rune
+	bold bool
+}
+
+// use has the text from now on drawn with the fonts of chosen.
+func (f *fonts) use(chosen Fonts) {
+	if f.chosen != chosen {
+		f.chosen, f.loaded = chosen, loaded{}
+	}
 }
 
 // face is a font to look for: the names of the files with its regular and bold
@@ -83,17 +107,43 @@ func (f *fonts) start() {
 		return
 	}
 	f.db = svg.NewFontDatabase()
+	if f.chosen != (Fonts{}) {
+		names := svg.NewFontDatabase() // it reads no more than the names yet
+		f.readAll(names)
+		f.main, f.missing.Latin = f.take(names, f.chosen.Latin)
+		f.japan, f.missing.Japanese = f.take(names, f.chosen.Japanese)
+	}
 	dirs := f.dirs()
-	if family := f.read(f.latin, dirs); family != "" {
-		f.db.SetSerifFamily(family)
-		f.db.SetSansSerifFamily(family)
-		f.db.SetMonospaceFamily(family)
-		f.db.SetCursiveFamily(family)
-		f.db.SetFantasyFamily(family)
+	if f.main == "" {
+		f.main = f.read(f.latin, dirs)
+	}
+	if f.main != "" {
+		f.db.SetSerifFamily(f.main)
+		f.db.SetSansSerifFamily(f.main)
+		f.db.SetMonospaceFamily(f.main)
+		f.db.SetCursiveFamily(f.main)
+		f.db.SetFantasyFamily(f.main)
 	} else {
 		f.all()
 	}
-	f.japan = f.read(f.japanese, dirs)
+	if f.japan == "" {
+		f.japan = f.read(f.japanese, dirs)
+	}
+}
+
+// take takes the fonts of a family out of all there are, and returns the name
+// to ask for it by.
+func (f *fonts) take(all *svg.FontDatabase, name string) (family string, missing bool) {
+	if name == "" {
+		return "", false
+	}
+	for info := range all.Faces() {
+		if slices.ContainsFunc(info.Families, func(n svg.FontFamilyName) bool { return strings.EqualFold(n.Name, name) }) {
+			f.db.PushFaceInfo(*info)
+			family = info.Families[0].Name
+		}
+	}
+	return family, family == ""
 }
 
 // read reads the first of faces that is there, and returns its family.
@@ -144,7 +194,7 @@ func (f *fonts) SelectFont(want *svg.Font) (svg.FontKey, bool) {
 	f.all()
 	for _, names := range [][]string{svg.SansSerifCandidates, svg.SerifCandidates} {
 		for _, name := range names {
-			if key, ok := f.query(name, want); ok {
+			if key, ok := f.query(name, looks(want)); ok {
 				return key, true
 			}
 		}
@@ -160,7 +210,7 @@ func (f *fonts) SelectFont(want *svg.Font) (svg.FontKey, bool) {
 func (f *fonts) SelectFallback(c rune, want *svg.Font, used []svg.FontKey) (svg.FontKey, bool) {
 	f.start()
 	// The database would take the regular weight for bold text as well
-	if key, ok := f.query(f.japan, want); f.japan != "" && ok && !slices.Contains(used, key) {
+	if key, ok := f.query(f.japan, looks(want)); f.japan != "" && ok && !slices.Contains(used, key) {
 		if _, ok := f.db.NominalGlyph(key, c); ok {
 			return key, true
 		}
@@ -172,13 +222,73 @@ func (f *fonts) SelectFallback(c rune, want *svg.Font, used []svg.FontKey) (svg.
 	return key, ok
 }
 
-func (f *fonts) query(family string, want *svg.Font) (svg.FontKey, bool) {
-	return f.db.Query(svg.FontQuery{
-		Families: []svg.FontFamily{{Kind: svg.FontFamilyNamed, Name: family}},
-		Weight:   want.Weight(),
-		Stretch:  want.Stretch(),
-		Style:    want.Style(),
-	})
+func (f *fonts) query(family string, q svg.FontQuery) (svg.FontKey, bool) {
+	q.Families = []svg.FontFamily{{Kind: svg.FontFamilyNamed, Name: family}}
+	return f.db.Query(q)
+}
+
+// looks asks for the weight and the style of want, in whatever family.
+func looks(want *svg.Font) svg.FontQuery {
+	return svg.FontQuery{Weight: want.Weight(), Stretch: want.Stretch(), Style: want.Style()}
+}
+
+// width is how wide text is at a size of 1, in the fonts it is drawn with. It
+// has no regard for pairs of letters that are set closer.
+func (f *fonts) width(text string, bold bool) float64 {
+	f.start()
+	if f.advances == nil {
+		f.advances = map[glyph]float64{}
+	}
+	sum := 0.0
+	for _, c := range text {
+		g := glyph{c, bold}
+		w, ok := f.advances[g]
+		if !ok {
+			w = f.advance(g)
+			f.advances[g] = w
+		}
+		sum += w
+	}
+	return sum
+}
+
+func (f *fonts) advance(g glyph) float64 {
+	q := svg.FontQuery{Weight: 400, Stretch: svg.FontStretchNormal}
+	if g.bold {
+		q.Weight = 700
+	}
+	first, known := f.query(f.main, q)
+	for _, family := range []string{f.main, f.japan} {
+		if key, ok := f.query(family, q); ok {
+			if w, ok := f.advanceIn(key, g.char); ok {
+				return w
+			}
+		}
+	}
+	if known {
+		key, ok := f.db.SelectFallback(g.char, nil, []svg.FontKey{first})
+		if !ok && f.all() {
+			key, ok = f.db.SelectFallback(g.char, nil, []svg.FontKey{first})
+		}
+		if ok {
+			if w, ok := f.advanceIn(key, g.char); ok {
+				return w
+			}
+		}
+	}
+	return 1
+}
+
+func (f *fonts) advanceIn(key svg.FontKey, c rune) (float64, bool) {
+	id, ok := f.db.NominalGlyph(key, c)
+	if !ok {
+		return 0, false
+	}
+	face, ok := f.db.NewFace(key, nil)
+	if !ok {
+		return 0, false
+	}
+	return float64(face.HorizontalAdvance(font.GID(id))) / float64(face.Upem()), true
 }
 
 // Load gives a font that was chosen.

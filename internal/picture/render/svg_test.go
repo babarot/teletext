@@ -230,3 +230,65 @@ func TestFontsAreReadForTextOnly(t *testing.T) {
 		t.Error("fonts were read")
 	}
 }
+
+// chosen draws text with fonts of the user's own, of all that are in testdata.
+func chosen(t *testing.T, f *fonts, fonts Fonts, text string) (int, Missing) {
+	t.Helper()
+	r := ask(100, 100)
+	r.Fonts = fonts
+	data := fmt.Appendf(nil, `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><text x="0" y="100" font-size="100" font-family="sans-serif">%s</text></svg>`, text)
+	p, err := (&images{fonts: f}).draw(r, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for y := range 100 {
+		if p.Image.RGBAAt(50, y).A > 127 {
+			n++
+		}
+	}
+	return n, p.Missing
+}
+
+func TestChosenFonts(t *testing.T) {
+	f := testFonts(t)
+	read := 0
+	f.readAll = func(db *svg.FontDatabase) {
+		read++
+		db.LoadFontsFS(os.DirFS("testdata"), ".")
+	}
+	for _, tt := range []struct {
+		name, text string
+		fonts      Fonts
+		want       int
+		missing    Missing
+	}{
+		{"none", "a", Fonts{}, 20, Missing{}},
+		{"Latin, in other letters of the same name", "a", Fonts{Latin: "test WIDE"}, 90, Missing{}},
+		{"by its Japanese name", "a", Fonts{Latin: "幅広"}, 90, Missing{}},
+		{"Japanese beside one's own", "漢", Fonts{Japanese: "Test Other"}, 80, Missing{}},
+		{"Latin does not change with it", "a", Fonts{Japanese: "Test Other"}, 20, Missing{}},
+		{"one that is not there", "a", Fonts{Latin: "Nowhere"}, 20, Missing{Latin: true}},
+		{"neither is there", "漢", Fonts{Latin: "Nowhere", Japanese: "Nor here"}, 40, Missing{true, true}},
+		{"none again", "a", Fonts{}, 20, Missing{}},
+	} {
+		if got, missing := chosen(t, f, tt.fonts, tt.text); got != tt.want || missing != tt.missing {
+			t.Errorf("%s: %d high, %+v; want %d, %+v", tt.name, got, missing, tt.want, tt.missing)
+		}
+	}
+	if read != 5 {
+		t.Errorf("the names of all fonts were read %d times, want once for each choice", read)
+	}
+}
+
+func TestTextWidth(t *testing.T) {
+	f := testFonts(t)
+	if got := f.width("ab漢", true); got != 3 {
+		t.Errorf("got %v, want 3", got)
+	}
+	f.use(Fonts{Latin: "Test Wide"})
+	f.readAll = func(db *svg.FontDatabase) { db.LoadFontsFS(os.DirFS("testdata"), ".") }
+	if got := f.width("ab漢", false); got != 5 {
+		t.Errorf("in a wide font: got %v, want 5", got)
+	}
+}
