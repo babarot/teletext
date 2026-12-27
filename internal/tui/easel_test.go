@@ -111,6 +111,15 @@ func (e *easel) letGo() {
 	clear(e.old)
 }
 
+// forget has nothing be known of any picture, as when none is wanted.
+func (e *easel) forget() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	clear(e.states)
+	clear(e.going)
+	clear(e.old)
+}
+
 // drawn is a picture of w by h pixels.
 func drawn(w, h int) picture.State {
 	size := image.Pt(w, h)

@@ -464,6 +464,30 @@ func TestPicturesReadAgainInAFold(t *testing.T) {
 	})
 }
 
+// TestPicturesForgottenInFolds has an image be gone while nobody wants it, as both
+// folds that it is in are closed. The first to be opened finds that out.
+func TestPicturesForgottenInFolds(t *testing.T) {
+	t.Parallel()
+	fold := "<details open><summary>%s</summary>\n\n![](a.png)\n\n</details>\n\n"
+	in(t, 60, 40, fmt.Sprintf(fold+fold, "First", "Second"), drawsAll(drawn(200, 100), 0), func(x *world) {
+		x.pass(time.Second)
+		x.clickOn("Second")
+		x.clickOn("First")
+		if n := len(x.easel.wanted()); n != 0 {
+			t.Fatalf("%d are wanted", n)
+		}
+		x.easel.forget()
+		x.easel.draw = func(render.Request) (picture.State, time.Duration) { return failed(text.Const("It is gone")), 0 }
+		x.clickOn("First")
+		x.pass(time.Second)
+		x.clickOn("Second")
+		x.pass(time.Second)
+		if n := strings.Count(x.screen(), "It is gone"); n != 2 {
+			t.Errorf("%d of them say so:\n%s", n, x.screen())
+		}
+	})
+}
+
 // TestReadingOfWhatIsShown gives up new versions one after the other. The rows on
 // the screen hold on to the number of theirs.
 func TestReadingOfWhatIsShown(t *testing.T) {

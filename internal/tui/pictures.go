@@ -519,8 +519,14 @@ func (m *model) askOnce(d *document) bool {
 			if away > 0 && away <= room && at.Drawn.Stage == layout.Ready {
 				p.near = append(p.near, nearby{r, min(at.Drawn.Cols, at.Width), at.Drawn.Rows})
 			}
-			// It may have been drawn for another place, which tells nobody here
-			if (at.Drawn.Stage == layout.Waiting || at.Drawn.Old) && p.drawn(l, r, at.Span >= 0) != at.Drawn {
+			// It may have been drawn, or have failed, for another place, which
+			// tells nobody here. While nothing is known, the room for it stays.
+			// One that has an end is looked at when it is near: there can be
+			// many of them.
+			if away > room && at.Drawn.Stage != layout.Waiting && !at.Drawn.Old {
+				continue
+			}
+			if is := p.drawn(l, r, at.Span >= 0); is.Stage != layout.Waiting && is != at.Drawn {
 				stale = append(stale, at.Ref)
 			}
 		}
