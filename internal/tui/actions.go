@@ -66,6 +66,7 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.OpenAll:      func(m *model) tea.Cmd { return m.openAllBeside() },
 		keymap.CloseOthers:  func(m *model) tea.Cmd { return m.closeMany() },
 		keymap.Settings:     func(m *model) tea.Cmd { return m.openPopup(settingsPopup) },
+		keymap.Commands:     func(m *model) tea.Cmd { return m.openPopup(commandsPopup) },
 		keymap.Quit:         quit,
 		keymap.Interrupt:    quit,
 	}

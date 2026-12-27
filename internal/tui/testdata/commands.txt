@@ -1,0 +1,40 @@
+  ≡ Files 2    a.md    b.md
+
+    Story
+    ━━━━━
+
+    Paragraph 0.
+
+    Paragraph 1.      ╭─ Commands ───────────────────────────────────────────╮
+                      │ ›  Type to find a command                            │
+    Paragraph 2.      ├──────────────────────────────────────────────────────┤
+                      │ Down one line                                    j ↓ ┃
+    Paragraph 3.      │ Up one line                                      k ↑ ┃
+                      │ Down one page                             Space PgDn ┃
+    Paragraph 4.      │ Up one page                                   b PgUp ┃
+                      │ Scroll code left                                 h ← ┃
+    Paragraph 5.      │ Scroll code right                                l → ┃
+                      │ Go to the top                                 g Home ┃
+    Paragraph 6.      │ Go to the end                                  G End ┃
+                      │ Next heading                                       ] ┃
+    Paragraph 7.      │ Previous heading                                   [ ┃
+                      │ Find a file by name                             P ^p ┃
+    Paragraph 8.      │ Browse files in a tree                             f ┃
+                      │ Next tab                                         Tab ┃
+    Paragraph 9.      │ Previous tab                                    ⇧Tab ┃
+                      │ Close the tab                                      x │
+    Paragraph 10.     │ Switch the order of tabs                           s │
+                      │ Move the tab left                                  { │
+    Paragraph 11.     │ Move the tab right                                 } │
+                      │ Open all other files                                 │
+    Paragraph 12.     │ Close the other tabs                                 │
+                      │ Next link or toggle                                n │
+    Paragraph 13.     │ ⏎ run                                                │
+                      ╰──────────────────────────────────────────────────────╯
+    Paragraph 14.
+
+    Paragraph 15.
+
+    Paragraph 16.
+
+    Paragraph 17.

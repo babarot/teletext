@@ -49,6 +49,16 @@ func (m Map) Lookup(key string) (Action, bool) {
 // Bound are the keys given to an action.
 func (m Map) Bound(a Action) []string { return slices.Clone(m.keys[a]) }
 
+// KeysOf are the keys of an action, also of one that has a fixed key.
+func (m Map) KeysOf(a Action) []string {
+	for _, f := range Fixed() {
+		if f.Action == a {
+			return []string{f.Key}
+		}
+	}
+	return m.Bound(a)
+}
+
 // Changed reports whether an action has other keys than the default ones.
 func (m Map) Changed(a Action) bool { return !slices.Equal(m.keys[a], Default().keys[a]) }
 

@@ -1,5 +1,7 @@
 package keymap
 
+import "slices"
+
 // Action is something a key does. The ones that can be bound are named as in
 // the config file.
 type Action string
@@ -61,7 +63,7 @@ const (
 // Section is what the actions are listed under.
 type Section string
 
-// The sections in the order of the list of keys.
+// The sections in the order that the actions are listed in.
 const (
 	Move            Section = "Move"
 	Files           Section = "Files"
@@ -133,6 +135,14 @@ func Defs() []Def {
 		{WhatsNew, EditAndSettings, []string{}, "What's new"},
 		{Quit, EditAndSettings, []string{"q"}, "Quit"},
 	}
+}
+
+// CommandDefs are the actions that can be found by name: those of Defs, and the
+// one of a fixed key that acts on the text.
+func CommandDefs() []Def {
+	defs := Defs()
+	at := slices.IndexFunc(defs, func(d Def) bool { return d.Action == PrevLink })
+	return slices.Insert(defs, at+1, Def{Open, Read, []string{"enter"}, "Open the selected link or toggle"})
 }
 
 // FixedKey is a key the config file cannot give to another action.
