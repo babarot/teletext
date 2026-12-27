@@ -1,5 +1,5 @@
 === page 1
-  a.md
+  ≡ Files 1    a.md
 
                          ▸ front matter title, tags
 
@@ -44,7 +44,7 @@
                          │ func Hello(name string) string { return "hello, " + name + "\t日本語の文字列" }
                          │
 === page 2
-  a.md
+  ≡ Files 1    a.md
 
                          │ func Hello(name string) string { return "hello, " + name + "\t日本語の文字列" }                                           │
                          │                                                                                                                           │
@@ -89,7 +89,7 @@
                          Could not draw this image. Showing its source                                                                               │
                          │ ![A picture](a.png)                                                                                                       │
 === page 3
-  a.md
+  ≡ Files 1    a.md
 
                                                                                                                                                      │
                          Term                                                                                                                        │

@@ -1,5 +1,5 @@
 === page 1
-  a.md
+  ≡ Files 1    a.md
 
     ▸ front matter title, tags
 
@@ -44,7 +44,7 @@
     Code
     ────
 === page 2
-  a.md
+  ≡ Files 1    a.md
 
     Code                                                                   │
     ────                                                                   │
@@ -89,7 +89,7 @@
     Term                                                                   │
       What it means, in some more words than fit on one row.               │
 === page 3
-  a.md
+  ≡ Files 1    a.md
 
                                                                            │
     Term                                                                   │

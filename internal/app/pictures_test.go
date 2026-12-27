@@ -149,3 +149,23 @@ func TestProgramPicturesOfNoImage(t *testing.T) {
 	p.types("q")
 	p.ends(0)
 }
+
+// TestProgramPicturesOfAnotherFile opens a file from the tree whose image is
+// beside it, and not beside the one that was given.
+func TestProgramPicturesOfAnotherFile(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{images: true, args: []string{"a.md"}, files: map[string]string{
+		"a.md": "Words.\n", "sub/b.md": "Below.\n\n![](img/x.svg)\n",
+		"sub/img/x.svg": `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60"><rect width="90" height="60" fill="red"/></svg>`,
+	}})
+	p.wants("Words.")
+	p.types("f")
+	p.wants("sub/")
+	p.types("kl")
+	p.wants("b.md")
+	p.types("jj\r")
+	p.wants("Below.")
+	p.until("the image is there", func() bool { return p.sent() == 1 })
+	p.types("q")
+	p.ends(0)
+}

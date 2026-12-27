@@ -38,7 +38,7 @@ func TestChangedInTheBack(t *testing.T) {
 				x.disk.write(more + src)
 				x.pass(3 * time.Second)
 				now := x.lines()
-				if !strings.HasPrefix(now[0], "  a.md ●  b.md") {
+				if !strings.HasPrefix(x.tabRow(), "  a.md ●  b.md") {
 					t.Errorf("%d columns: it is not marked: %q", w, now[0])
 				}
 				if now[0] = before[0]; !slices.Equal(now, before) {
@@ -62,13 +62,13 @@ func TestChangedInTheBack(t *testing.T) {
 		x.pass(time.Second)
 		x.disk.write("Others.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.lines()[0], "  ‹   a.md ●") {
+		if !strings.HasPrefix(x.tabRow(), "  ‹   a.md ●") {
 			t.Errorf("it is not marked: %q", x.lines()[0])
 		}
 		x.keys("shift+tab", "shift+tab")
 		x.disk.write("And others.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.lines()[0], "  ‹ ●") {
+		if !strings.HasPrefix(x.tabRow(), "  ‹ ●") {
 			t.Errorf("the arrow does not tell: %q", x.lines()[0])
 		}
 		x.keys("tab")

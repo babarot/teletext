@@ -172,11 +172,17 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 	log, closeLog := openLog(state)
 	defer closeLog()
 	log.Info("start", logging.KeyVersion, version.String())
+	root, err := os.Getwd()
+	if err != nil { // it was deleted, which leaves the documents to be read
+		log.Warn("working directory", logging.KeyError, err)
+		root = ""
+	}
 	err = tui.Run(ctx, tui.Options{
 		Sources: shown, Live: live, Problems: file.Problems, Config: follower, Colors: highlight.New(), Log: log, Env: env, Out: out,
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
+		Root: root, Disk: disk{root},
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)

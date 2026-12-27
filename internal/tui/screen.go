@@ -12,11 +12,12 @@ import (
 	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/popup"
 )
 
 const (
 	// narrow is the width below which a screen has none to spare.
-	narrow = 72
+	narrow = popup.Narrow
 	// minText is the narrowest that text is laid out. On a screen that has
 	// less, it is cut.
 	minText = 10
@@ -34,6 +35,10 @@ type geometry struct {
 
 func (m *model) geometry() geometry {
 	g := geometry{w: m.w, above: 1, margin: 4}
+	if side := m.side(); side > 0 {
+		g.x = side + 1
+		g.w -= g.x
+	}
 	if m.w < narrow {
 		g.margin = 2
 	}
@@ -80,6 +85,10 @@ func (m *model) screen() draw.View {
 		m.drawLost(&v)
 	}
 	m.drawTabs(&v)
+	m.drawSide(&v)
+	if m.over != nil {
+		m.over.box.Draw(m.popupScreen(), &v)
+	}
 	m.drawMessage(&v)
 	return v
 }

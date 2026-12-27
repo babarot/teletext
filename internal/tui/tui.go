@@ -34,6 +34,11 @@ type Options struct {
 	Log      *slog.Logger
 	Env      []string
 	Out      io.Writer // the terminal
+	// Root is the directory that the program was started in, and Disk where the
+	// files are that are not open. Without it only those that are open are
+	// listed.
+	Root string
+	Disk Disk
 }
 
 // Source is a document to show.

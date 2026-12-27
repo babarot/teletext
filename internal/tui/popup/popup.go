@@ -8,6 +8,7 @@
 package popup
 
 import (
+	"image"
 	"image/color"
 
 	tea "charm.land/bubbletea/v2"
@@ -59,6 +60,10 @@ type Look struct {
 type Hint struct {
 	Key        string // as Bubble Tea names it
 	Says, Does text.Line
+	// As is what a press is for besides the key and the row that is chosen, if
+	// anything. When one of them is another at the release, nothing is done. It
+	// is comparable.
+	As any
 }
 
 // The rest is for the screens that have it.
@@ -89,6 +94,8 @@ type (
 type At struct {
 	part part
 	of   any // the id of a row, the target in it or the key of a hint
+	as   any // of a hint: its As
+	row  any // of a hint: the id of the row that is chosen
 }
 
 type part uint8
@@ -209,7 +216,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 		}
 		add(d.Lines[0], l.Fill.Ground)
 	}
-	if b.of.Len() == 0 && room > 0 {
+	if writes && b.of.Len() == 0 && room > 0 {
 		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
 	}
 	for len(inside) < r.H-frameRows-hintRows {
@@ -247,6 +254,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 			v.Lines[y] = s.Pen.Over(v.Lines[y], r.X, l)
 		}
 	}
+	v.Cover(image.Rect(r.X, r.Y, r.X+r.W, r.Y+r.H))
 	for _, p := range places.Move(r.X, r.Y) {
 		if p.H = min(p.H, r.Y+r.H-p.Y); p.H > 0 {
 			v.Places = append(v.Places, p)
@@ -274,18 +282,22 @@ func (b *Box) drawHints(s Screen, w int) (draw.Line, draw.Places) {
 	t := s.Theme
 	style := draw.Style{Ink: t.Popup.Text, Ground: t.Popup.Ground, Bold: true}
 	muted := draw.Style{Ink: t.Muted, Ground: t.Popup.Ground}
-	labels := []draw.Label{{Text: text.Const(" "), Style: muted}}
-	used := 1
+	var labels []draw.Label
+	used, before := 0, text.Const(" ")
+	var chosen any
+	if i := b.Choice.Row(); i >= 0 && i < b.of.Len() {
+		chosen = b.of.ID(i)
+	}
 	for _, h := range b.of.Hints() {
-		if used += s.Pen.Width(h.Says) + s.Pen.Width(h.Does) + 1; used >= w {
+		if used += s.Pen.Width(before) + s.Pen.Width(h.Says) + 1 + s.Pen.Width(h.Does); used >= w {
 			break
 		}
-		at := At{part: hint, of: h.Key}
+		at := At{part: hint, of: h.Key, as: h.As, row: chosen}
 		labels = append(labels,
+			draw.Label{Text: before, Style: muted},
 			draw.Label{Text: h.Says, Style: style, Target: at},
-			draw.Label{Text: text.Concat(text.Const(" "), h.Does), Style: muted, Target: at},
-			draw.Label{Text: text.Const("   "), Style: muted})
-		used += 3
+			draw.Label{Text: text.Concat(text.Const(" "), h.Does), Style: muted, Target: at})
+		before = text.Const("   ")
 	}
 	return s.Pen.Labels(labels...)
 }

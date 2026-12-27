@@ -74,6 +74,7 @@ func (m *model) choose(d *document) tea.Cmd {
 		was.drop()
 	}
 	m.shown = d
+	m.reveal()
 	// None of this is about the next one
 	m.press = press{}
 	m.bar.grip, m.bar.left, m.bar.moved = draw.Grip{}, 0, false

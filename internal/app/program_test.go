@@ -418,6 +418,84 @@ func TestProgramTabs(t *testing.T) {
 
 // TestProgramTurns has the terminal turn light and dark again, and looks at every
 // cell below the tabs.
+// TestProgramFiles opens files that were not given, from the list and the tree.
+func TestProgramFiles(t *testing.T) {
+	home := t.TempDir()
+	pipe := filepath.Join(home, "pipe.md")
+	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := open(t, opening{args: []string{"a.md"}, home: home, files: map[string]string{
+		"a.md": "# The start\n", "b.md": "# Beside\n", "swap.md": "# Swapped\n", "sub/c.md": "# Below\n", "a.txt": "",
+	}})
+	p.wants("The start")
+	p.types("P")
+	p.wants("Not open", "Beside", "Swapped")
+	if s := p.screen(); strings.Contains(s, "pipe.md") || strings.Contains(s, "a.txt") {
+		t.Errorf("these are no files to read:\n%s", s)
+	}
+	p.types("\x1b[200~be\nsi\x1b[201~")
+	p.wants("be si", "No matches")
+	p.types("\x7f\x7f\x7f")
+	p.wants("1/3", "› be ")
+	p.until("the cursor is where one writes", func() bool {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		at := p.emu.CursorPosition()
+		return at.X == 7 && at.Y == 2
+	})
+	p.types("s\r")
+	p.wants("b.md", "≡ Files 2")
+	p.until("the list is gone", func() bool { return !strings.Contains(p.screen(), "Not open") })
+	p.wants("Beside")
+
+	// A pipe has come to where a file was. To open it would take what is in it
+	p.types("P")
+	p.wants("swap.md")
+	swap := filepath.Join(home, "swap.md")
+	if err := os.Remove(swap); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(swap, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	wrote := make(chan error, 1)
+	go func() {
+		f, err := os.OpenFile(swap, os.O_WRONLY, 0)
+		if err == nil {
+			err = f.Close()
+		}
+		wrote <- err
+	}()
+	p.types("swap\r")
+	p.wants("it is not a regular file")
+	select {
+	case err := <-wrote:
+		t.Errorf("the pipe was opened: %v", err)
+	default:
+	}
+	f, err := os.OpenFile(swap, os.O_RDONLY|syscall.O_NONBLOCK, 0) // lets the writer go
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := <-wrote; err != nil {
+		t.Error(err)
+	}
+	_ = f.Close()
+
+	p.types("f")
+	p.wants("sub/")
+	p.types("kkkkkkl")
+	p.wants("c.md")
+	p.types("j\r")
+	p.wants("Below", "≡ Files 4")
+	p.types("q")
+	p.ends(0)
+	if s := p.log(); strings.Contains(s, "Beside") || strings.Contains(s, "be si") {
+		t.Errorf("the log has what was read or looked for:\n%s", s)
+	}
+}
+
 func TestProgramTurns(t *testing.T) {
 	t.Parallel()
 	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{

@@ -1,4 +1,4 @@
-  a.md    b.md
+  ≡ Files 2    a.md    b.md
 
     Story                                                ╭──────────────────────────────────────╮
     ━━━━━                                                │  !  File deleted                   × │
@@ -14,7 +14,7 @@
     Paragraph 4.
 
     Paragraph 5.
-  a.md    b.md
+  ≡ Files 2    a.md    b.md
                                                                                           Deleted
     Story
     ━━━━━
@@ -30,7 +30,7 @@
     Paragraph 4.
 
     Paragraph 5.
-  a.md    b.md
+  ≡ Files 2    a.md    b.md
 
     Story                                                ╭──────────────────────────────────────╮
     ━━━━━                                                │  !  Cannot read the file           × │
@@ -46,7 +46,7 @@
     Paragraph 4.
 
     Paragraph 5.
-  a.md    b.md
+  ≡ Files 2    a.md    b.md
 
   Story
   ━━━━━
@@ -62,7 +62,7 @@
   Paragraph 4.     │                                      │
                    │      Close tab                       │
   Paragraph 5.     ╰──────────────────────────────────────╯
-  a.md    b.md
+  ≡ Files 2    a.md    b.md
                                                   Deleted
   Story
   ━━━━━
@@ -78,7 +78,7 @@
   Paragraph 4.
 
   Paragraph 5.
-  a.md    b.md
+  ≡ Files 2    a.md    b.md
 
   Story
   ━━━━━

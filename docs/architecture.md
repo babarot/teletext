@@ -167,9 +167,9 @@ Layer 3, not written yet. The release notes on the screen.
 
 ### `internal/tui`
 
-Layer 4. The program on the screen: the tabs, the keys and the mouse.
+Layer 4. The program on the screen: the tabs, the lists of files, the keys and the mouse.
 
-- Imports: `internal/config`, `internal/doc`, `internal/files`, `internal/formula`, `internal/highlight`, `internal/layout`, `internal/logging`, `internal/picture`, `internal/picture/render`, `internal/text`, `internal/tui/draw`, `internal/tui/keymap`, `internal/tui/theme`
+- Imports: `internal/config`, `internal/doc`, `internal/files`, `internal/formula`, `internal/highlight`, `internal/layout`, `internal/logging`, `internal/match`, `internal/picture`, `internal/picture/render`, `internal/text`, `internal/tui/draw`, `internal/tui/keymap`, `internal/tui/popup`, `internal/tui/theme`
 - Outside modules: `charm.land/bubbletea/v2`, `github.com/charmbracelet/ultraviolet`, `github.com/charmbracelet/x/ansi`
 
 ### `internal/app`

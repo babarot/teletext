@@ -55,6 +55,7 @@ type world struct {
 	shows tea.ImageSupportMsg
 	easel *easel
 
+	folder *folder // the files that are not open, or nil
 	disk   *disk   // where the document is
 	disks  []*disk // of all documents, that one the first
 	conf   chan config.File
@@ -371,20 +372,28 @@ func (x *world) pass(d time.Duration) {
 	}
 }
 
-// keys presses keys, by their names in the settings.
-func (x *world) keys(names ...string) {
-	x.t.Helper()
+// keyNamed is a key by its name in the settings.
+func keyNamed(name string) tea.Key {
 	special := map[string]tea.Key{
 		"up": {Code: tea.KeyUp}, "down": {Code: tea.KeyDown}, "left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight},
 		"space": {Code: tea.KeySpace, Text: " "}, "pgdown": {Code: tea.KeyPgDown}, "pgup": {Code: tea.KeyPgUp},
 		"home": {Code: tea.KeyHome}, "end": {Code: tea.KeyEnd}, "ctrl+c": {Code: 'c', Mod: tea.ModCtrl}, "esc": {Code: tea.KeyEscape},
+		"enter": {Code: tea.KeyEnter}, "backspace": {Code: tea.KeyBackspace},
+		"ctrl+n": {Code: 'n', Mod: tea.ModCtrl}, "ctrl+p": {Code: 'p', Mod: tea.ModCtrl},
+		"ctrl+o": {Code: 'o', Mod: tea.ModCtrl}, "ctrl+x": {Code: 'x', Mod: tea.ModCtrl},
 		"tab": {Code: tea.KeyTab}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 	}
+	if k, ok := special[name]; ok {
+		return k
+	}
+	return tea.Key{Code: []rune(name)[0], Text: name}
+}
+
+// keys presses keys, by their names in the settings.
+func (x *world) keys(names ...string) {
+	x.t.Helper()
 	for _, n := range names {
-		k, ok := special[n]
-		if !ok {
-			k = tea.Key{Code: []rune(n)[0], Text: n}
-		}
+		k := keyNamed(n)
 		if got := tea.KeyPressMsg(k).String(); got != n {
 			x.t.Fatalf("the key %q is called %q", n, got)
 		}
@@ -482,6 +491,15 @@ func (x *world) lines() []string {
 		out = append(out, l.Plain())
 	}
 	return out
+}
+
+// tabRow is the first line from the tabs on.
+func (x *world) tabRow() string {
+	l := x.lines()[0]
+	if _, tabs, ok := strings.Cut(l, "≡ Files "); ok {
+		return strings.TrimLeft(tabs, "0123456789")[2:]
+	}
+	return l
 }
 
 // screen is what is seen, without the blanks at the end of the lines.

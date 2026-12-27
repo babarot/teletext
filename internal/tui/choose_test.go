@@ -89,7 +89,7 @@ func TestInTheBack(t *testing.T) {
 			t.Errorf("back, and due %v after %d reads", d.due(), x.disk.reads)
 		}
 		x.has("The other.")
-		x.hasNot("File")
+		x.hasNot("File ")
 		x.keys("tab")
 		x.has("File is back, reloaded")
 		for b := range d.doc.All() {
@@ -227,7 +227,7 @@ func TestNoFlicker(t *testing.T) {
 		x.disks[1].waits(150 * time.Millisecond)
 		x.send(tea.KeyPressMsg{Code: tea.KeyTab})
 		for _, p := range x.m.screen().Places {
-			if _, ok := p.Target.(tabPlace); !ok {
+			if p.Y > 0 {
 				t.Errorf("%T can be pressed", p.Target)
 			}
 		}

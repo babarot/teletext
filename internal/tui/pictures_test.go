@@ -638,3 +638,79 @@ func TestManyFormulas(t *testing.T) {
 		}
 	})
 }
+
+// TestPicturesUnderAList has no image be over a popup, and all of it be there
+// again when that is closed.
+func TestPicturesUnderAList(t *testing.T) {
+	t.Parallel()
+	for k := range popupKinds {
+		for _, w := range []int{60, 120} {
+			in(t, w, 40, diagram, all(manyFiles(3), drawsAll(drawn(2000, 760), 0)), func(x *world) {
+				x.pass(time.Second)
+				was := fmt.Sprint(x.covered())
+				x.do(x.m.openPopup(k))
+				x.send(nil)
+				x.pass(time.Second)
+				r := x.m.over.box.Rect(x.m.popupScreen())
+				seen := 0
+				for _, c := range x.covered() {
+					seen++
+					if c.Overlaps(image.Rect(r.X, r.Y, r.X+r.W, r.Y+r.H)) {
+						t.Errorf("popup %d: an image on %v is over %v", k, c, r)
+					}
+				}
+				if seen == 0 {
+					t.Errorf("popup %d: nothing is left of the image:\n%s", k, x.screen())
+				}
+				if x.keys("esc"); fmt.Sprint(x.covered()) != was {
+					t.Errorf("popup %d: the image is on %v, not %v", k, x.covered(), was)
+				}
+			})
+		}
+	}
+}
+
+// TestPicturesBesideTheTree drags the edge of the column. The old image stays
+// until the button is let go and a new one is there, and none waits but the last.
+func TestPicturesBesideTheTree(t *testing.T) {
+	t.Parallel()
+	in(t, 120, 40, diagram, all(beside("/k/b.md", numbered(0, 40)), manyFiles(3), with(t, "files.view", "sidebar"), func(s setup) {
+		s.world.easel.draw = func(r render.Request) (picture.State, time.Duration) {
+			return drawn(r.Max.X, 300), time.Second
+		}
+	}), func(x *world) {
+		beside := func() image.Rectangle {
+			t.Helper()
+			all := x.covered()
+			if len(all) != 1 || all[0].Min.X <= x.m.side() || all[0].Max.X > x.m.w-barCells {
+				t.Fatalf("beside a column of %d images are on %v:\n%s", x.m.side(), all, x.screen())
+			}
+			return all[0]
+		}
+		x.pass(3 * time.Second)
+		was := beside()
+		x.send(tea.MouseClickMsg{X: 30, Y: 9, Button: tea.MouseLeft})
+		for at := 31; at <= 50; at++ {
+			x.send(tea.MouseMotionMsg{X: at, Y: 9, Button: tea.MouseLeft})
+			x.pass(20 * time.Millisecond)
+			beside()
+			if n := len(x.easel.wanted()); n != 1 {
+				t.Errorf("%d pictures are asked for", n)
+			}
+		}
+		x.send(tea.MouseReleaseMsg{X: 50, Y: 9, Button: tea.MouseLeft})
+		x.pass(3 * time.Second)
+		if is := beside(); is.Dx() >= was.Dx() || is.Min.X <= was.Min.X {
+			t.Errorf("the image is on %v, after %v", is, was)
+		}
+		if w := x.easel.wanted(); len(w) != 1 || x.easel.Get(w[0].Request).Old {
+			t.Errorf("the one of the size it has now is not there: %v", w)
+		}
+		x.disks[1].wait = func() time.Duration { return time.Second }
+		x.keys("tab")
+		if !x.m.doc().coming {
+			t.Fatal("the next one is there at once")
+		}
+		beside() // that of the document before
+	})
+}

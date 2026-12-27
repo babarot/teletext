@@ -44,6 +44,13 @@ type model struct {
 
 	pictures *pictures
 
+	root  string
+	disk  Disk
+	shelf shelf
+	tree  tree
+	bulk  []*document // that were opened many at once
+	over  *over       // the popup, or nil
+
 	message message
 	press   press
 	bar     bar
@@ -53,6 +60,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 	m := &model{
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), actions: actions(), pictures: newPictures(o.Pictures),
+		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(),
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -87,8 +95,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.take(msg)
 	m.arrive()
 	m.setTabs()
+	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, m.showLost(), m.showBar(), m.doc().findSyntax(m))
+	cmd = tea.Batch(cmd, lists, m.showLost(), m.showBar(), m.doc().findSyntax(m))
 	if _, ok := msg.(drawnMsg); ok {
 		m.pictures.pace.update(began)
 	}
@@ -110,13 +119,22 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 	case uv.LightColorSchemeEvent:
 		return m.onTurn(theme.Light)
 	case tea.FocusMsg:
-		return m.ask() // its colors may have changed without a word
+		// Its colors may have changed without a word, and the files too
+		return tea.Batch(m.ask(), m.listAgain())
 	case tea.KeyPressMsg:
 		return m.onKey(msg)
 	case tea.MouseClickMsg, tea.MouseReleaseMsg, tea.MouseMotionMsg:
 		return m.onMouse(msg)
 	case tea.MouseWheelMsg:
 		return m.onWheel(msg.Mouse())
+	case tea.PasteMsg:
+		if m.over != nil {
+			m.over.box.Insert(msg.Content)
+		}
+	case listedMsg:
+		return m.onListed(msg)
+	case headsMsg:
+		return m.onHeads()
 	case timeUpMsg:
 		return onTimeUp(msg)
 	case loadedMsg:
@@ -156,6 +174,15 @@ func (m *model) onMode(msg tea.ModeReportMsg) tea.Cmd {
 func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
 	m.message.unwarn()
 	action, ok := m.settings.Keys.Lookup(msg.String())
+	switch {
+	case action == keymap.Interrupt:
+	case m.over != nil:
+		return m.keyPopup(msg.String(), msg.Text)
+	case m.tree.focus:
+		if cmd, done := m.keyTree(action, msg.String()); done {
+			return cmd
+		}
+	}
 	if do := m.actions[action]; ok && do != nil {
 		return do(m)
 	}
@@ -174,6 +201,11 @@ func (m *model) View() tea.View {
 		b.WriteString(l.String())
 	}
 	v := tea.NewView(b.String())
+	if m.over != nil && !m.terminal.waits {
+		if x, y, ok := m.over.box.Cursor(m.popupScreen()); ok {
+			v.Cursor = tea.NewCursor(x, y)
+		}
+	}
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
 	v.ReportFocus = true

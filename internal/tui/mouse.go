@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/tui/popup"
 )
 
 // wheelRows is how far a step of the wheel scrolls.
@@ -30,16 +31,29 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 	case tea.MouseClickMsg:
 		m.press = press{}
 		m.dropBar()
+		m.tree.held = false
 		if msg.Button != tea.MouseLeft {
 			break
 		}
-		hit := m.screen().Places.At(msg.X, msg.Y)
+		hit := m.hit(msg.X, msg.Y)
+		m.leaveTree(hit.Target, msg.X)
+		if _, ok := hit.Target.(edgePlace); ok {
+			m.tree.held = true
+			break
+		}
 		if _, ok := hit.Target.(barPlace); ok {
 			m.pressBar(hit.Y)
 			break
 		}
 		m.press = press{down: true, x: msg.X, y: msg.Y, target: hit.Target}
 	case tea.MouseMotionMsg:
+		if m.tree.held {
+			if msg.Button == tea.MouseNone {
+				m.tree.held = false
+				break
+			}
+			return m.dragEdge(msg.X)
+		}
 		if m.bar.grip.Held() {
 			if msg.Button == tea.MouseNone { // the release was out of sight
 				m.dropBar()
@@ -53,17 +67,29 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 		}
 	case tea.MouseReleaseMsg:
 		m.dropBar()
+		m.tree.held = false
 		p := m.press
 		m.press = press{}
-		if p.down && p.target != nil && p.x == msg.X && p.y == msg.Y && m.screen().Places.At(p.x, p.y).Target == p.target {
-			return m.pressed(p.target)
+		if p.down && p.target != nil && p.x == msg.X && p.y == msg.Y && m.hit(p.x, p.y).Target == p.target {
+			return m.pressed(p.target, p.x)
 		}
 	}
 	return nil
 }
 
-func (m *model) pressed(target any) tea.Cmd {
+// pressed does what was pressed at column x.
+func (m *model) pressed(target any, x int) tea.Cmd {
 	switch t := target.(type) {
+	case popup.At:
+		return m.donePopup(m.over.box.Press(m.popupScreen(), t, x))
+	case outside:
+		m.closePopup()
+	case filesPlace:
+		return m.pressFiles()
+	case findPlace:
+		return m.openPopup(filesPopup)
+	case treePlace:
+		return m.pressTree(t.id)
 	case foldPlace:
 		m.doc().foldOne(m, t.block)
 	case messagePlace:
@@ -95,6 +121,15 @@ func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 	}
 	if e.Mod.Contains(tea.ModShift) && rows != 0 {
 		rows, code = 0, rows
+	}
+	if m.over != nil {
+		if _, ok := m.hit(e.X, e.Y).Target.(popup.At); ok {
+			m.over.box.Wheel(rows)
+			return nil
+		}
+	} else if e.X < m.geometry().x {
+		m.wheelTree(rows)
+		return nil
 	}
 	if rows != 0 && e.Y == 0 && e.X >= m.geometry().x && m.hasTabs() {
 		m.moveRow(rows)

@@ -1,0 +1,24 @@
+ k/                    P find │
+                              │    The start
+ ▸ empty/                     │    ━━━━━━━━━
+ ▸ guide/                     │
+ ▸ notes/                     │
+ • a.md                       │
+   README.md                  │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │
+                              │

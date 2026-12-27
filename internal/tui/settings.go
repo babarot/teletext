@@ -101,8 +101,13 @@ func (m *model) try(name string, v any) tea.Cmd {
 
 // apply has the screen follow the settings as they are now.
 func (m *model) apply() tea.Cmd {
+	was := m.settings.Files.View
 	m.doc().keepPlace(m, func() { m.settings = m.live.Settings() })
-	return m.retheme()
+	cmd := m.retheme()
+	if is := m.settings.Files.View; is == "overlay" && is != was && m.over == nil {
+		return tea.Batch(cmd, m.openPopup(treePopup)) // or it would seem to do nothing
+	}
+	return cmd
 }
 
 // mistakes tells of those in the config file, and is empty without any.

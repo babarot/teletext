@@ -1,5 +1,5 @@
 === page 1
-  a.md
+  ≡ Files 1    a.md
 
   ▸ front matter title, owner, updated, tags
 
@@ -50,7 +50,7 @@
   source
   │ ![How the response time changed](images/la
 === page 2
-  a.md
+  ≡ Files 1    a.md
 
   source                                       │
   │ ![How the response time changed](images/la │
@@ -101,7 +101,7 @@
   rather long line.                            │
                                                │
 === page 3
-  a.md
+  ≡ Files 1    a.md
 
   rather long line.                            │
                                                │

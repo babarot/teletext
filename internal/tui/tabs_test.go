@@ -129,7 +129,7 @@ func TestTabsShown(t *testing.T) {
 // TestTabRowMoves has more tabs than the row has room for.
 func TestTabRowMoves(t *testing.T) {
 	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
-		row := func() string { return x.lines()[0] }
+		row := x.tabRow
 		x.keys("shift+tab") // around the end
 		if x.chosen() != "file-number-10.md" || slices.Contains(x.tabs(), "a.md") {
 			t.Errorf("the chosen one is not seen, or all are: %q", row())
@@ -175,7 +175,7 @@ func TestTabRowMoves(t *testing.T) {
 				t.Errorf("the chosen one is not seen: %q", row())
 			}
 		}
-		x.resize(40, 20)
+		x.resize(38, 20)
 		if x.chosen() != "file-number-10.md" {
 			t.Errorf("the chosen one is not seen: %q", row())
 		}

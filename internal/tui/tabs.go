@@ -19,6 +19,8 @@ const (
 	tabCells  = 4
 	// arrowCells is the width of each arrow.
 	arrowCells = 4
+	// leastTabs is what the button before the tabs has to leave for them.
+	leastTabs = 24
 )
 
 // tabs is the row of tabs, one for each document.
@@ -34,12 +36,15 @@ type tabs struct {
 
 // tab is what a document is called on its tab.
 type tab struct {
+	whole text.Line // and name is as much of it as a tab has room for
 	name  text.Line
 	cells int
 }
 
-// tabPlace is a tab, and arrowPlace what moves the row of them.
+// tabPlace is a tab, arrowPlace what moves the row of them, and filesPlace the
+// button before them.
 type (
+	filesPlace struct{}
 	tabPlace   struct{ of *document }
 	arrowPlace struct{ by int }
 )
@@ -110,10 +115,11 @@ func (m *model) nameTabs() {
 		if d.src.Path == "" {
 			l = d.src.Name
 		}
+		whole := l
 		if m.pen.Width(l) > nameCells {
 			l = text.Concat(l.Slice(0, m.pen.Part(l, 0, nameCells-1).End), text.Const("…"))
 		}
-		d.tab = tab{l, m.pen.Width(l)}
+		d.tab = tab{whole, l, m.pen.Width(l)}
 	}
 }
 
@@ -181,7 +187,16 @@ func (m *model) moveRow(by int) {
 
 // tabLead is what stands before the tabs.
 func (m *model) tabLead() draw.View {
-	return draw.View{Lines: []draw.Line{draw.Blank(1, m.theme.Page.Ground)}}
+	g, ground := m.geometry(), m.theme.Page.Ground
+	none := draw.View{Lines: []draw.Line{draw.Blank(1, ground)}}
+	if g.x > 0 { // the files are there already
+		return none
+	}
+	button, at := m.pen.Labels(draw.Button(text.Concat(text.Const("≡ Files "), text.Int(len(m.docs))), m.theme.Button, filesPlace{}))
+	if g.w-button.Width()-4 < leastTabs {
+		return none
+	}
+	return draw.View{Lines: []draw.Line{draw.Join(draw.Blank(1, ground), button, draw.Blank(2, ground))}, Places: at.Move(1, 0)}
 }
 
 // tabRoom is how many cells there are for the tabs. The last one of the screen is

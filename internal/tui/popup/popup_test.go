@@ -30,7 +30,7 @@ func (l *list) Len() int         { return len(l.names) }
 func (l *list) Head(i int) bool  { return strings.HasPrefix(l.names[i], "#") }
 func (l *list) ID(i int) any     { return l.names[i] }
 func (l *list) Hints() []Hint {
-	return []Hint{{"enter", text.Const("⏎"), text.Const("open")}, {"ctrl+o", text.Const("^O"), text.Const("open all")}}
+	return []Hint{{Key: "enter", Says: text.Const("⏎"), Does: text.Const("open")}, {Key: "ctrl+o", Says: text.Const("^O"), Does: text.Const("open all")}}
 }
 
 func (l *list) Row(i int, k Look) draw.View {

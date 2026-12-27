@@ -55,10 +55,22 @@ type memory struct {
 	// file it has been coming to it.
 	seen, coming bool
 	since        int64
+	before       int // how often the file was read and looked at until it was opened
 }
 
 // follow has the memory be that of the document on the screen.
 func (s *sim) follow() {
+	for _, d := range s.m.docs {
+		if s.of[d] == nil {
+			f := s.folder.files[d.src.Path]
+			s.of[d] = &memory{file: f, shapes: map[string]int{}, before: f.asked()}
+		}
+	}
+	for d := range s.of {
+		if d != s.at && !slices.Contains(s.m.docs, d) {
+			delete(s.of, d)
+		}
+	}
 	d := s.m.doc()
 	if s.at != d {
 		s.at, s.memory = d, s.of[d]
@@ -154,7 +166,7 @@ var steps = []step{
 	{"setting", 5, false, func(s *sim) string {
 		var b strings.Builder
 		for _, d := range config.All() {
-			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar images tabs", strings.Split(d.Name, ".")[0]) {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar images tabs files", strings.Split(d.Name, ".")[0]) {
 				continue
 			}
 			var v any = 20 + s.r.IntN(120)
@@ -182,6 +194,37 @@ var steps = []step{
 	{"let go of pictures", 2, false, func(s *sim) string {
 		s.easel.letGo()
 		return ""
+	}},
+	{"lists", 4, false, keyOf("P", "f")},
+	{"in a list", 14, false, func(s *sim) string {
+		if s.m.over == nil && !s.m.tree.focus {
+			return "there is none"
+		}
+		return keyOf("down", "down", "up", "enter", "enter", "left", "right", "right", "backspace", "esc", "ctrl+o", "ctrl+x")(s)
+	}},
+	{"filter", 5, false, func(s *sim) string {
+		if s.m.over == nil {
+			return "there is nothing to"
+		}
+		if s.r.IntN(4) == 0 {
+			s.send(tea.PasteMsg{Content: "n\x1b[2J"})
+			return "paste"
+		}
+		return keyOf("n", "e", "m", "1", ".")(s)
+	}},
+	{"edge", 2, false, func(s *sim) string {
+		x := s.m.geometry().x
+		if x == 0 || s.m.over != nil {
+			return "there is none"
+		}
+		s.send(tea.MouseClickMsg{X: x - 1, Y: s.r.IntN(s.m.h), Button: tea.MouseLeft})
+		return ""
+	}},
+	{"another file", 2, false, func(s *sim) string {
+		s.edits++
+		name := fmt.Sprintf("%d/new-%d.md", s.r.IntN(2), s.edits)
+		s.folder.put(name, "# New\n\nWords\n")
+		return name
 	}},
 	{"answer", 1, false, func(s *sim) string {
 		s.send(tea.ForegroundColorMsg{Color: s.fore})
@@ -260,18 +303,7 @@ func (of *memory) write(src string) {
 }
 
 // keyNow presses a key, and does not wait for what comes of it.
-func (s *sim) keyNow(name string) {
-	k := tea.Key{Code: []rune(name)[0], Text: name}
-	switch name {
-	case "space":
-		k = tea.Key{Code: tea.KeySpace, Text: " "}
-	case "tab":
-		k = tea.Key{Code: tea.KeyTab}
-	case "shift+tab":
-		k = tea.Key{Code: tea.KeyTab, Mod: tea.ModShift}
-	}
-	s.send(tea.KeyPressMsg(k))
-}
+func (s *sim) keyNow(name string) { s.send(tea.KeyPressMsg(keyNamed(name))) }
 
 // tabChecks are what has to be true of the tabs, also while a document comes.
 var tabChecks = []struct {
@@ -291,7 +323,7 @@ var tabChecks = []struct {
 		return ""
 	}},
 	{"the chosen tab is seen", func(s *sim) string {
-		if s.m.tabs.free || !s.m.hasTabs() || s.m.w < 14 || s.m.terminal.waits {
+		if s.m.tabs.free || !s.m.hasTabs() || s.m.geometry().w < 14 || s.m.terminal.waits {
 			return ""
 		}
 		for _, p := range s.m.screen().Places {
@@ -303,10 +335,9 @@ var tabChecks = []struct {
 	}},
 	{"what is not shown is not read", func(s *sim) string {
 		for _, of := range s.of {
-			if of.file.mu.Lock(); !of.seen && of.file.reads+of.file.looks > 0 {
+			if !of.seen && of.file.asked() > of.before {
 				return "one was"
 			}
-			of.file.mu.Unlock()
 		}
 		return ""
 	}},
@@ -392,7 +423,17 @@ func (s *sim) images() string {
 	if s.shows.Protocol == tea.ImageProtocolHalfBlocks && len(s.view.Images) > 0 {
 		return "a terminal that shows none is given one"
 	}
-	text := image.Rect(0, g.above, max(s.m.w-barCells, 0), g.above+g.room)
+	text := image.Rect(g.x, g.above, max(g.x+g.w-barCells, g.x), g.above+g.room)
+	for _, r := range s.covered() {
+		if !r.In(text) {
+			return fmt.Sprintf("an image is on %v, and the text on %v", r, text)
+		}
+		if s.m.over != nil {
+			if is := s.m.over.box.Rect(s.m.popupScreen()); r.Overlaps(image.Rect(is.X, is.Y, is.X+is.W, is.Y+is.H)) {
+				return fmt.Sprintf("an image on %v is over the list on %v", r, is)
+			}
+		}
+	}
 	d := s.m.doc()
 	if d.coming {
 		if s.m.kept == nil && len(s.covered()) > 0 {
@@ -413,9 +454,6 @@ func (s *sim) images() string {
 		}
 	}
 	for _, r := range s.covered() {
-		if !r.In(text) {
-			return fmt.Sprintf("an image is on %v, and the text on %v", r, text)
-		}
 		for y := r.Min.Y; y < r.Max.Y; y++ {
 			for x := r.Min.X; x < r.Max.X; x++ {
 				if !blank[cell{x, y}] {
@@ -507,6 +545,12 @@ func (s *sim) anew() string {
 	of := newDocument(d.src)
 	of.doc, of.pics = d.doc, d.pics
 	of.tab = d.tab
+	m.tree.rows = slices.Clone(m.tree.rows)
+	for i, r := range m.tree.rows {
+		if r.doc == d {
+			m.tree.rows[i].doc = of
+		}
+	}
 	m.docs, m.shown = slices.Clone(m.docs), of
 	m.docs[s.m.tabAt()] = of
 	msg := of.layOut(&m)().(laidMsg) //nolint:errcheck // it gives no other
@@ -565,7 +609,7 @@ func simulate(t *testing.T, seed int, open []string) {
 		d := time.Duration(r.IntN(200)) * time.Millisecond
 		return func() time.Duration { return d }
 	}
-	lag, find, read, layout := some(), some(), some(), some()
+	lag, find, read, layout, list := some(), some(), some(), some(), some()
 	if r.IntN(3) == 0 { // the file changes again before there are rows
 		layout = func() time.Duration { return 2 * time.Second }
 	}
@@ -574,6 +618,15 @@ func simulate(t *testing.T, seed int, open []string) {
 		for i, src := range open[1:] {
 			beside(fmt.Sprintf("/k/%d/%s.md", i%2, strings.Repeat("name", 1+i/2)), src)(x)
 		}
+		var more []string
+		for i := range seed % 3 * 9 {
+			more = append(more, fmt.Sprintf("%d/more-%d.md", i%2, i), []string{"# More\n\n" + open[0], "Words\n", ""}[i%3])
+		}
+		among(more...)(x)
+		x.world.folder.wait = list
+		for _, d := range x.world.folder.files {
+			d.wait = read
+		}
 		x.world.lag, x.world.colors.wait, x.world.layout = lag, find, layout
 		for _, d := range x.world.disks {
 			d.wait = read
@@ -581,9 +634,6 @@ func simulate(t *testing.T, seed int, open []string) {
 		x.world.shows.Protocol, x.world.easel.draw = shows, drawAny
 	}, func(x *world) {
 		s.world = x
-		for i, d := range x.m.docs {
-			s.of[d] = &memory{file: x.disks[i], shapes: map[string]int{}}
-		}
 		s.follow()
 		defer func() {
 			if x.t.Failed() {
@@ -629,9 +679,14 @@ func simulate(t *testing.T, seed int, open []string) {
 		if d, is := x.m.doc(), s.file.look(); is.Err != nil && d.err != is.Err && d.doc != nil { //nolint:errorlint // it is the very one
 			x.t.Errorf("the file has %v, and the document %v", is.Err, d.err)
 		}
-		for _, d := range x.disks {
+		for _, d := range x.folder.files {
 			d.back()
 		}
+		x.keys("esc", "esc") // out of a question, and of the list
+		if x.m.over != nil {
+			x.t.Fatal("the list stays")
+		}
+		x.m.tree.focus = false
 		for range x.m.docs {
 			x.pass(time.Minute)
 			if d := x.m.doc(); d.coming || d.doc.Source() != s.file.says() || d.err != nil || d.unsure {
