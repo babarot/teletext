@@ -92,13 +92,13 @@ func (m *model) drawLost(v *draw.View) {
 	}
 	part, x, y := m.lostLabel(), 0, 0
 	g := m.geometry()
-	if m.lost.box && g.room >= lostRows && m.w >= lostCells+2 {
+	if m.lost.box && g.room >= lostRows && g.w >= lostCells+2 {
 		part = m.lostBox()
 		if x, y = m.w-lostCells-3, g.above; m.w < narrow {
 			x, y = m.w-lostCells-1, m.h-lostRows
 		}
 	} else {
-		x, y = max(m.w-part.Lines[0].Width()-2, 0), g.above-1
+		x, y = max(m.w-part.Lines[0].Width()-2, g.x), g.above-1
 	}
 	for i, l := range part.Lines {
 		if y+i < m.h {

@@ -186,7 +186,7 @@ func (m *model) tabLead() draw.View {
 
 // tabRoom is how many cells there are for the tabs. The last one of the screen is
 // not for them.
-func (m *model) tabRoom() int { return max(m.w-m.tabLead().Lines[0].Width()-1, 0) }
+func (m *model) tabRoom() int { return max(m.geometry().w-m.tabLead().Lines[0].Width()-1, 0) }
 
 // seenTabs is which tabs are seen, from the first up to the end, and those are all
 // when there is room. One of them is there also when it has to be cut.
@@ -257,8 +257,9 @@ func (m *model) drawTabs(v *draw.View) {
 		}
 		add(m.arrow(1, m.docs[end:])...)
 	}
-	v.Lines[0] = m.pen.Fit(l, m.w, ground)
-	for _, p := range places {
+	g := m.geometry()
+	v.Lines[0] = draw.Join(draw.Blank(g.x, ground), m.pen.Fit(l, g.w, ground))
+	for _, p := range places.Move(g.x, 0) {
 		if p.W = min(p.W, m.w-p.X); p.W > 0 {
 			v.Places = append(v.Places, p)
 		}

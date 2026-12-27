@@ -26,13 +26,14 @@ const (
 
 // geometry is where the parts of the screen are.
 type geometry struct {
+	x, w   int // the columns of the document, with its tabs and the scrollbar
 	above  int // rows before the text, with that of the tabs
 	room   int // rows of the text
 	margin int // cells kept free on each side of it
 }
 
 func (m *model) geometry() geometry {
-	g := geometry{above: 1, margin: 4}
+	g := geometry{w: m.w, above: 1, margin: 4}
 	if m.w < narrow {
 		g.margin = 2
 	}
@@ -48,7 +49,8 @@ func (m *model) geometry() geometry {
 
 // textWidth is how many cells a row of text has.
 func (m *model) textWidth() int {
-	w := m.w - 2*m.geometry().margin
+	g := m.geometry()
+	w := g.w - 2*g.margin
 	if most := m.settings.Text.Width; most != config.FullWidth {
 		w = min(w, most)
 	}
@@ -59,9 +61,9 @@ func (m *model) textWidth() int {
 func (m *model) left(width int) int {
 	g := m.geometry()
 	if m.settings.Text.Align == "left" {
-		return g.margin
+		return g.x + g.margin
 	}
-	return max(g.margin, (m.w-width)/2)
+	return g.x + max(g.margin, (g.w-width)/2)
 }
 
 // screen draws the screen as it is now, and changes nothing.
@@ -136,9 +138,9 @@ func (m *model) drawMessage(v *draw.View) {
 	if wrong {
 		run.Ink = m.theme.Error
 	}
-	l, y := m.pen.Line(run), m.h-1
-	l = m.pen.Fit(l, min(l.Width(), m.w), run.Ground)
-	x := min(max(m.left(m.textWidth())-1, 0), m.w-l.Width())
+	l, y, g := m.pen.Line(run), m.h-1, m.geometry()
+	l = m.pen.Fit(l, min(l.Width(), g.w), run.Ground)
+	x := min(max(m.left(m.textWidth())-1, g.x), m.w-l.Width())
 	v.Lines[y] = m.pen.Over(v.Lines[y], x, l)
 	v.Places = append(v.Places, draw.Place{X: x, Y: y, W: l.Width(), H: 1, Target: messagePlace{}})
 	v.Cover(image.Rect(x, y, x+l.Width(), y+1))

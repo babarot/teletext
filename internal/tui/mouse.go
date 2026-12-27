@@ -96,7 +96,7 @@ func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 	if e.Mod.Contains(tea.ModShift) && rows != 0 {
 		rows, code = 0, rows
 	}
-	if rows != 0 && e.Y == 0 && m.hasTabs() {
+	if rows != 0 && e.Y == 0 && e.X >= m.geometry().x && m.hasTabs() {
 		m.moveRow(rows)
 		return nil
 	}

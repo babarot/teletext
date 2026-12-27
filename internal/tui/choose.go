@@ -45,7 +45,8 @@ type kept struct {
 	lines []draw.Line
 	// images are where they were when the first of lines was at row 0.
 	images []draw.Image
-	w, h   int
+	h      int
+	x, w   int // of the geometry then
 	theme  theme.Theme
 	pen    draw.Pen
 }
@@ -91,7 +92,7 @@ func (m *model) keep() {
 	}
 	v, g := m.blank(m.theme.Page.Ground), m.geometry()
 	m.drawText(&v)
-	k := &kept{lines: v.Lines[min(g.above, m.h):], w: m.w, h: m.h, theme: m.theme, pen: m.pen}
+	k := &kept{lines: v.Lines[min(g.above, m.h):], h: m.h, x: g.x, w: g.w, theme: m.theme, pen: m.pen}
 	for _, i := range v.Images {
 		k.images = append(k.images, i.Move(-g.above))
 	}
@@ -108,10 +109,10 @@ func (m *model) drawComing(v *draw.View) {
 		m.put(v, g.above, m.left(m.textWidth()), m.pen.Line(draw.Run{
 			Text: text.Const("Loading…"), Ink: m.theme.Muted, Ground: m.theme.Page.Ground,
 		}))
-	case k != nil && k.w == m.w && k.h == m.h && k.theme == m.theme && k.pen == m.pen:
+	case k != nil && k.h == m.h && k.x == g.x && k.w == g.w && k.theme == m.theme && k.pen == m.pen:
 		copy(v.Lines[g.above:], k.lines)
 		for _, i := range k.images {
-			v.Images = append(v.Images, i.Move(g.above).In(image.Rect(0, g.above, m.w, g.above+g.room)))
+			v.Images = append(v.Images, i.Move(g.above).In(image.Rect(g.x, g.above, g.x+g.w, g.above+g.room)))
 		}
 	}
 }

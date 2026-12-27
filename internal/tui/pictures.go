@@ -557,7 +557,7 @@ func (m *model) place(v *draw.View, d *document, r layout.Row, x, y int, on map[
 			if is.Picture != nil {
 				g := m.geometry()
 				box := image.Rect(x, y-s.Pic.Row, x+s.Pic.Cols, y-s.Pic.Row+s.Pic.Rows)
-				part := box.Intersect(image.Rect(0, g.above, m.w-barCells, g.above+g.room))
+				part := box.Intersect(image.Rect(g.x, g.above, g.x+g.w-barCells, g.above+g.room))
 				v.Images = append(v.Images, draw.Image{Image: is.Picture.Image, Box: box, Parts: []image.Rectangle{part}})
 			}
 		}
