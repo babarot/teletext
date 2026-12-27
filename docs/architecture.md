@@ -102,7 +102,9 @@ Layer 2, not written yet. The rows of a document at a width, as text that says w
 
 ### `internal/picture/fetch`
 
-Layer 2, not written yet. Getting images from the web.
+Layer 2. Getting images from the web, from public addresses only.
+
+- Reaches outside the process with: `net`, `net/http`, `syscall`
 
 ### `internal/picture/render`
 

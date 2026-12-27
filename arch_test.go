@@ -166,10 +166,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/picture/fetch",
-		layer:   2,
-		does:    "Getting images from the web",
-		planned: true,
+		path:  "internal/picture/fetch",
+		layer: 2,
+		does:  "Getting images from the web, from public addresses only",
+		std:   []string{"net", "net/http", "syscall"},
 	},
 
 	{
