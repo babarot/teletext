@@ -11,7 +11,9 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/keyhelp"
 	"github.com/babarot/teletext/internal/tui/keymap"
 	"github.com/babarot/teletext/internal/tui/popup"
 	"github.com/babarot/teletext/internal/tui/theme"
@@ -61,8 +63,11 @@ type model struct {
 	bulk  []*document // that were opened many at once
 	over  *over       // the popup, or nil
 
-	romaji  romaji
-	search  *search // or nil
+	romaji   romaji
+	search   *search // or nil
+	version  text.Line
+	keyFolds keyhelp.Folds // of the list of keys, also while it is closed
+
 	message message
 	editing editing
 	mark    mark
@@ -75,6 +80,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
+		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{},
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err

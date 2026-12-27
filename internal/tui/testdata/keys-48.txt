@@ -1,0 +1,132 @@
+  ≡ Files 2    a.md    b.md
+
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+
+  Paragraph 7.
+
+╭─ Keys ─────────────━━━━━───────────────── × ─╮
+│ teletext v0.2.0                              │
+│                                              │
+│ ▾ Touch                                      │
+│   swipe             Scroll                   │
+│   press             Fold or unfold a section │
+│   ‹ ›               Previous, next tab       │
+│   ≡ Files           Open or switch files     │
+│   ⋯                 Every command, by name   │
+│   Deleted           What happened to the     │
+│                     file                     │
+│                                              │
+│ ▸ Move 5                                     │
+│ ▸ Read 4                                     │
+│ ▸ Files 6                                    │
+│ ▸ Edit and settings 6                        │
+│ ▸ In a list 7                                │
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+│                                              │
+│ z unfold all   Esc close                     │
+╰──────────────────────────────────────────────╯
+  ≡ Files 2    a.md    b.md
+
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+
+  Paragraph 7.
+
+╭─ Keys ─────────────━━━━━───────────────── × ─╮
+│ teletext v0.2.0                              ┃
+│                                              ┃
+│ ▾ Touch                                      ┃
+│   swipe             Scroll                   ┃
+│   press             Fold or unfold a section ┃
+│   ‹ ›               Previous, next tab       ┃
+│   ≡ Files           Open or switch files     ┃
+│   ⋯                 Every command, by name   ┃
+│   Deleted           What happened to the     ┃
+│                     file                     │
+│                                              │
+│ ▾ Move                                       │
+│   j k ↓ ↑           Down, up one line        │
+│   Space b PgDn PgUp Down, up one page        │
+│   g G Home End      Top, end                 │
+│   ] [               Next, previous heading   │
+│   h l ← →           Scroll code that is not  │
+│                     wrapped                  │
+│                                              │
+│ ▾ Read                                       │
+│   n p               Next, previous link or   │
+│                     toggle                   │
+│ z fold all   Esc close                       │
+╰──────────────────────────────────────────────╯
+  ≡ Files 2    a.md    b.md
+
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+
+  Paragraph 7.
+
+╭─ Keys ─────────────━━━━━───────────────── × ─╮
+│   s                 Switch the order of tabs │
+│                                              │
+│ ▾ Edit and settings                          │
+│   e                 Open here in your editor │
+│   ,                 Settings                 │
+│   < >               Narrower, wider text     │
+│   :                 Find a command by name   │
+│   ?                 Keys                     │
+│   q ^c              Quit                     │
+│                                              │
+│ ▾ In a list                                  │
+│   type              Filter                   │
+│   ↓ ↑ ^n ^p         Next, previous row       │
+│   ⏎                 Open or run it           ┃
+│   ^O ^X             In Files: open all,      ┃
+│                     close others             ┃
+│   ← →               In Settings: change the  ┃
+│                     value; in the tree: fold ┃
+│   s r p e           In Settings: save,       ┃
+│                     revert, sample, edit the ┃
+│                     file                     ┃
+│   Esc               Close                    ┃
+│ z fold all   Esc close                       │
+╰──────────────────────────────────────────────╯

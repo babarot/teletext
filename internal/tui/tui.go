@@ -34,11 +34,12 @@ type Options struct {
 	Pictures func(changed func(render.Request)) Pictures
 	// Romaji opens the dictionary at a path of the settings, in the background.
 	// Without it Japanese is not found by Latin letters.
-	Romaji func(ctx context.Context, path string) (*migemo.Dict, error)
-	Editor Editor // or nil, and then nothing can be edited
-	Log    *slog.Logger
-	Env    []string
-	Out    io.Writer // the terminal
+	Romaji  func(ctx context.Context, path string) (*migemo.Dict, error)
+	Editor  Editor // or nil, and then nothing can be edited
+	Log     *slog.Logger
+	Version string // which one runs, as the list of keys tells it
+	Env     []string
+	Out     io.Writer // the terminal
 	// Root is the directory that the program was started in, and Disk where the
 	// files are that are not open. Without it only those that are open are
 	// listed.

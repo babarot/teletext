@@ -408,8 +408,9 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 				x.easel.changed = changed
 				return x.easel
 			},
-			Editor: x.editor,
-			Log:    slog.New(slog.NewJSONHandler(&x.log, nil)),
+			Editor:  x.editor,
+			Version: "v0.2.0",
+			Log:     slog.New(slog.NewJSONHandler(&x.log, nil)),
 		}
 		x.disks = []*disk{x.disk}
 		// Most tests are of one document, and need no row that says so

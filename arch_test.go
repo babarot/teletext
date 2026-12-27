@@ -210,10 +210,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/keyhelp",
-		layer:   3,
-		does:    "The list of every key",
-		planned: true,
+		path:  "internal/tui/keyhelp",
+		layer: 3,
+		does:  "The list of every key",
+		local: []string{"internal/text", "internal/tui/draw", "internal/tui/keymap", "internal/tui/theme"},
 	},
 
 	{
@@ -245,7 +245,7 @@ var packages = []pkg{
 		local: []string{
 			"internal/config", "internal/doc", "internal/editor", "internal/files", "internal/formula", "internal/highlight", "internal/layout",
 			"internal/logging", "internal/match", "internal/migemo", "internal/picture", "internal/picture/render", "internal/text", "internal/tui/draw",
-			"internal/tui/field", "internal/tui/keymap", "internal/tui/popup", "internal/tui/theme",
+			"internal/tui/field", "internal/tui/keyhelp", "internal/tui/keymap", "internal/tui/popup", "internal/tui/theme",
 		},
 		external: []string{"charm.land/bubbletea/v2", "github.com/charmbracelet/ultraviolet", "github.com/charmbracelet/x/ansi"},
 	},

@@ -145,6 +145,62 @@ func CommandDefs() []Def {
 	return slices.Insert(defs, at+1, Def{Open, Read, []string{"enter"}, "Open the selected link or toggle"})
 }
 
+// Group is what the list of keys tells on one row.
+type Group struct {
+	Section Section
+	// Actions are most often two that are the opposite of each other.
+	Actions []Action
+	// Does tells what they do. That of one alone is the same as in its Def.
+	Does string
+}
+
+// Listed is every action of CommandDefs in the order of the list of keys.
+func Listed() []Group {
+	defs := map[Action]Def{}
+	for _, d := range CommandDefs() {
+		defs[d.Action] = d
+	}
+	of := func(s Section, does string, actions ...Action) Group {
+		if does == "" {
+			does = defs[actions[0]].Does
+		}
+		return Group{s, actions, does}
+	}
+	return []Group{
+		of(Move, "Down, up one line", Down, Up),
+		of(Move, "Down, up one page", PageDown, PageUp),
+		of(Move, "Top, end", Top, End),
+		of(Move, "Next, previous heading", NextHeading, PrevHeading),
+		of(Move, "Scroll code that is not wrapped", CodeLeft, CodeRight),
+
+		of(Read, "Next, previous link or toggle", NextLink, PrevLink),
+		of(Read, "", Open),
+		of(Read, "", OpenInNewTab),
+		of(Read, "Back, forward", Back, Forward),
+		of(Read, "", Search),
+		of(Read, "", Outline),
+		of(Read, "Expand, collapse all details", ExpandAll, CollapseAll),
+		of(Read, "Add a bookmark, list them", AddBookmark, Bookmarks),
+		of(Read, "", Copy),
+
+		of(Files, "", FindFile),
+		of(Files, "", FileTree),
+		of(Files, "Next, previous tab", NextTab, PrevTab),
+		of(Files, "", CloseTab),
+		of(Files, "Move the tab left, right", MoveTabLeft, MoveTabRight),
+		of(Files, "", SortTabs),
+		of(Files, "Open all other files, close the other tabs", OpenAll, CloseOthers),
+
+		of(EditAndSettings, "", Edit),
+		of(EditAndSettings, "", Settings),
+		of(EditAndSettings, "Narrower, wider text", Narrower, Wider),
+		of(EditAndSettings, "", Commands),
+		of(EditAndSettings, "", Keys),
+		of(EditAndSettings, "", WhatsNew),
+		of(EditAndSettings, "", Quit),
+	}
+}
+
 // FixedKey is a key the config file cannot give to another action.
 type FixedKey struct {
 	Key    string

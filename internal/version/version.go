@@ -28,6 +28,15 @@ func String() string {
 	return format(Version, info)
 }
 
+// Shown is the version as the screen has it: that of a release as its tag is
+// called, and of another build what String tells.
+func Shown() string {
+	if IsRelease() {
+		return "v" + Version
+	}
+	return String()
+}
+
 func format(version string, info *debug.BuildInfo) string {
 	rev := setting(info, "vcs.revision")
 	if rev == "" {

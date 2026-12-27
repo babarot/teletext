@@ -176,7 +176,7 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 		root = ""
 	}
 	err = tui.Run(ctx, tui.Options{
-		Sources: shown, Live: live, Problems: file.Problems, Config: follower, Colors: highlight.New(), Log: log, Env: env, Out: out,
+		Sources: shown, Live: live, Problems: file.Problems, Config: follower, Colors: highlight.New(), Version: version.Shown(), Log: log, Env: env, Out: out,
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
