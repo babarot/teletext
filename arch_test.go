@@ -137,10 +137,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/draw",
-		layer:   1,
-		does:    "What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press",
-		planned: true,
+		path:     "internal/tui/draw",
+		layer:    1,
+		does:     "What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press",
+		local:    []string{"internal/text", "internal/tui/theme"},
+		external: []string{"github.com/charmbracelet/x/ansi"},
 	},
 
 	{

@@ -86,7 +86,10 @@ Layer 1, not written yet. The places read up to and the bookmarks, kept for the 
 
 ### `internal/tui/draw`
 
-Layer 1, not written yet. What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press.
+Layer 1. What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press.
+
+- Imports: `internal/text`, `internal/tui/theme`
+- Outside modules: `github.com/charmbracelet/x/ansi`
 
 ### `internal/tui/keymap`
 
