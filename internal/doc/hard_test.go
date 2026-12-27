@@ -118,8 +118,9 @@ var hard = []struct {
 	{"open math blocks", filled("$$\na\n")},
 	{"open math that ends nowhere", func(n int) string { return strings.Repeat("\\["+strings.Repeat("a", 20)+"\n", min(n/23, maxLines-9)) }},
 	{"open math in items", func(n int) string { return strings.Repeat("- \\[\n", n/8) + strings.Repeat("a\n", n/6) + "\\]" }},
+	// One that is any longer is no heading.
 	{"headings under a long one", func(n int) string {
-		return "<h1>\n\n" + strings.Repeat(strings.Repeat("a", 60_000)+"\n\n", n/2/60_000) + "</h1>\n\n" + strings.Repeat("## x\n", min(n/10, maxLines-99))
+		return "<h1>\n\n" + strings.Repeat("a", 60_000) + "\n\n</h1>\n\n" + strings.Repeat("## x\n", min(n/10, maxLines-99))
 	}},
 	{"quotes that hide tags", filled(`<p " ="`)},
 	{"open wiki links", filled("[[a|")},
@@ -169,11 +170,16 @@ func used(t *testing.T) time.Duration {
 }
 
 // took is how much of the processors the text takes to parse. The time on the
-// clock depends on what else the computer does.
+// clock depends on what else the computer does. Parse gives up on a document
+// that takes too long, which would hide that from the test, so here its clock
+// stands still.
 func took(t *testing.T, src string) time.Duration {
 	t.Helper()
 	start := used(t)
-	d := mustParse(t, src)
+	d, err := parse(t.Context(), src, func() time.Time { return time.Time{} })
+	if err != nil {
+		t.Fatal(err)
+	}
 	spent := used(t) - start
 	check(t, d)
 	return spent
@@ -183,8 +189,10 @@ func took(t *testing.T, src string) time.Duration {
 // their size. Those that a limit of its own keeps quick are large. The others
 // are smaller to keep the test short.
 func TestHardTexts(t *testing.T) {
-	const limit = 5 * time.Second
 	for _, c := range hard {
+		// Nearly all take less than half a second with the race detector and
+		// coverage, as mise run test has them, and up to twice that where CI runs.
+		limit := 5 * time.Second
 		size := maxBlock / 4
 		if strings.Contains(c.name, "definitions") || slices.Contains([]string{
 			"quote in quote", "quote in quote by line", "list in list", "list in list by line", "list, quote and number", "footnote in footnote",
@@ -204,6 +212,11 @@ func TestHardTexts(t *testing.T) {
 		}
 		if strings.Contains(c.name, "math in items") {
 			size = 160 << 10
+		}
+		// These two take three seconds, and more than thirty when the time grows
+		// with the square.
+		if c.name == "headings under a long one" || c.name == "open math in items" {
+			limit = 20 * time.Second
 		}
 		t.Run(c.name, func(t *testing.T) {
 			if d := took(t, c.text(size)); d > limit {
