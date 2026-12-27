@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
 )
@@ -108,6 +109,61 @@ func TestReloadOfWhatIsRead(t *testing.T) {
 	}
 }
 
+// TestReloadBeforeWhatIsRead adds lines right before the first on the screen, in
+// the same block: a few, and more than the screen has room for.
+func TestReloadBeforeWhatIsRead(t *testing.T) {
+	var code, words strings.Builder
+	for i := range 60 {
+		fmt.Fprintf(&code, "    call%d()\n", i)
+		fmt.Fprintf(&words, "Sentence %d of a paragraph that goes on for long.  \n", i)
+	}
+	for _, tt := range []struct{ src, at, more string }{
+		{"```go\n" + code.String() + "```\n", "    call20()\n", "    other%d()\n"},
+		{"```go\n" + code.String() + "```\n", "    call20()\n", "    call20()\n"},
+		{words.String(), "Sentence 20 of a paragraph that goes on for long.  \n", "Sentence %d is new, and says other things.  \n"},
+	} {
+		for _, n := range []int{1, 3, 50} {
+			in(t, 70, 16, tt.src, with(t, "code.frame", "none", "scrollbar", "never"), func(x *world) {
+				d := x.m.doc()
+				want := strings.TrimSpace(tt.at)
+				for !strings.Contains(x.lines()[1], want) {
+					x.keys("j")
+				}
+				row := x.lines()[1]
+				follows := x.lines()[2:12]
+				var more strings.Builder
+				for i := range n {
+					more.WriteString(strings.ReplaceAll(tt.more, "%d", fmt.Sprint(100+i)))
+				}
+				was := d.top
+				x.changes(strings.Replace(tt.src, tt.at, more.String()+tt.at, 1))
+				if !strings.Contains(x.lines()[1], want) || d.top <= was {
+					t.Errorf("%d more: %q was the first:\n%s", n, row, x.screen())
+				}
+				if !slices.Equal(x.lines()[2:12], follows) {
+					t.Errorf("%d more: another text follows:\n%s", n, x.screen())
+				}
+			})
+		}
+	}
+}
+
+// TestReloadBeforeARow is TestReloadBeforeWhatIsRead where rows end at any word.
+func TestReloadBeforeARow(t *testing.T) {
+	src := strings.Repeat("Some words of a paragraph that goes on for long. ", 60) + "The end.\n"
+	for _, n := range []int{1, 80} {
+		in(t, 70, 16, src, nil, func(x *world) {
+			x.keys("space", "j", "j")
+			key, off := first(x)
+			more := strings.Repeat("And some that are new. ", n)
+			x.changes(src[:off] + more + src[off:])
+			if key.Kind != doc.Paragraph || !reads(x, x.m.doc().doc.Blocks[0].Key, off+len(more)) {
+				t.Errorf("%d more: another text is read:\n%s", n, x.screen())
+			}
+		})
+	}
+}
+
 // TestReloadAtTheEnds stays at the start and at the end.
 func TestReloadAtTheEnds(t *testing.T) {
 	src := story(40)
@@ -130,6 +186,58 @@ func TestReloadAtTheEnds(t *testing.T) {
 		x.changes(src)
 		if x.has("Paragraph 39."); d.top != d.maxTop(x.m) {
 			t.Errorf("at %d of %d", d.top, d.maxTop(x.m))
+		}
+	})
+}
+
+// TestEmptied has the file be empty for a while, as one who writes it anew can
+// leave it.
+func TestEmptied(t *testing.T) {
+	src := story(40)
+	for _, now := range []string{src, "New.\n\n" + src} {
+		in(t, 70, 16, src, with(t, "code.wrap", false), func(x *world) {
+			for !strings.Contains(x.lines()[1], "Paragraph 19.") {
+				x.keys("j")
+			}
+			x.clickOn("▸ More")
+			x.keys("l", "l")
+			x.pass(2 * barTime)
+			was, asked := x.screen(), x.colors.asked
+			x.changes("")
+			x.hasNot("Paragraph")
+			x.keys("j", "O", "h", "G")
+			x.resize(50, 16)
+			x.changes("<!-- soon -->\n")
+			x.changes("\n")
+			x.resize(70, 16)
+			x.changes(now)
+			if x.pass(messageTime); x.screen() != was {
+				t.Errorf("the screen is\n%s\nand was\n%s", x.screen(), was)
+			}
+			if x.colors.asked != asked {
+				t.Errorf("%d pieces were looked at again", x.colors.asked-asked)
+			}
+			// Later it is as ever
+			x.keys("j", "j")
+			key, off := first(x)
+			x.changes("Newer.\n\n" + now)
+			if !reads(x, key, off) {
+				t.Errorf("another text is read:\n%s", x.screen())
+			}
+		})
+	}
+}
+
+// TestEmptiedWhileLooking has the file become empty while the syntax of its code
+// is looked for.
+func TestEmptiedWhileLooking(t *testing.T) {
+	src := "```go\nfunc a\n```\n"
+	in(t, 70, 16, src, func(s setup) { s.world.colors.wait = func() time.Duration { return 1500 * time.Millisecond } }, func(x *world) {
+		x.changes("")
+		x.changes(src)
+		x.pass(10 * time.Second)
+		if s := styledScreen(x); !strings.Contains(s, "{key|func} a") {
+			t.Errorf("the code has no colors:\n%s", s)
 		}
 	})
 }

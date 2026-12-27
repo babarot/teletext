@@ -26,6 +26,7 @@ type document struct {
 	stamp   files.Stamp // which version of it doc is, or next
 	looking *job        // for a change of it
 	next    *version    // what is to take the place of doc
+	before  *emptied    // what doc was before it was empty
 
 	rows *layout.Layout // nil until it was laid out
 	plan plan           // what rows was made for
@@ -84,7 +85,10 @@ func (d *document) open(m *model) tea.Cmd {
 		d.looking.end()
 		d.looking = nil
 	}
-	j, was := m.newJob(), d.doc
+	j, was, shown := m.newJob(), d.doc, d.doc
+	if d.before != nil {
+		was = d.before.doc
+	}
 	d.loading = j
 	return m.background(func() tea.Msg {
 		src, stamp, err := d.src.Read(j.ctx)
@@ -93,8 +97,8 @@ func (d *document) open(m *model) tea.Cmd {
 		}
 		now, err := doc.Parse(j.ctx, src)
 		msg := loadedMsg{of: d, job: j, stamp: stamp, doc: now, err: err}
-		if err == nil && was != nil && was.Source() != now.Source() {
-			msg.next = &version{doc: now, moves: doc.Match(was, now), what: changed(was.Source(), now.Source())}
+		if err == nil && shown != nil && shown.Source() != now.Source() {
+			msg.next = &version{doc: now, moves: doc.Match(was, now), what: changed(shown.Source(), now.Source())}
 		}
 		return msg
 	})
@@ -200,6 +204,7 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	keep(m, func() {
 		state := d.rows.State()
 		if v != nil {
+			state = d.fill(v, state)
 			state = state.Moved(d.doc, v.moves)
 			d.turn(v)
 		}

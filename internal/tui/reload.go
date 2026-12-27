@@ -3,11 +3,13 @@ package tui
 import (
 	"errors"
 	"io/fs"
+	"maps"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/files"
+	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/logging"
 	"github.com/babarot/teletext/internal/text"
 )
@@ -16,9 +18,19 @@ import (
 // before stays there until this has rows.
 type version struct {
 	doc   *doc.Doc
-	moves *doc.Moves // from the one on the screen
+	moves *doc.Moves // from the one on the screen, or the one before it was empty
 	what  change
 	back  bool // the file had been gone
+}
+
+// emptied is a document as it was when its file became empty. One who writes a
+// file anew may leave it so for a while, and what was read is there again after.
+type emptied struct {
+	doc   *doc.Doc
+	state layout.State
+	held  spot
+	found map[doc.Key]bool
+	code  int
 }
 
 // foundMsg tells that a file is not as it was.
@@ -89,6 +101,25 @@ func (d *document) fails(m *model, err error) {
 
 // gone reports whether the file is not there any more.
 func (d *document) gone() bool { return d.doc != nil && errors.Is(d.err, fs.ErrNotExist) }
+
+// fill goes back to what the document was before it was empty, if it is, and
+// keeps that when the next version is empty. It gives the state of the rows that
+// goes with it. The next version was matched with the same one.
+func (d *document) fill(v *version, state layout.State) layout.State {
+	if b := d.before; b != nil {
+		held := b.held
+		d.doc, d.held, d.found, d.code, state = b.doc, &held, b.found, b.code, b.state
+	}
+	d.before = nil
+	if len(v.doc.Blocks) == 0 && len(d.doc.Blocks) > 0 {
+		found := maps.Clone(d.found)
+		if d.finding != nil {
+			delete(found, d.finding.block.Key) // turn gives it up
+		}
+		d.before = &emptied{d.doc, state, *d.held, found, d.code}
+	}
+	return state
+}
 
 // turn has the next version take the place of the one on the screen, in all that
 // names a part of it. The rows are not changed here.

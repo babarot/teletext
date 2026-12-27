@@ -68,11 +68,15 @@ func (f File) Look() Found {
 	if err := wrong(info); err != nil {
 		return Found{Err: err}
 	}
+	return Found{Stamp: stamp(info)}
+}
+
+func stamp(info fs.FileInfo) Stamp {
 	s := Stamp{Time: info.ModTime().UnixNano(), Size: info.Size(), Mode: info.Mode()}
 	if sys, ok := info.Sys().(*syscall.Stat_t); ok {
 		s.Dev, s.Ino = uint64(sys.Dev), sys.Ino //nolint:gosec,unconvert // its type is not the same on each system
 	}
-	return Found{Stamp: s}
+	return s
 }
 
 // wrong tells why a file is not to be read again and again.
@@ -89,13 +93,10 @@ func wrong(info fs.FileInfo) error {
 }
 
 // Read gives all that is in the file, and which version that is. When it changed
-// meanwhile that is none, and what was read may be a part of one.
+// meanwhile that is none, and what was read may be a part of one. The version is
+// that of the very file that was read, which another can have taken the place of.
 func (f File) Read(ctx context.Context) (string, Stamp, error) {
-	before := f.Look()
-	if before.Err != nil {
-		return "", Stamp{}, before.Err
-	}
-	r, err := regular(f.path)
+	r, before, err := regular(f.path)
 	if err != nil {
 		return "", Stamp{}, err
 	}
@@ -104,18 +105,18 @@ func (f File) Read(ctx context.Context) (string, Stamp, error) {
 	if err != nil {
 		return "", Stamp{}, err
 	}
-	if !f.Look().Same(before) {
-		return src, Stamp{}, nil
+	if after, err := r.Stat(); err != nil || stamp(after) != before {
+		return src, Stamp{}, nil //nolint:nilerr // what was read is there
 	}
-	return src, before.Stamp, nil
+	return src, before, nil
 }
 
 // regular opens a file, unless something else has taken its place. To open a
 // pipe would wait for one who writes to it, so this does not wait.
-func regular(path string) (*os.File, error) {
+func regular(path string) (*os.File, Stamp, error) {
 	r, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0) //nolint:gosec // it is what the user asks for
 	if err != nil {
-		return nil, err
+		return nil, Stamp{}, err
 	}
 	info, err := r.Stat()
 	if err == nil {
@@ -123,9 +124,9 @@ func regular(path string) (*os.File, error) {
 	}
 	if err != nil {
 		_ = r.Close()
-		return nil, err
+		return nil, Stamp{}, err
 	}
-	return r, nil
+	return r, stamp(info), nil
 }
 
 // until reads until ctx ends.
@@ -152,7 +153,7 @@ func Check(path string) (again bool, err error) {
 	case err != nil:
 		return true, err
 	}
-	r, err := regular(path)
+	r, _, err := regular(path)
 	if err != nil {
 		return true, err
 	}

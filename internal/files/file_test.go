@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -91,7 +92,7 @@ func TestReadPipe(t *testing.T) {
 	must(t, syscall.Mkfifo(path, 0o600))
 	done := make(chan error, 1)
 	go func() {
-		_, err := regular(path)
+		_, _, err := regular(path)
 		done <- err
 	}()
 	select {
@@ -182,6 +183,17 @@ func (c changing) Err() error {
 // TestReadWhileWritten has what may be half of a version be told from a whole
 // one.
 func TestReadWhileWritten(t *testing.T) {
+	// Another file is there for just as long as it is read
+	dir := t.TempDir()
+	at, kept := filepath.Join(dir, "a.md"), filepath.Join(dir, "kept")
+	write(t, kept, "one")
+	write(t, at, "two")
+	once := sync.OnceFunc(func() { must(t, os.Rename(kept, at)) })
+	src, was, err := At(at).Read(changing{t.Context(), once})
+	if is := At(at).Look(); err != nil || src != "two" || was == is.Stamp {
+		t.Errorf("%q is taken for what is there now: %+v, %v", src, was, err)
+	}
+
 	path := filepath.Join(t.TempDir(), "a.md")
 	write(t, path, "a")
 	_, is, err := At(path).Read(changing{t.Context(), func() { write(t, path, "a and more") }})
