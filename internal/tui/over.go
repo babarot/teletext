@@ -15,6 +15,7 @@ type popupKind int
 const (
 	filesPopup popupKind = iota
 	treePopup
+	settingsPopup
 	popupKinds // how many there are
 )
 
@@ -24,6 +25,8 @@ func (m *model) newPopup(k popupKind) popup.Popup {
 		return &fileList{m: m, looked: map[string]bool{}}
 	case treePopup:
 		return &treeList{m}
+	case settingsPopup:
+		return &panel{m: m}
 	case popupKinds:
 	}
 	return nil
@@ -48,10 +51,14 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 	m.press = press{}
 	m.dropBar()
 	m.over = &over{k, popup.New(m.newPopup(k))}
-	if k == treePopup {
+	switch k {
+	case filesPopup:
+		return m.lookAround()
+	case treePopup:
 		return m.showTree()
+	case settingsPopup, popupKinds:
 	}
-	return m.lookAround()
+	return nil
 }
 
 func (m *model) closePopup() {

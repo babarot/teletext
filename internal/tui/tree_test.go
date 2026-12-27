@@ -366,8 +366,9 @@ func TestChooseOverlay(t *testing.T) {
 // table for each that is not in the middle, with the reason.
 func TestPopups(t *testing.T) {
 	apart := map[popupKind]string{
-		filesPopup: "it hangs from its button",
-		treePopup:  "it takes the place of the column",
+		filesPopup:    "it hangs from its button",
+		treePopup:     "it takes the place of the column",
+		settingsPopup: "it leaves the text in sight that it changes",
 	}
 	open := func(t *testing.T, w, h int, k popupKind, f func(x *world, r popup.Rect)) {
 		in(t, w, h, story(60), all(beside("/k/b.md", "# Beside\n"), manyFiles(40)), func(x *world) {

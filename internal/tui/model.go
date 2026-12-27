@@ -29,6 +29,9 @@ type model struct {
 	colors   Highlighter
 	live     *config.Live
 	settings config.Settings // those of live
+	// problems are the mistakes in the config file, as of a reading of it.
+	problems []config.Problem
+	reading  int
 	actions  map[keymap.Action]func(*model) tea.Cmd
 
 	terminal terminal
@@ -61,7 +64,7 @@ type model struct {
 func newModel(ctx context.Context, o Options) (*model, error) {
 	m := &model{
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
-		live: o.Live, settings: o.Live.Settings(), actions: actions(), pictures: newPictures(o.Pictures),
+		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()},
 	}
 	if err := m.chooseTheme(); err != nil {

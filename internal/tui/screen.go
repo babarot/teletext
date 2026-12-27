@@ -62,10 +62,10 @@ func (m *model) textWidth() int {
 	return max(w, minText)
 }
 
-// left is where text of a width starts.
+// left is where text of a width starts. It makes room for the settings.
 func (m *model) left(width int) int {
 	g := m.geometry()
-	if m.settings.Text.Align == "left" {
+	if m.settings.Text.Align == "left" || m.trying() && m.w >= narrow {
 		return g.x + g.margin
 	}
 	return g.x + max(g.margin, (g.w-width)/2)

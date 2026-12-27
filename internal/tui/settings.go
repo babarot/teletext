@@ -82,8 +82,16 @@ func (m *model) follow() tea.Cmd {
 
 func (m *model) onConfig(f config.File) tea.Cmd {
 	m.live.Update(f)
-	m.warn(aboutConfig, mistakes(f.Problems))
+	m.learn(f)
 	return tea.Batch(m.apply(), m.follow())
+}
+
+// learn takes in what is wrong in the config file, unless a later one was faster.
+func (m *model) learn(f config.File) {
+	if f.Reading >= m.reading {
+		m.reading, m.problems = f.Reading, f.Problems
+		m.warn(aboutConfig, mistakes(f.Problems))
+	}
 }
 
 // try uses a value for a setting, without saving it.

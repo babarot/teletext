@@ -1,0 +1,132 @@
+  ≡ Files 1    a.md
+
+    ▸ front matter title, owner, updated, ta╭─ Settings ─────────────────────────────────────────╮
+                                            │  Files                                             │
+    An example: finding a slow response     │   files.view                              ‹ tabs › │
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     │   files.open_in                        ‹ new_tab › │
+                                            │   tabs.sort                               ‹ none › │
+    One day after lunch, people wrote that t│   tabs.show                             ‹ always › │
+    shows how to get from there to the cause│  Theme                                             │
+    and names are all made up for the explan│   theme.mode                              ‹ auto › │
+                                            │   theme.dark                          ‹ terminal › │
+    The first thing is to narrow down when i│   theme.light                         ‹ terminal › │
+    lines, and nobody finds anything by read│  Text                                              │
+    order of time, so that records in files │   text.width                               ‹ 100 › │
+    to each other when they happened togethe│   text.align                            ‹ center › │
+                                            │   text.spacing                          ‹ normal › │
+    次に、遅かった要求を1つ選び、その要求が │   text.headings                      ‹ underline › │
+    to use the same format. どこで時間を使っ│   text.urls                                ‹ off › │
+                                            │   front_matter                          ‹ folded › │
+    Do not decide on a cause beforehand: in │   details.start                           ‹ auto › │
+                                            │  Blocks                                            │
+    The whole way                           │   code.frame                               ‹ bar › │
+    ─────────────                           │   code.numbers                             ‹ off › │
+                                            │   code.wrap                                 ‹ on › │
+    Could not draw this diagram. Showing its│   table.frame                             ‹ grid › │
+    │ flowchart LR                          │   images.size                           ‹ normal › │
+    │   A[Narrow down the time] --> B{Slow r│   images.remote                             ‹ on › │
+    │   B -->|Yes| C[Choose one]            │  Screen                                            │
+    │   B -->|No| D[Widen the range]        │   scrollbar                               ‹ auto › │
+    │   C --> E[Follow it]                  │   end_space                                 ‹ on › │
+    │   D --> E                             │  Release                                           │
+                                            │   release.check                             ‹ on › │
+    This is how the response time changed. I│                                                    │
+                                            │ r revert                                           │
+    Could not draw this image. Showing its s╰────────────────────────────────────────────────────╯
+    │ ![How the response time changed](images/latency.svg)
+
+    The steps
+    ─────────
+
+    1. Narrow down the time
+
+    --since and --until set the range that is read.
+
+  ≡ Files 1    a.md
+
+    ▸ front matter title, owner, updated, ta╭─ Settings ─────────────────────────────────────────╮
+                                            │  Files                                             │
+    An example: finding a slow response     │   files.view                              ‹ tabs › │
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     │   files.open_in                        ‹ new_tab › │
+                                            │   tabs.sort                               ‹ none › │
+    One day after lunch, people wrote that t│   tabs.show                             ‹ always › │
+    document shows how to get from there to │  Theme                                             │
+    done. The numbers and names are all made│   theme.mode                              ‹ auto › │
+                                            │   theme.dark                          ‹ terminal › │
+    The first thing is to narrow down when i│   theme.light                         ‹ terminal › │
+    1.2 million lines, and nobody finds anyt│  Text                                              │
+    several files in the order of time, so t│ ● text.width                                ‹ 80 › │
+    as web.log and db.log, stand next to eac│   text.align                            ‹ center › │
+                                            │   text.spacing                          ‹ normal › │
+    次に、遅かった要求を1つ選び、その要求が │   text.headings                      ‹ underline › │
+    do not have to use the same format. どこ│   text.urls                                ‹ off › │
+    まります。                              │   front_matter                          ‹ folded › │
+                                            │   details.start                           ‹ auto › │
+    Do not decide on a cause beforehand: in │  Blocks                                            │
+                                            │   code.frame                               ‹ bar › │
+    The whole way                           │   code.numbers                             ‹ off › │
+    ─────────────                           │   code.wrap                                 ‹ on › │
+                                            │   table.frame                             ‹ grid › │
+    Could not draw this diagram. Showing its│   images.size                           ‹ normal › │
+    │ flowchart LR                          │   images.remote                             ‹ on › │
+    │   A[Narrow down the time] --> B{Slow r│  Screen                                            │
+    │   B -->|Yes| C[Choose one]            │   scrollbar                               ‹ auto › │
+    │   B -->|No| D[Widen the range]        │   end_space                                 ‹ on › │
+    │   C --> E[Follow it]                  │  Release                                           │
+    │   D --> E                             │   release.check                             ‹ on › │
+                                            │ 1 setting not saved                                │
+    This is how the response time changed. I│ r revert                                           │
+                                            ╰────────────────────────────────────────────────────╯
+    Could not draw this image. Showing its source
+    │ ![How the response time changed](images/latency.svg)
+
+    The steps
+    ─────────
+
+    1. Narrow down the time
+
+    --since and --until set the range that is read.
+  ≡ Files 1    a.md
+
+    ▸ front matter title, owner, updated, ta╭─ Settings ─────────────────────────────────────────╮
+                                            │  config.toml has 2 mistakes                        │
+    An example: finding a slow response     │  • text.widht: not a setting; did you mean         │
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     │    text.width?                                     │
+                                            │  • code.wrap: must be true or false, not 3         │
+    One day after lunch, people wrote that t│                                                    │
+    document shows how to get from there to │  Files                                             │
+    done. The numbers and names are all made│   files.view                              ‹ tabs › │
+                                            │   files.open_in                        ‹ new_tab › │
+    The first thing is to narrow down when i│   tabs.sort                               ‹ none › │
+    1.2 million lines, and nobody finds anyt│   tabs.show                             ‹ always › │
+    several files in the order of time, so t│  Theme                                             │
+    as web.log and db.log, stand next to eac│   theme.mode                              ‹ auto › │
+                                            │   theme.dark                          ‹ terminal › │
+    次に、遅かった要求を1つ選び、その要求が │   theme.light                         ‹ terminal › │
+    do not have to use the same format. どこ│  Text                                              │
+    まります。                              │ ● text.width                                ‹ 80 › │
+                                            │   text.align                            ‹ center › │
+    Do not decide on a cause beforehand: in │   text.spacing                          ‹ normal › │
+                                            │   text.headings                      ‹ underline › │
+    The whole way                           │   text.urls                                ‹ off › │
+    ─────────────                           │   front_matter                          ‹ folded › │
+                                            │   details.start                           ‹ auto › │
+    Could not draw this diagram. Showing its│  Blocks                                            │
+    │ flowchart LR                          │   code.frame                               ‹ bar › │
+    │   A[Narrow down the time] --> B{Slow r│   code.numbers                             ‹ off › │
+    │   B -->|Yes| C[Choose one]            │   code.wrap                                 ‹ on › │
+    │   B -->|No| D[Widen the range]        │   table.frame                             ‹ grid › │
+    │   C --> E[Follow it]                  │   images.size                           ‹ normal › │
+    │   D --> E                             │   images.remote                             ‹ on › │
+                                            │  Screen                                            │
+    This is how the response time changed. I│   scrollbar                               ‹ auto › │
+                                            │   end_space                                 ‹ on › │
+    Could not draw this image. Showing its s│  Release                                           │
+    │ ![How the response time changed](image│   release.check                             ‹ on › │
+                                            │ 1 setting not saved                                │
+    The steps                               │ r revert                                           │
+    ─────────                               ╰────────────────────────────────────────────────────╯
+
+    1. Narrow down the time
+
+    --since and --until set the range that is read.
