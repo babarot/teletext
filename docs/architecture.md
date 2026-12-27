@@ -1,0 +1,165 @@
+# Architecture
+
+teletext is split into layers. A package imports only packages of lower layers, and only the outside modules listed for it. The parts of the standard library that reach outside the process (running programs, the network, system calls) are listed for each package that uses them.
+
+`arch_test.go` holds the list and fails when a package imports what it may not, when a package has no place in it, or when it allows an import that is not made. The sections below are written from it: run `go test -run TestArchitectureDoc -update .` after changing it.
+
+## Packages
+
+<!-- packages:start -->
+
+### `internal/editor`
+
+Layer 0, not written yet. The command that opens a file at a line in the editor of the user, whatever the file is called.
+
+### `internal/flock`
+
+Layer 0. The lock of a file, for what several teletext must not do at the same moment.
+
+- Reaches outside the process with: `syscall`
+
+### `internal/highlight`
+
+Layer 0, not written yet. What the parts of source code are: keywords, comments and so on, whatever their colors.
+
+### `internal/logging`
+
+Layer 0. The slog logger, the log file and the attribute keys.
+
+### `internal/match`
+
+Layer 0. Where the words one searches for are in a text, by one rule for every search.
+
+### `internal/migemo`
+
+Layer 0, not written yet. Finding Japanese text by how it is written in Latin letters.
+
+### `internal/near`
+
+Layer 0. The name closest to a mistyped one, for did-you-mean.
+
+### `internal/text`
+
+Layer 0. Text that others wrote made fit to draw or to copy, as types only it can make.
+
+### `internal/tui/theme`
+
+Layer 0, not written yet. The built-in themes, and every color of the screen by what it means.
+
+### `internal/version`
+
+Layer 0. The release version, which the release tooling updates.
+
+### `internal/xdg`
+
+Layer 0. Where teletext keeps its files, from the environment it is given.
+
+### `internal/doc`
+
+Layer 1, not written yet. Markdown as a tree of blocks that know their place in the source, and which block is which after the file changed.
+
+### `internal/remote`
+
+Layer 1, not written yet. The socket another process opens files in a running viewer through, on both ends.
+
+### `internal/run`
+
+Layer 1, not written yet. Running other programs, the editor in the terminal among them.
+
+### `internal/state`
+
+Layer 1, not written yet. The places read up to and the bookmarks, kept for the next time.
+
+### `internal/tui/draw`
+
+Layer 1, not written yet. What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press.
+
+### `internal/tui/keymap`
+
+Layer 1, not written yet. The actions and their keys.
+
+### `internal/config`
+
+Layer 2, not written yet. The settings: their table, and the config file: its mistakes, saving to it and reading it again when it changed.
+
+### `internal/files`
+
+Layer 2, not written yet. The files beside those that are open: their list, tree and order, and which of them changed.
+
+### `internal/layout`
+
+Layer 2, not written yet. The rows of a document at a width, as text that says what it is, with no colors and no terminal.
+
+### `internal/picture/fetch`
+
+Layer 2, not written yet. Getting images from the web.
+
+### `internal/picture/render`
+
+Layer 2, not written yet. What the drawing process does: images, SVG, Mermaid and math made into pixels.
+
+### `internal/release`
+
+Layer 2, not written yet. Whether a newer teletext is out, what changed in each release, and what to tell after an update.
+
+### `internal/picture`
+
+Layer 3, not written yet. The drawing process seen from the viewer: starting it, talking to it, its limits of time and memory, and which image is which.
+
+### `internal/tui/field`
+
+Layer 3, not written yet. A place to write text in.
+
+### `internal/tui/keyhelp`
+
+Layer 3, not written yet. The list of every key.
+
+### `internal/tui/pick`
+
+Layer 3, not written yet. The text that a drag of the mouse chooses, and what of it is copied.
+
+### `internal/tui/popup`
+
+Layer 3, not written yet. Where what is laid over the document goes, and how large it is.
+
+### `internal/tui/whatsnew`
+
+Layer 3, not written yet. The release notes on the screen.
+
+### `internal/tui`
+
+Layer 4, not written yet. The program on the screen: the tabs, the keys and the mouse.
+
+### `internal/app`
+
+Layer 5. Putting it together: the command line, and what each part is given.
+
+- Imports: `internal/text`, `internal/version`
+- Outside modules: `github.com/spf13/cobra`
+
+### `main`
+
+Layer 6. Calls app.Run.
+
+- Imports: `internal/app`
+
+### What belongs to a few packages
+
+| | Only in |
+|---|---|
+| `net` | `internal/picture/fetch`, `internal/remote` |
+| `net/http` | `internal/picture/fetch`, `internal/release` |
+| `os/exec` | `internal/picture`, `internal/run` |
+| `charm.land/bubbletea` | `internal/tui/...` |
+| `github.com/dop251/goja` | `internal/picture/render` |
+| `github.com/xo/okage` | `internal/picture/render` |
+| `github.com/yuin/goldmark` | `internal/doc` |
+
+<!-- packages:end -->
+
+## Rules
+
+- State is passed down, never kept in a package variable. The environment is read once, where the program starts, and `internal/app` gives each package what it needs. `slog.SetDefault` and `os.Getenv` are not used.
+- An interface is defined where it is used, so a test can give a made-up one.
+- What only the screen needs is below `internal/tui`. What works without a terminal is not.
+- Text that others wrote reaches the screen as a type of `internal/text`, which takes out what a terminal would obey.
