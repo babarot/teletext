@@ -32,7 +32,7 @@ var build = sync.OnceValues(func() (string, error) {
 		return "", err
 	}
 	path := filepath.Join(dir, "teletext")
-	if out, err := exec.Command("go", "build", "-o", path, "../..").CombinedOutput(); err != nil { //nolint:gosec // a path of its own
+	if out, err := exec.Command("go", "build", "-buildvcs=false", "-o", path, "../..").CombinedOutput(); err != nil { //nolint:gosec // a path of its own
 		return "", fmt.Errorf("go build: %w\n%s", err, out)
 	}
 	return path, nil
@@ -65,6 +65,8 @@ type opening struct {
 	stdin io.Reader // the terminal, when nil
 	files map[string]string
 	home  string // that of another run, or a new one
+	// images has the terminal say that it is kitty, which shows images.
+	images bool
 }
 
 func open(t testing.TB, o opening) *program {
@@ -109,6 +111,10 @@ func open(t testing.TB, o opening) *program {
 		b := make([]byte, 32<<10)
 		for {
 			n, err := master.Read(b)
+			if o.images && bytes.Contains(b[:n], []byte("a=q")) { // before the answers of the emulator
+				id := queryID.FindSubmatch(b[:n])
+				_, _ = fmt.Fprintf(master, "\x1b_Gi=%s;OK\x1b\\\x1bP>|kitty(0.40.0)\x1b\\\x1b[6;20;10t", id[1])
+			}
 			p.mu.Lock()
 			_, _ = p.emu.Write(b[:n])
 			p.out.Write(b[:n])
@@ -178,6 +184,8 @@ func (p *program) code() int {
 	_ = p.cmd.Wait()
 	return p.cmd.ProcessState.ExitCode()
 }
+
+var queryID = regexp.MustCompile(`\x1b_G[^;]*\bi=(\d+)`)
 
 var modes = regexp.MustCompile(`\x1b\[\?([0-9;]+)([hl])`)
 
