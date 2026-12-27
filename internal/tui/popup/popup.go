@@ -84,6 +84,12 @@ type (
 	}
 	// Presser has something to press in a row other than the row.
 	Presser interface{ Press(target any) tea.Cmd }
+	// RowPresser does something else than Enter when row i is pressed. The row is
+	// chosen either way.
+	RowPresser interface{ PressRow(i int) tea.Cmd }
+	// Noter has a row above the hints for what there is to know, which may be
+	// nothing for now.
+	Noter interface{ Note() text.Line }
 	// Backer goes a step back at esc, and reports whether there was one.
 	Backer interface{ Back() bool }
 	// Placer is not in the middle of the screen.
@@ -161,6 +167,9 @@ func (b *Box) around() int {
 	if _, _, ok := b.input(); ok {
 		n += inputRows
 	}
+	if _, ok := b.of.(Noter); ok {
+		n += noteRows
+	}
 	return n
 }
 
@@ -219,8 +228,16 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	if writes && b.of.Len() == 0 && room > 0 {
 		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
 	}
-	for len(inside) < r.H-frameRows-hintRows {
+	rest := r.H - frameRows - hintRows
+	noter, notes := b.of.(Noter)
+	if notes = notes && len(inside) < rest; notes {
+		rest -= noteRows
+	}
+	for len(inside) < rest {
 		add(draw.Line{}, ground)
+	}
+	if notes {
+		add(s.Pen.Line(draw.Run{Text: text.Concat(text.Const(" "), noter.Note()), Ink: t.Changed, Ground: ground}), ground)
 	}
 	hints, at := b.drawHints(s, in)
 	places = append(places, at.Move(1, 1+len(inside))...)
@@ -426,6 +443,12 @@ func (b *Box) Press(s Screen, a At, x int) (cmd tea.Cmd, closes bool) {
 	case row:
 		b.Choice.Choose(a.of)
 		b.Choice.Keep(b.of, b.room(b.Rect(s)))
+		if p, ok := b.of.(RowPresser); ok {
+			if i := b.Choice.Row(); i >= 0 {
+				cmd = p.PressRow(i)
+			}
+			return cmd, false
+		}
 		return b.Key(s, "enter", "")
 	case inRow:
 		if p, ok := b.of.(Presser); ok {

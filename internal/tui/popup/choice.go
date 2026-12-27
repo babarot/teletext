@@ -52,7 +52,10 @@ func (c *Choice) Keep(rows Rows, room int) {
 		c.set(rows, at)
 	}
 	head := c.row
-	if head > 0 && rows.Head(head-1) {
+	switch {
+	case head > 0 && nearest(rows, 0) == head:
+		head = 0 // there may be more to read above the first one
+	case head > 0 && rows.Head(head-1):
 		head--
 	}
 	c.Sight.Keep(n, room, head, c.row)
@@ -80,8 +83,13 @@ func nearest(rows Rows, at int) int {
 	return -1
 }
 
-// Move goes by rows that can be chosen, and stops at the ends.
+// Move goes by rows that can be chosen, and stops at the ends. Where there is
+// none, all is only to be read, and it scrolls.
 func (c *Choice) Move(rows Rows, by int) {
+	if c.row < 0 {
+		c.Sight.Move(rows.Len(), 1, c.Sight.Top+by) // Keep knows the room
+		return
+	}
 	c.Sight.Choose()
 	step := 1
 	if by < 0 {

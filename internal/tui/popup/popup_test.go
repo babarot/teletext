@@ -69,6 +69,19 @@ func (f *filter) Input() (hint, count text.Line, ok bool) {
 
 func (f *filter) Typed(s string) { f.words = append(f.words, s) }
 
+// noted is one that has something to tell, and whose rows are only chosen when
+// they are pressed.
+type noted struct {
+	*list
+	note text.Line
+}
+
+func (n *noted) Note() text.Line { return n.note }
+func (n *noted) PressRow(i int) tea.Cmd {
+	n.did = append(n.did, "press "+n.names[i])
+	return nil
+}
+
 func screen(t *testing.T, w, h int) Screen {
 	t.Helper()
 	th, err := theme.Choose(theme.Dark, "github-dark", "github-light", nil, theme.Terminal{})
@@ -126,6 +139,26 @@ func TestDraw(t *testing.T) {
 
 
 
+`},
+		{"with something to tell", 80, 12, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
+                    ╭─ Names ──────────────────────────────╮
+                    │# Some more                           │
+                    │one more                              │
+                    │two more                              │
+                    │# Others more                         │
+                    │three more                            │
+                    │ 2 are new                            │
+                    │ ⏎ open   ^O open all                 │
+                    ╰──────────────────────────────────────╯
+
+
+
+`},
+		{"with something to tell and no room for it", 80, 5, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
+                    ╭─ Names ──────────────────────────────╮
+                    │ 2 are new                            │
+                    │ ⏎ open   ^O open all                 │
+                    ╰──────────────────────────────────────╯
 `},
 		{"one that is filtered, and has more", 80, 12, &filter{list: &list{names: many(20), need: 20}}, `
                     ╭─ Names ──────────────────────────────╮
@@ -373,4 +406,58 @@ func TestChoice(t *testing.T) {
 	is(-1, "nothing at all")
 	c.Move(l, 1)
 	is(-1, "moved in nothing")
+}
+
+// TestRead scrolls through rows of which none can be chosen, and shows what there
+// is above the first one that can.
+func TestRead(t *testing.T) {
+	s := screen(t, 80, 12)
+	var names []string
+	for i := range 30 {
+		names = append(names, fmt.Sprintf("# %d.", i))
+	}
+	l := &list{names: names, need: 30}
+	b := New(l)
+	first := func(want string) {
+		t.Helper()
+		if got := seen(drawn(b, s)); !strings.Contains(strings.Split(got, "\n")[2], want) {
+			t.Errorf("%s is not the first:\n%s", want, got)
+		}
+	}
+	first("# 0.")
+	for _, step := range []struct{ key, first string }{
+		{"down", "# 1."}, {"j", "# 2."}, {"up", "# 1."}, {"pgdown", "# 11."}, {"G", "# 23."}, {"down", "# 23."}, {"g", "# 0."}, {"up", "# 0."}, {"enter", "# 0."},
+	} {
+		b.Key(s, step.key, "")
+		first(step.first)
+	}
+	b.Wheel(1)
+	first("# 1.")
+	if len(l.did) > 0 {
+		t.Errorf("it did %v", l.did)
+	}
+
+	l.names = append(slices.Clone(names[:4]), many(20)...)
+	b = New(l)
+	first("# 0.")
+	b.Key(s, "pgdown", "")
+	first("name 4")
+	b.Key(s, "g", "")
+	first("# 0.")
+	l.names = append(slices.Clone(names[:9]), many(20)...) // more than there is room for
+	b = New(l)
+	drawn(b, s)
+	if got := seen(drawn(b, s)); !strings.Contains(got, "name 0") {
+		t.Errorf("the chosen one is not in sight:\n%s", got)
+	}
+}
+
+func TestPressRow(t *testing.T) {
+	s := screen(t, 80, 12)
+	n := &noted{list: &list{names: many(3), need: 3}}
+	b := New(n)
+	b.Keep(s)
+	if _, closes := b.Press(s, At{part: row, of: "name 2"}, 30); closes || b.Choice.Row() != 2 || fmt.Sprint(n.did) != "[press name 2]" {
+		t.Errorf("row %d is chosen, and it did %v", b.Choice.Row(), n.did)
+	}
 }

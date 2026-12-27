@@ -15,9 +15,8 @@ const (
 	// Every is what a popup needs that is to be as high as there is room for,
 	// whatever is in it.
 	Every = 1 << 20
-	// frameRows are those of the frame, and hintRows and inputRows of what is
-	// within it.
-	frameRows, hintRows, inputRows = 2, 1, 2
+	// frameRows are those of the frame, and the others of what is within it.
+	frameRows, hintRows, noteRows, inputRows = 2, 1, 1, 2
 )
 
 // Screen is what a popup is laid over.
