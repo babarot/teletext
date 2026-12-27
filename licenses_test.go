@@ -55,14 +55,11 @@ func TestThirdPartyLicenses(t *testing.T) {
 func thirdParty(t *testing.T) string {
 	t.Helper()
 	files := map[string][]string{} // by module or folder
-	// These are the builds of a release.
-	for _, goos := range []string{"darwin", "linux"} {
-		for _, arch := range []string{"amd64", "arm64"} {
-			for _, l := range golist(t, goos, arch) {
-				module, dirs, _ := strings.Cut(l, "\t")
-				root, dir, _ := strings.Cut(dirs, "\t")
-				files[module] = append(files[module], licensesFrom(t, root, dir)...)
-			}
+	for _, system := range releases {
+		for _, l := range builtIn(t, system) {
+			module, dirs, _ := strings.Cut(l, "\t")
+			root, dir, _ := strings.Cut(dirs, "\t")
+			files[module] = append(files[module], licensesFrom(t, root, dir)...)
 		}
 	}
 	files["the Go standard library"] = goLicense(t)
@@ -88,16 +85,14 @@ func thirdParty(t *testing.T) string {
 	return b.String()
 }
 
-// golist gives the module, its folder and the folder of the package, for each
+// builtIn gives the module, its folder and the folder of the package, for each
 // package of others that is in a build.
-func golist(t *testing.T, goos, arch string) []string {
+func builtIn(t *testing.T, system [2]string) []string {
 	t.Helper()
-	cmd := exec.Command("go", "list", "-deps", "-f",
+	out, err := goList(".", system, "0", "-deps", "-f",
 		`{{if .Module}}{{if not .Module.Main}}{{.Module.Path}}{{"\t"}}{{.Module.Dir}}{{"\t"}}{{.Dir}}{{end}}{{end}}`, ".")
-	cmd.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+arch, "CGO_ENABLED=0")
-	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("go list for %s/%s: %v", goos, arch, err)
+		t.Fatalf("go list for %s/%s: %v", system[0], system[1], err)
 	}
 	// A package without a module leaves an empty line.
 	return slices.DeleteFunc(strings.Split(string(out), "\n"), func(l string) bool { return l == "" })

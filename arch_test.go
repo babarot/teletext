@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -293,7 +295,7 @@ func reaches(imp string) string {
 		return "net/http"
 	case within(imp, "net"), imp == "crypto/tls", imp == "log/syslog":
 		return "net"
-	case imp == "os/exec", imp == "syscall":
+	case imp == "os/exec", imp == "syscall", imp == "C":
 		return imp
 	}
 	return ""
@@ -381,7 +383,7 @@ func violations(table []pkg, imports map[string][]string) []string {
 }
 
 func TestArchitecture(t *testing.T) {
-	for _, v := range violations(packages, readImports(t)) {
+	for _, v := range violations(packages, readImports(t, ".")) {
 		t.Error(v)
 	}
 }
@@ -496,30 +498,89 @@ func TestViolations(t *testing.T) {
 	}
 }
 
-// readImports are the imports of every package of this module, by its path in
-// it.
-func readImports(t *testing.T) map[string][]string {
+// releases are the systems that a release is built for, as GOOS and GOARCH.
+var releases = [][2]string{{"darwin", "amd64"}, {"darwin", "arm64"}, {"linux", "amd64"}, {"linux", "arm64"}}
+
+// goList is what go list prints in dir for a build. Those of a release are
+// without cgo, "0"; go install has it, "1", where there is a C compiler.
+func goList(dir string, system [2]string, cgo string, args ...string) ([]byte, error) {
+	cmd := exec.Command("go", append([]string{"list"}, args...)...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOOS="+system[0], "GOARCH="+system[1], "CGO_ENABLED="+cgo)
+	out, err := cmd.Output()
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+		err = fmt.Errorf("%w: %s", err, exit.Stderr)
+	}
+	return out, err
+}
+
+// readImports are the imports of every package of the module in dir, by its
+// path in it: those of every build together, since a file can be for some of
+// them only.
+func readImports(t *testing.T, dir string) map[string][]string {
 	t.Helper()
 	readSources(t)
-	out, err := exec.Command("go", "list", "-json=ImportPath,Imports,GoFiles", "./...").Output()
-	if err != nil {
+	outs, errs := make([][]byte, 2*len(releases)), make([]error, 2*len(releases))
+	var wg sync.WaitGroup
+	for i := range outs {
+		wg.Go(func() {
+			outs[i], errs[i] = goList(dir, releases[i/2], []string{"0", "1"}[i%2], "-json=ImportPath,Imports,GoFiles,CgoFiles", "./...")
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
 		t.Fatalf("go list: %v", err)
 	}
 	imports := map[string][]string{}
-	dec := json.NewDecoder(bytes.NewReader(out))
+	dec := json.NewDecoder(bytes.NewReader(bytes.Join(outs, nil)))
 	for {
 		var p struct {
-			ImportPath       string
-			Imports, GoFiles []string
+			ImportPath                 string
+			Imports, GoFiles, CgoFiles []string
 		}
 		if err := dec.Decode(&p); err == io.EOF {
-			return imports
+			break
 		} else if err != nil {
 			t.Fatal(err)
 		}
-		if len(p.GoFiles) > 0 { // not one of tests alone
-			imports[strings.TrimPrefix(strings.TrimPrefix(p.ImportPath, module), "/")] = p.Imports
+		if len(p.GoFiles)+len(p.CgoFiles) > 0 { // not one of tests alone
+			path := strings.TrimPrefix(strings.TrimPrefix(p.ImportPath, module), "/")
+			imports[path] = append(imports[path], p.Imports...)
 		}
+	}
+	for path, imps := range imports {
+		slices.Sort(imps)
+		imports[path] = slices.Compact(imps)
+	}
+	return imports
+}
+
+// TestReadImports checks that an import is seen that only some builds
+// have.
+func TestReadImports(t *testing.T) {
+	dir := t.TempDir()
+	for path, src := range map[string]string{
+		"go.mod":        "module " + module + "\n",
+		"a/a.go":        "package a\n",
+		"a/a_darwin.go": "package a\n\nimport _ \"os/exec\"\n",
+		"a/a_linux.go":  "package a\n\nimport _ \"net\"\n",
+		"a/nocgo.go":    "//go:build !cgo\n\npackage a\n\nimport _ \"net/http\"\n",
+		"a/cgo.go":      "//go:build cgo\n\npackage a\n\nimport _ \"log/syslog\"\n",
+		"b/b_amd64.go":  "package b\n\nimport _ \"syscall\"\n",
+		"c/c_test.go":   "package c\n",
+	} {
+		path = filepath.Join(dir, path)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := readImports(t, dir)
+	want := map[string][]string{"a": {"log/syslog", "net", "net/http", "os/exec"}, "b": {"syscall"}}
+	if !maps.EqualFunc(got, want, slices.Equal[[]string]) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
