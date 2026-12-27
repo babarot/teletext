@@ -204,10 +204,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/field",
-		layer:   3,
-		does:    "A place to write text in",
-		planned: true,
+		path:  "internal/tui/field",
+		layer: 2,
+		does:  "A place to write a line of text in",
+		local: []string{"internal/text", "internal/tui/draw"},
 	},
 
 	{

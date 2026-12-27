@@ -142,7 +142,9 @@ Layer 3. The drawing process seen from the viewer: starting it, talking to it, i
 
 ### `internal/tui/field`
 
-Layer 3, not written yet. A place to write text in.
+Layer 2. A place to write a line of text in.
+
+- Imports: `internal/text`, `internal/tui/draw`
 
 ### `internal/tui/keyhelp`
 
