@@ -16,6 +16,7 @@ const (
 	filesPopup popupKind = iota
 	treePopup
 	settingsPopup
+	outlinePopup
 	popupKinds // how many there are
 )
 
@@ -27,6 +28,8 @@ func (m *model) newPopup(k popupKind) popup.Popup {
 		return &treeList{m}
 	case settingsPopup:
 		return &panel{m: m}
+	case outlinePopup:
+		return &outline{m: m}
 	case popupKinds:
 	}
 	return nil
@@ -57,7 +60,7 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 		return m.lookAround()
 	case treePopup:
 		return m.showTree()
-	case settingsPopup, popupKinds:
+	case settingsPopup, outlinePopup, popupKinds:
 	}
 	return nil
 }

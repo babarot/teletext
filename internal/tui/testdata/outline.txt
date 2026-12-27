@@ -1,0 +1,24 @@
+
+    three
+
+    words
+
+    words
+                        ╭─ Outline ────────────────────────────────────────╮
+    words               │ ›  Filter headings                               │
+                        ├──────────────────────────────────────────────────┤
+    words               │ The start                                        │
+                        │   Setting up                                     │
+    words               │     By hand                                      │
+                        │   設定する                                       │
+    words               │     Deep in it                                   │
+                        │ The end                                          │
+    words               │ ⏎ go                                             │
+                        ╰──────────────────────────────────────────────────╯
+    words
+
+    words
+
+    words
+
+    words

@@ -168,6 +168,7 @@ var steps = []step{
 		if _, ok := places.At(x, y).Target.(barPlace); ok {
 			return "not the bar"
 		}
+		s.mayGo()
 		s.send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 		if s.r.IntN(6) == 0 {
 			s.send(tea.MouseMotionMsg{X: x + 1, Y: y, Button: tea.MouseLeft})
@@ -245,10 +246,12 @@ var steps = []step{
 		return ""
 	}},
 	{"lists", 4, false, keyOf("P", "f")},
+	{"outline", 3, false, keyOf("o")},
 	{"in a list", 14, false, func(s *sim) string {
 		if s.m.over == nil && !s.m.tree.focus {
 			return "there is none"
 		}
+		s.mayGo()
 		return keyOf("down", "down", "up", "enter", "enter", "left", "right", "right", "backspace", "esc", "ctrl+o", "ctrl+x")(s)
 	}},
 	{"filter", 5, false, func(s *sim) string {
@@ -511,6 +514,13 @@ var checks = []struct {
 	}},
 }
 
+// mayGo is for a step that can choose a row of the outline, which goes there.
+func (s *sim) mayGo() {
+	if s.m.over != nil && s.m.over.kind == outlinePopup {
+		s.reading, s.held = false, nil
+	}
+}
+
 // goneTo tells the match that a search is at.
 func (s *sim) goneTo() string {
 	is := s.m.search
@@ -541,8 +551,10 @@ func (s *sim) searched() string {
 			if d.doc.Block(f.texts[h.text].Block.Key) != f.texts[h.text].Block {
 				return "a match is in another version"
 			}
-			if !strings.EqualFold(got, is.query) && len(match.All(got, is.query, 1)) == 0 && !slices.Contains([]string{"漢字", "日本"}, got) {
-				return fmt.Sprintf("%q is a match of %q", got, is.query)
+			if !strings.EqualFold(got, is.query) && len(match.All(got, is.query, 1)) == 0 {
+				if at, to := s.m.romaji.dict.Matcher(is.query).Next(got, 0, 1); at != 0 || to != len(got) {
+					return fmt.Sprintf("%q is a match of %q", got, is.query)
+				}
 			}
 			if i > 0 && f.hits[i-1].text == h.text && f.hits[i-1].to > h.from {
 				return "two matches share a part"

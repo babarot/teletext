@@ -48,6 +48,7 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.CodeLeft:     about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, -1) }),
 		keymap.CodeRight:    about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, 1) }),
 		keymap.Search:       quiet(func(m *model, d *document) { m.beginSearch(d) }),
+		keymap.Outline:      about(func(m *model, d *document) tea.Cmd { return m.openOutline(d) }),
 		keymap.NextLink:     quiet(func(m *model, _ *document) { m.stepLink(1) }),
 		keymap.PrevLink:     quiet(func(m *model, _ *document) { m.stepLink(-1) }),
 		keymap.Escape:       quiet(func(m *model, _ *document) { m.endSearch() }),

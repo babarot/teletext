@@ -331,6 +331,11 @@ func headingOf(d *doc.Doc) text.Line {
 	if len(d.Headings) == 0 {
 		return text.Line{}
 	}
-	s := d.Headings[0].Text
+	return nameOfHeading(d.Headings[0])
+}
+
+// nameOfHeading is a heading as a list has it.
+func nameOfHeading(b *doc.Block) text.Line {
+	s := b.Text
 	return text.Clean(s[:min(len(s), 4*headingLimit)]).Line().Slice(0, headingLimit)
 }
