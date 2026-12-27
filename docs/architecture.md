@@ -156,7 +156,10 @@ Layer 3, not written yet. The text that a drag of the mouse chooses, and what of
 
 ### `internal/tui/popup`
 
-Layer 3, not written yet. Where what is laid over the document goes, and how large it is.
+Layer 3. What is laid over the document: where it goes and how large it is, its keys and the mouse, and how it is closed.
+
+- Imports: `internal/text`, `internal/tui/draw`, `internal/tui/field`, `internal/tui/keymap`, `internal/tui/theme`
+- Outside modules: `charm.land/bubbletea/v2`
 
 ### `internal/tui/whatsnew`
 

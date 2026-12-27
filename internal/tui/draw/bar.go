@@ -59,6 +59,15 @@ func (b Bar) Cell(y int, t *theme.Theme, faded float64) Line {
 	return Line{}.with(Run{glyph, Style{Ink: ink, Ground: ground}}, 1)
 }
 
+// Thumb reports whether the thumb is at row y.
+func (b Bar) Thumb(y int) bool {
+	if !b.Shown() {
+		return false
+	}
+	from, size := b.thumb()
+	return y >= from && y < from+size
+}
+
 // to is the Top nearest to top that there can be.
 func (b Bar) to(top int) int { return min(max(top, 0), max(b.last(), 0)) }
 

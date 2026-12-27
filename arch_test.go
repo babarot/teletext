@@ -225,10 +225,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/popup",
-		layer:   3,
-		does:    "Where what is laid over the document goes, and how large it is",
-		planned: true,
+		path:     "internal/tui/popup",
+		layer:    3,
+		does:     "What is laid over the document: where it goes and how large it is, its keys and the mouse, and how it is closed",
+		local:    []string{"internal/text", "internal/tui/draw", "internal/tui/field", "internal/tui/keymap", "internal/tui/theme"},
+		external: []string{"charm.land/bubbletea/v2"},
 	},
 
 	{

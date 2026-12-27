@@ -1,0 +1,437 @@
+// Package popup is what is laid over the document: a frame with rows to choose
+// from, and often a line to filter them by.
+//
+// A screen that is shown in one tells what its rows are and what they do.
+// Everything that is the same for all of them is here, once: where it goes and
+// how large it is, the keys and the mouse, the sheet it is on a narrow screen,
+// and how it is closed.
+package popup
+
+import (
+	"image/color"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/field"
+	"github.com/babarot/teletext/internal/tui/keymap"
+	"github.com/babarot/teletext/internal/tui/theme"
+)
+
+const (
+	// page is how far the keys for a page go.
+	page = 10
+	// inputLimit is the most that can be written, in bytes.
+	inputLimit = 1000
+	// inputLead is the cells before what is written, and handleCells the width of
+	// the part of the edge of a sheet that shows it can be pressed.
+	inputLead, handleCells = 3, 5
+)
+
+// Popup is a screen that is shown in a popup.
+type Popup interface {
+	Rows
+	Title() text.Line
+	// Widest is how wide it is to be at most, with its frame.
+	Widest() int
+	// Need is how many rows it has while nothing is filtered, so that the
+	// popup stays as it is while one types; or Every.
+	Need() int
+	// Row draws row i.
+	Row(i int, l Look) draw.View
+	// Hints are what the keys do, for the last row.
+	Hints() []Hint
+	// Enter does what row i is for.
+	Enter(i int) tea.Cmd
+}
+
+// Look is how a row is to be drawn.
+type Look struct {
+	W int
+	// On tells that the row is the chosen one, and Fill is the ground of it and
+	// the color of its text.
+	On   bool
+	Fill theme.Fill
+}
+
+// Hint tells of a key, and pressed does the same.
+type Hint struct {
+	Key        string // as Bubble Tea names it
+	Says, Does text.Line
+}
+
+// The rest is for the screens that have it.
+type (
+	// Writer has a line to write in.
+	Writer interface {
+		// Input is what is to be read there while nothing is written, and at the
+		// right of it. Without ok there is no line now.
+		Input() (hint, count text.Line, ok bool)
+		// Typed is called when what is written is another text.
+		Typed(s string)
+	}
+	// Keyed has keys of its own.
+	Keyed interface {
+		// Key does what a key does, with row i the chosen one or -1, and
+		// reports whether it is one of its own.
+		Key(name string, i int) (tea.Cmd, bool)
+	}
+	// Presser has something to press in a row other than the row.
+	Presser interface{ Press(target any) tea.Cmd }
+	// Backer goes a step back at esc, and reports whether there was one.
+	Backer interface{ Back() bool }
+	// Placer is not in the middle of the screen.
+	Placer interface{ Spot() Spot }
+)
+
+// At is the place of anything in a popup.
+type At struct {
+	part part
+	of   any // the id of a row, the target in it or the key of a hint
+}
+
+type part uint8
+
+const (
+	all part = iota // where nothing else is
+	row
+	inRow
+	hint
+	input
+	handle
+	closer
+)
+
+// Box is a popup on the screen.
+type Box struct {
+	of     Popup
+	field  *field.Field // nil when nothing can be written
+	Choice Choice
+	// full tells that a sheet is as high as it can be, and writing that its
+	// line was pressed. Until then no keyboard is to come up over it.
+	full, writing bool
+}
+
+// New opens a popup.
+func New(p Popup) *Box {
+	b := &Box{of: p}
+	if _, ok := p.(Writer); ok {
+		b.field = field.New(inputLimit)
+	}
+	return b
+}
+
+// Popup is what is shown in it.
+func (b *Box) Popup() Popup { return b.of }
+
+// input is the line to write in, if there is one now.
+func (b *Box) input() (hint, count text.Line, ok bool) {
+	if w, is := b.of.(Writer); is {
+		return w.Input()
+	}
+	return hint, count, false
+}
+
+// writes reports whether what is typed goes into the line, and is seen there.
+func (b *Box) writes(s Screen) bool {
+	_, _, ok := b.input()
+	return ok && (b.writing || !s.narrow())
+}
+
+// Rect is where it is on the screen.
+func (b *Box) Rect(s Screen) Rect {
+	spot := Middle
+	if p, ok := b.of.(Placer); ok {
+		spot = p.Spot()
+	}
+	return place(s, spot, b.of.Widest(), min(b.of.Need(), Every)+b.around(), b.full || b.writing)
+}
+
+// around is how many rows it has besides those of the list.
+func (b *Box) around() int {
+	n := frameRows + hintRows
+	if _, _, ok := b.input(); ok {
+		n += inputRows
+	}
+	return n
+}
+
+func (b *Box) room(r Rect) int { return max(r.H-b.around(), 0) }
+
+// Keep has it follow what is shown in it and the screen, after any change of
+// them.
+func (b *Box) Keep(s Screen) {
+	r := b.Rect(s)
+	b.Choice.Keep(b.of, b.room(r))
+	if b.field != nil {
+		_, count, _ := b.input()
+		b.field.Set(s.Pen, r.W-frameRows-inputLead-s.Pen.Width(count)-2)
+	}
+}
+
+// Draw lays it over the screen.
+func (b *Box) Draw(s Screen, v *draw.View) {
+	r := b.Rect(s)
+	if r.W < 3 || r.H <= 0 {
+		return
+	}
+	t, in := s.Theme, r.W-frameRows
+	ground := t.Popup.Ground
+	places := draw.Places{{W: r.W, H: r.H, Target: At{}}}
+	var inside []draw.Line
+	add := func(l draw.Line, ground color.Color) { inside = append(inside, s.Pen.Fit(l, in, ground)) }
+	press := func(h int, a At) {
+		places = append(places, draw.Place{X: 1, Y: 1 + len(inside), W: in, H: h, Target: a})
+	}
+	_, _, writes := b.input()
+	if writes {
+		press(1, At{part: input})
+		add(b.drawInput(s, in), ground)
+		add(draw.Line{}, ground) // the rule goes over it
+	}
+	room := b.room(r)
+	top := b.Choice.Sight.Top
+	for i := top; i < min(top+room, b.of.Len()); i++ {
+		l := Look{W: in, On: i == b.Choice.Row(), Fill: t.Popup}
+		if l.On {
+			l.Fill = t.Selected
+		}
+		if !b.of.Head(i) {
+			press(1, At{part: row, of: b.of.ID(i)})
+		}
+		d := b.of.Row(i, l)
+		for _, p := range d.Places.Move(1, 1+len(inside)) {
+			if p.W = min(p.W, 1+in-p.X); p.W > 0 {
+				p.Target = At{part: inRow, of: p.Target}
+				places = append(places, p)
+			}
+		}
+		add(d.Lines[0], l.Fill.Ground)
+	}
+	if b.of.Len() == 0 && room > 0 {
+		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
+	}
+	for len(inside) < r.H-frameRows-hintRows {
+		add(draw.Line{}, ground)
+	}
+	hints, at := b.drawHints(s, in)
+	places = append(places, at.Move(1, 1+len(inside))...)
+	add(hints, ground)
+
+	edge := draw.Style{Ink: t.Frame, Ground: ground}
+	lines, _ := s.Pen.Frame(draw.Frame{Edge: edge}, r.W, r.H, inside)
+	title := s.Pen.Line(draw.Run{Text: text.Const(" "), Style: edge},
+		draw.Run{Text: b.of.Title(), Ink: t.Popup.Text, Ground: ground, Bold: true}, draw.Run{Text: text.Const(" "), Style: edge})
+	lines[0] = s.Pen.Over(lines[0], 2, s.Pen.Fit(title, min(title.Width(), max(r.W-3, 0)), ground))
+	if writes && r.H > 3 {
+		lines[2] = s.Pen.Line(draw.Run{Text: text.Concat(text.Const("├"), text.Const("─").Repeat(in), text.Const("┤")), Style: edge})
+	}
+	if s.narrow() {
+		places = append(places, b.drawHandle(s, r, edge, &lines[0])...)
+	}
+	if bar := b.Choice.Sight.Bar(b.of.Len(), room); bar.Shown() {
+		first := 1
+		if writes {
+			first += inputRows
+		}
+		for y := range min(room, len(lines)-first) {
+			if bar.Thumb(y) {
+				mark := s.Pen.Line(draw.Run{Text: text.Const("┃"), Ink: t.Muted, Ground: ground})
+				lines[first+y] = s.Pen.Over(lines[first+y], r.W-1, mark)
+			}
+		}
+	}
+	for i, l := range lines {
+		if y := r.Y + i; y < len(v.Lines) {
+			v.Lines[y] = s.Pen.Over(v.Lines[y], r.X, l)
+		}
+	}
+	for _, p := range places.Move(r.X, r.Y) {
+		if p.H = min(p.H, r.Y+r.H-p.Y); p.H > 0 {
+			v.Places = append(v.Places, p)
+		}
+	}
+}
+
+func (b *Box) drawInput(s Screen, w int) draw.Line {
+	t := s.Theme
+	style := func(ink color.Color) draw.Style { return draw.Style{Ink: ink, Ground: t.Popup.Ground} }
+	hint, count, _ := b.input()
+	l := s.Pen.Line(draw.Run{Text: text.Const(" › "), Style: style(t.Accent)})
+	if b.field.Text() == "" {
+		// The cursor stands before the hint, and not on it
+		l = draw.Join(l, s.Pen.Line(draw.Run{Text: text.Concat(text.Const(" "), hint), Style: style(t.Muted)}))
+	} else {
+		l = draw.Join(l, b.field.View(style(t.Popup.Text)))
+	}
+	n := s.Pen.Line(draw.Run{Text: text.Concat(text.Const(" "), count, text.Const(" ")), Style: style(t.Muted)})
+	return draw.Join(s.Pen.Fit(l, w-n.Width(), t.Popup.Ground), n)
+}
+
+// drawHints draws as many of the hints as there is room for.
+func (b *Box) drawHints(s Screen, w int) (draw.Line, draw.Places) {
+	t := s.Theme
+	style := draw.Style{Ink: t.Popup.Text, Ground: t.Popup.Ground, Bold: true}
+	muted := draw.Style{Ink: t.Muted, Ground: t.Popup.Ground}
+	labels := []draw.Label{{Text: text.Const(" "), Style: muted}}
+	used := 1
+	for _, h := range b.of.Hints() {
+		if used += s.Pen.Width(h.Says) + s.Pen.Width(h.Does) + 1; used >= w {
+			break
+		}
+		at := At{part: hint, of: h.Key}
+		labels = append(labels,
+			draw.Label{Text: h.Says, Style: style, Target: at},
+			draw.Label{Text: text.Concat(text.Const(" "), h.Does), Style: muted, Target: at},
+			draw.Label{Text: text.Const("   "), Style: muted})
+		used += 3
+	}
+	return s.Pen.Labels(labels...)
+}
+
+// drawHandle draws what the upper edge of a sheet has to be pressed, and gives
+// its places in the sheet.
+func (b *Box) drawHandle(s Screen, r Rect, edge draw.Style, l *draw.Line) draw.Places {
+	t := s.Theme
+	places := draw.Places{{W: r.W, H: 1, Target: At{part: handle}}}
+	bright := draw.Style{Ink: t.Popup.Text, Ground: t.Popup.Ground}
+	if x := (r.W - handleCells) / 2; x > s.Pen.Width(b.of.Title())+4 {
+		*l = s.Pen.Over(*l, x, s.Pen.Line(draw.Run{Text: text.Const("━").Repeat(handleCells), Style: bright}))
+	}
+	if x := r.W - 5; x > 0 {
+		*l = s.Pen.Over(*l, x, s.Pen.Line(draw.Run{Text: text.Const(" × "), Style: bright}, draw.Run{Text: text.Const("─"), Style: edge}))
+		places = append(places, draw.Place{X: x, W: 3, H: 1, Target: At{part: closer}})
+	}
+	return places
+}
+
+// Cursor is where the terminal's cursor is to be, when something can be written.
+func (b *Box) Cursor(s Screen) (x, y int, ok bool) {
+	r := b.Rect(s)
+	if !b.writes(s) || r.H < 3 || r.W < inputLead+3 {
+		return 0, 0, false
+	}
+	return min(r.X+1+inputLead+b.field.Cursor(), r.X+r.W-2), r.Y + 1, true
+}
+
+// Insert writes what was typed or pasted.
+func (b *Box) Insert(what string) {
+	if _, _, ok := b.input(); ok {
+		b.writing = true
+		b.edit(func() { b.field.Insert(what) })
+	}
+}
+
+// edit changes what is written, and goes to the first row for another text.
+func (b *Box) edit(change func()) {
+	was := b.field.Text()
+	change()
+	if is := b.field.Text(); is != was {
+		b.of.(Writer).Typed(is) //nolint:errcheck // it has a field because it is one
+		b.Choice.First()
+	}
+}
+
+// Key does what a key does, by its name and by what it writes. It reports whether
+// the popup is to be closed.
+func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
+	_, _, canWrite := b.input()
+	at := b.Choice.Row()
+	switch {
+	case canWrite && writes != "": // what an input method writes can be the name of a key
+		b.Insert(writes)
+		return nil, false
+	case name == "esc":
+		return nil, !b.back(s)
+	case name == "enter":
+		b.writing = false
+		if at >= 0 {
+			cmd = b.of.Enter(at)
+		}
+		return cmd, false
+	}
+	if k, ok := b.of.(Keyed); ok {
+		if cmd, done := k.Key(name, at); done {
+			return cmd, false
+		}
+	}
+	const far = 1 << 30
+	switch name {
+	case "up", "ctrl+p", "shift+tab":
+		b.Choice.Move(b.of, -1)
+		return nil, false
+	case "down", "ctrl+n", "tab":
+		b.Choice.Move(b.of, 1)
+		return nil, false
+	case "pgup":
+		b.Choice.Move(b.of, -page)
+		return nil, false
+	case "pgdown":
+		b.Choice.Move(b.of, page)
+		return nil, false
+	}
+	if canWrite {
+		b.edit(func() { b.field.Key(name) })
+		return nil, false
+	}
+	switch action, _ := s.Keys.Lookup(name); action {
+	case keymap.Down:
+		b.Choice.Move(b.of, 1)
+	case keymap.Up:
+		b.Choice.Move(b.of, -1)
+	case keymap.PageDown:
+		b.Choice.Move(b.of, page)
+	case keymap.PageUp:
+		b.Choice.Move(b.of, -page)
+	case keymap.Top:
+		b.Choice.Move(b.of, -far)
+	case keymap.End:
+		b.Choice.Move(b.of, far)
+	case keymap.Quit:
+		return nil, true
+	}
+	return nil, false
+}
+
+// back goes a step back, and reports whether there was one.
+func (b *Box) back(s Screen) bool {
+	if p, ok := b.of.(Backer); ok && p.Back() {
+		b.Choice.First()
+		return true
+	}
+	if s.narrow() && b.writing {
+		b.writing = false
+		return true
+	}
+	return false
+}
+
+// Press does what is pressed at column x of the screen.
+func (b *Box) Press(s Screen, a At, x int) (cmd tea.Cmd, closes bool) {
+	switch a.part {
+	case all:
+	case row:
+		b.Choice.Choose(a.of)
+		b.Choice.Keep(b.of, b.room(b.Rect(s)))
+		return b.Key(s, "enter", "")
+	case inRow:
+		if p, ok := b.of.(Presser); ok {
+			return p.Press(a.of), false
+		}
+	case hint:
+		name, _ := a.of.(string) //nolint:errcheck // a hint has the name of its key
+		return b.Key(s, name, "")
+	case input:
+		b.writing = true
+		b.field.Press(x - b.Rect(s).X - 1 - inputLead)
+	case handle:
+		b.full, b.writing = !b.full && !b.writing, false
+	case closer:
+		return nil, true
+	}
+	return nil, false
+}
+
+// Wheel goes through the rows.
+func (b *Box) Wheel(by int) { b.Choice.Move(b.of, by) }

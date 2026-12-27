@@ -1,0 +1,376 @@
+package popup
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/keymap"
+	"github.com/babarot/teletext/internal/tui/theme"
+)
+
+// list is a popup of names. One that begins with # is a heading.
+type list struct {
+	names   []string
+	need    int
+	did     []string
+	steps   int // back
+	pressed any
+}
+
+func (l *list) Title() text.Line { return text.Const("Names") }
+func (l *list) Widest() int      { return 40 }
+func (l *list) Need() int        { return l.need }
+func (l *list) Len() int         { return len(l.names) }
+func (l *list) Head(i int) bool  { return strings.HasPrefix(l.names[i], "#") }
+func (l *list) ID(i int) any     { return l.names[i] }
+func (l *list) Hints() []Hint {
+	return []Hint{{"enter", text.Const("⏎"), text.Const("open")}, {"ctrl+o", text.Const("^O"), text.Const("open all")}}
+}
+
+func (l *list) Row(i int, k Look) draw.View {
+	line, at := draw.Pen{}.Labels(
+		draw.Label{Text: text.Name(l.names[i]), Ink: k.Fill.Text, Ground: k.Fill.Ground},
+		draw.Label{Text: text.Const(" more"), Target: "more of " + l.names[i]})
+	return draw.View{Lines: []draw.Line{line}, Places: at}
+}
+
+func (l *list) Enter(i int) tea.Cmd {
+	l.did = append(l.did, l.names[i])
+	return nil
+}
+
+func (l *list) Key(name string, i int) (tea.Cmd, bool) {
+	if name == "ctrl+o" {
+		l.did = append(l.did, fmt.Sprint(name, " at ", i))
+		return nil, true
+	}
+	return nil, false
+}
+
+func (l *list) Press(target any) tea.Cmd { l.pressed = target; return nil }
+func (l *list) Back() bool               { l.steps--; return l.steps >= 0 }
+
+// filter is one that is filtered.
+type filter struct {
+	*list
+	words []string
+	off   bool
+}
+
+func (f *filter) Input() (hint, count text.Line, ok bool) {
+	return text.Const("Filter"), text.Const("3/9"), !f.off
+}
+
+func (f *filter) Typed(s string) { f.words = append(f.words, s) }
+
+func screen(t *testing.T, w, h int) Screen {
+	t.Helper()
+	th, err := theme.Choose(theme.Dark, "github-dark", "github-light", nil, theme.Terminal{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Screen{W: w, H: h, Theme: &th, Keys: keymap.Default()}
+}
+
+func drawn(b *Box, s Screen) draw.View {
+	v := draw.View{Lines: make([]draw.Line, s.H)}
+	for i := range v.Lines {
+		v.Lines[i] = draw.Blank(s.W, nil)
+	}
+	b.Keep(s)
+	b.Draw(s, &v)
+	return v
+}
+
+func seen(v draw.View) string {
+	var b strings.Builder
+	for _, l := range v.Lines {
+		b.WriteString(strings.TrimRight(l.Plain(), " ") + "\n")
+	}
+	return b.String()
+}
+
+func many(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = fmt.Sprint("name ", i)
+	}
+	return out
+}
+
+func TestDraw(t *testing.T) {
+	names := []string{"# Some", "one", "two", "# Others", "three"}
+	for _, tt := range []struct {
+		name string
+		w, h int
+		of   Popup
+		want string
+	}{
+		{"a list", 80, 14, &list{names: names, need: 5}, `
+
+
+                    ╭─ Names ──────────────────────────────╮
+                    │# Some more                           │
+                    │one more                              │
+                    │two more                              │
+                    │# Others more                         │
+                    │three more                            │
+                    │ ⏎ open   ^O open all                 │
+                    ╰──────────────────────────────────────╯
+
+
+
+`},
+		{"one that is filtered, and has more", 80, 12, &filter{list: &list{names: many(20), need: 20}}, `
+                    ╭─ Names ──────────────────────────────╮
+                    │ ›  Filter                        3/9 │
+                    ├──────────────────────────────────────┤
+                    │name 0 more                           ┃
+                    │name 1 more                           ┃
+                    │name 2 more                           │
+                    │name 3 more                           │
+                    │name 4 more                           │
+                    │ ⏎ open   ^O open all                 │
+                    ╰──────────────────────────────────────╯
+
+`},
+		{"nothing found, and the room stays", 80, 12, &filter{list: &list{need: 3}}, `
+
+                    ╭─ Names ──────────────────────────────╮
+                    │ ›  Filter                        3/9 │
+                    ├──────────────────────────────────────┤
+                    │  No matches                          │
+                    │                                      │
+                    │                                      │
+                    │ ⏎ open   ^O open all                 │
+                    ╰──────────────────────────────────────╯
+
+
+`},
+		{"a sheet", 30, 14, &filter{list: &list{names: names, need: 5}}, `
+
+
+
+
+
+╭─ Names ───━━━━━──────── × ─╮
+│ ›  Filter              3/9 │
+├────────────────────────────┤
+│# Some more                 ┃
+│one more                    ┃
+│two more                    │
+│ ⏎ open   ^O open all       │
+╰────────────────────────────╯
+`},
+	} {
+		v := drawn(New(tt.of), screen(t, tt.w, tt.h))
+		if got := seen(v); strings.TrimRight(got, "\n") != strings.TrimRight(tt.want, "\n") {
+			t.Errorf("%s:\n%s\nwant\n%s", tt.name, got, tt.want)
+		}
+	}
+}
+
+// TestDrawAnywhere has every size of the screen, and nothing past its edges.
+func TestDrawAnywhere(t *testing.T) {
+	for w := 1; w < 100; w += 3 {
+		for h := range 20 {
+			s := screen(t, w, h)
+			for _, of := range []Popup{&list{names: many(9), need: 9}, &filter{list: &list{names: many(9), need: 9}}} {
+				b := New(of)
+				v := drawn(b, s)
+				for y, l := range v.Lines {
+					if l.Width() != w {
+						t.Fatalf("%d by %d: row %d is %d wide", w, h, y, l.Width())
+					}
+				}
+				for _, p := range v.Places {
+					if p.X < 0 || p.Y < 0 || p.W <= 0 || p.X+p.W > w || p.Y+p.H > h {
+						t.Fatalf("%d by %d: %+v is not on the screen", w, h, p)
+					}
+				}
+				if x, y, ok := b.Cursor(s); ok && (x >= w || y >= h) {
+					t.Fatalf("%d by %d: the cursor is at %d, %d", w, h, x, y)
+				}
+			}
+		}
+	}
+}
+
+func TestKeys(t *testing.T) {
+	names := append([]string{"# Some"}, many(30)...)
+	l := &list{names: names, need: 31, steps: 1}
+	b, s := New(l), screen(t, 80, 24)
+	b.Keep(s)
+	row := func(want int, keys ...string) {
+		t.Helper()
+		for _, k := range keys {
+			if _, closes := b.Key(s, k, ""); closes {
+				t.Errorf("%s closes it", k)
+			}
+		}
+		b.Keep(s)
+		if b.Choice.Row() != want {
+			t.Errorf("after %v row %d is chosen, want %d", keys, b.Choice.Row(), want)
+		}
+	}
+	row(1, "up")
+	row(3, "down", "tab")
+	row(5, "ctrl+n", "j")
+	row(2, "ctrl+p", "shift+tab", "k")
+	row(12, "pgdown")
+	row(22, "space")
+	row(2, "pgup", "b")
+	row(30, "G", "down")
+	row(1, "g")
+	row(1, "enter", "ctrl+o", "x")
+	if want := []string{"name 0", "ctrl+o at 1"}; !slices.Equal(l.did, want) {
+		t.Errorf("it did %q, want %q", l.did, want)
+	}
+	row(1, "esc") // which goes a step back
+	for _, k := range []string{"esc", "q"} {
+		if _, closes := b.Key(s, k, ""); !closes {
+			t.Errorf("%s does not close it", k)
+		}
+	}
+}
+
+func TestWriting(t *testing.T) {
+	f := &filter{list: &list{names: many(30), need: 30}}
+	b, s := New(f), screen(t, 80, 24)
+	b.Keep(s)
+	b.Key(s, "down", "")
+	b.Key(s, "q", "q")
+	b.Keep(s)
+	if b.Choice.Row() != 0 {
+		t.Errorf("after a letter row %d is chosen", b.Choice.Row())
+	}
+	b.Key(s, "enter", "確定") // what an input method writes
+	b.Key(s, "left", "")
+	b.Key(s, "backspace", "")
+	b.Insert("\x1b[31m\nx")
+	b.Key(s, "home", "")
+	if want := []string{"q", "q確定", "q定", "q[31m x定"}; !slices.Equal(f.words, want) {
+		t.Errorf("what was written is %q, want %q", f.words, want)
+	}
+	if x, y, ok := b.Cursor(s); x != 24 || y != b.Rect(s).Y+1 || !ok {
+		t.Errorf("the cursor is at %d, %d, %v", x, y, ok)
+	}
+	// Without a line there is nothing to write into
+	f.off = true
+	b.Key(s, "j", "j")
+	b.Insert("a")
+	if b.Choice.Row() != 1 || len(f.words) != 4 {
+		t.Errorf("row %d, %q", b.Choice.Row(), f.words)
+	}
+	if _, _, ok := b.Cursor(s); ok {
+		t.Error("there is a cursor")
+	}
+}
+
+// TestSheet has no cursor on a narrow screen until one is to write, as it brings
+// up a keyboard over half of the screen.
+func TestSheet(t *testing.T) {
+	f := &filter{list: &list{names: many(30), need: 30}}
+	b, s := New(f), screen(t, 40, 30)
+	press := func(what part) bool {
+		t.Helper()
+		v := drawn(b, s)
+		for _, p := range v.Places {
+			if a, _ := p.Target.(At); a.part == what {
+				_, closes := b.Press(s, a, p.X+inputLead)
+				return closes
+			}
+		}
+		t.Fatalf("there is no %d:\n%s", what, seen(v))
+		return false
+	}
+	is := func(high int, cursor bool, what string) {
+		t.Helper()
+		b.Keep(s)
+		if _, _, ok := b.Cursor(s); b.Rect(s).H != high || ok != cursor {
+			t.Errorf("%s: it is %d high, with a cursor: %v", what, b.Rect(s).H, ok)
+		}
+	}
+	is(17, false, "opened")
+	press(input)
+	is(28, true, "the line was pressed")
+	if _, closes := b.Key(s, "esc", ""); closes {
+		t.Error("esc closes it while one writes")
+	}
+	is(17, false, "after that")
+	press(handle)
+	is(28, false, "the edge was pressed")
+	press(handle)
+	is(17, false, "once more")
+	b.Key(s, "a", "a")
+	is(28, true, "a letter")
+	press(handle)
+	is(17, false, "the edge was pressed while writing")
+	if !press(closer) {
+		t.Error("× does not close it")
+	}
+}
+
+func TestPress(t *testing.T) {
+	l := &list{names: []string{"# Some", "one", "two"}, need: 3}
+	b, s := New(l), screen(t, 80, 14)
+	places := drawn(b, s).Places
+	r := b.Rect(s)
+	press := func(x, y int) {
+		t.Helper()
+		a, ok := places.At(r.X+x, r.Y+y).Target.(At)
+		if !ok {
+			t.Fatalf("nothing of it is at %d, %d", x, y)
+		}
+		if _, closes := b.Press(s, a, r.X+x); closes {
+			t.Errorf("a press at %d, %d closes it", x, y)
+		}
+	}
+	press(1, 3)
+	press(0, 0)
+	press(1, 1)
+	if want := []string{"two"}; !slices.Equal(l.did, want) || b.Choice.Row() != 2 {
+		t.Errorf("it did %q, and row %d is chosen", l.did, b.Choice.Row())
+	}
+	press(8, 1)
+	if l.pressed != "more of # Some" {
+		t.Errorf("pressed is %v", l.pressed)
+	}
+	press(12, 4)
+	if len(l.did) != 2 || l.did[1] != "ctrl+o at 2" {
+		t.Errorf("it did %q", l.did)
+	}
+}
+
+// TestChoice has the same be chosen whatever row it comes to.
+func TestChoice(t *testing.T) {
+	l := &list{names: []string{"#", "a", "b", "c", "d"}}
+	var c Choice
+	is := func(want int, what string, names ...string) {
+		t.Helper()
+		if len(names) > 0 {
+			l.names = names
+		}
+		if c.Keep(l, 2); c.Row() != want {
+			t.Errorf("%s: row %d is chosen, want %d", what, c.Row(), want)
+		}
+	}
+	is(1, "at first")
+	c.Choose("c")
+	is(3, "chosen")
+	is(4, "one more before it", "#", "x", "a", "b", "c", "d")
+	is(4, "gone", "#", "x", "a", "b", "d")
+	is(2, "with all after it", "#", "x", "a")
+	is(-1, "nothing to choose", "#")
+	is(1, "something again", "#", "z")
+	l.names = nil
+	is(-1, "nothing at all")
+	c.Move(l, 1)
+	is(-1, "moved in nothing")
+}
