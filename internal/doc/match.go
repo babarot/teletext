@@ -364,12 +364,15 @@ func carry(old, now string, off int) int {
 	for before < n && old[before] == now[before] {
 		before++
 	}
-	for before > 0 && before < len(now) && !utf8.RuneStart(now[before]) {
-		before--
-	}
 	after := 0
 	for after < n-before && old[len(old)-1-after] == now[len(now)-1-after] {
 		after++
+	}
+	if before+after == n {
+		return slide(old, now, off, before)
+	}
+	for before > 0 && before < len(now) && !utf8.RuneStart(now[before]) {
+		before--
 	}
 	for after > 0 && !utf8.RuneStart(old[len(old)-after]) {
 		after--
@@ -381,4 +384,42 @@ func carry(old, now string, off int) int {
 		return off + len(now) - len(old)
 	}
 	return before
+}
+
+// slide is carry where something was only added, or only taken away. The two are
+// the same in their first before bytes, and in all that follows the change.
+//
+// Often it cannot be told where that was: a line that is added before one of the
+// same indent is also one that is added within that indent. So the change is
+// taken to be as early as it can, and what one reads after it stays.
+func slide(old, now string, off, before int) int {
+	long, by := old, len(now)-len(old)
+	n := by
+	if by > 0 {
+		long = now
+	} else {
+		n = -by
+	}
+	if before+n == len(long) { // the end alone is another
+		return min(off, before)
+	}
+	first := before
+	for first > 0 && long[first-1] == long[first-1+n] {
+		first--
+	}
+	for first < before && !utf8.RuneStart(long[first]) {
+		first++
+	}
+	switch {
+	case off < first:
+		return off
+	case by > 0 || off >= first+n:
+		return off + by
+	}
+	// It is gone itself, and this is what stands there now
+	to := min(off, before)
+	for to > first && !utf8.RuneStart(long[to]) {
+		to--
+	}
+	return to
 }

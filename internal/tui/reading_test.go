@@ -47,6 +47,12 @@ func reads(x *world, key doc.Key, off int) bool {
 	if len(rows) == 1 || rows[1].Block != r.Block || rows[1].Off != off {
 		end = 1
 	}
+	if r.Block.Kind == doc.Table && r.Off <= off { // an empty cell has no segment
+		t := r.Block.Text + "\n"
+		if strings.IndexByte("\t\n", t[off]) >= 0 && !strings.Contains(t[r.Off:off], "\n") {
+			return true
+		}
+	}
 	return r.Off == off || slices.ContainsFunc(r.Segs, func(s layout.Seg) bool {
 		return s.Off >= 0 && s.Off <= off && off < s.Off+s.Len+end
 	})

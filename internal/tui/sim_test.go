@@ -27,11 +27,16 @@ type sim struct {
 	reading bool
 	key     doc.Key
 	off     int
+	apart   bool // the first row is of something without text, before that
 	held    *spot
 	doc     *doc.Doc // that key is of
 	plan    plan
 	folds   map[string]bool // whether each is open, by its summary
 	edits   int
+	// shapes tells of each version after how many changes of whole blocks it is.
+	// Between two of the same number lines were added, and no more.
+	shapes map[string]int
+	shape  int
 }
 
 // step is something that can happen. To have more happen, add a line to steps.
@@ -159,8 +164,21 @@ var steps = []step{
 			to := min(i+1+s.r.IntN(4), len(parts))
 			what, parts = fmt.Sprint("take away to ", to), slices.Delete(parts, i, to)
 		}
-		s.disk.write(strings.Join(parts, "\n\n"))
+		s.shape++
+		s.write(strings.Join(parts, "\n\n"))
 		return fmt.Sprintf("%s at %d, %d", what, i, s.edits)
+	}},
+	{"add lines", 5, false, func(s *sim) string {
+		lines := strings.Split(s.disk.says(), "\n")
+		s.edits++
+		i := s.r.IntN(len(lines))
+		indent := lines[i][:len(lines[i])-len(strings.TrimLeft(lines[i], " "))]
+		n := 1 + s.r.IntN(3)*20
+		for k := range n { // each begins as the line that it comes before
+			lines = slices.Insert(lines, i+k, fmt.Sprintf("%sLine %d of %d", indent, k, s.edits))
+		}
+		s.write(strings.Join(lines, "\n"))
+		return fmt.Sprintf("%d at %d, %d", n, i, s.edits)
 	}},
 	{"save", 1, false, func(s *sim) string { s.disk.write(s.disk.says()); return "" }},
 	{"lose", 2, false, func(s *sim) string { s.disk.lose(errGone); return "" }},
@@ -171,6 +189,11 @@ var steps = []step{
 		s.pass(d)
 		return d.String()
 	}},
+}
+
+func (s *sim) write(src string) {
+	s.shapes[src] = s.shape
+	s.disk.write(src)
 }
 
 // keyNow presses a key, and does not wait for what comes of it.
@@ -239,6 +262,36 @@ var checks = []struct {
 	}},
 }
 
+// lineOf finds a line of code in the next version, when there is one of it in
+// each: where it begins, and how far in it the place is.
+func lineOf(now, old *doc.Doc, was *doc.Block, off int) (block *doc.Block, at, in int) {
+	if was.Kind != doc.Code {
+		return nil, 0, 0
+	}
+	start := strings.LastIndexByte(was.Text[:off], '\n') + 1
+	line, _, _ := strings.Cut(was.Text[start:], "\n")
+	find := func(d *doc.Doc) (n int) {
+		for b := range d.All() {
+			if b.Kind != doc.Code {
+				continue
+			}
+			from := 0
+			for l := range strings.SplitSeq(b.Text, "\n") {
+				if l == line {
+					n++
+					block, at = b, from
+				}
+				from += len(l) + 1
+			}
+		}
+		return n
+	}
+	if find(old) != 1 || find(now) != 1 {
+		return nil, 0, 0
+	}
+	return block, at, off - start
+}
+
 // turn finds what is read in the next version, if it says the same and there is
 // one of it in each.
 func (s *sim) turn() {
@@ -261,7 +314,12 @@ func (s *sim) turn() {
 		was := s.doc.Block(s.key)
 		if is := only(d.doc, was); is != nil && only(s.doc, was) != nil {
 			s.key = is.Key
+		} else if block, at, in := lineOf(d.doc, s.doc, was, s.off); block != nil && s.shapes[d.doc.Source()] == s.shapes[s.doc.Source()] {
+			s.key, s.off = block.Key, at+in
 		} else {
+			s.reading = false
+		}
+		if s.apart { // something else can come between the two
 			s.reading = false
 		}
 	}
@@ -306,7 +364,7 @@ func TestSimulation(t *testing.T) {
 
 func simulate(t *testing.T, seed int, src string) {
 	r := rand.New(rand.NewPCG(uint64(seed), 1)) //nolint:gosec // it is to be the same each time
-	s := &sim{r: r}
+	s := &sim{r: r, shapes: map[string]int{}}
 	// Drawn here, as what goes on in the background would draw them in any order
 	some := func() func() time.Duration {
 		d := time.Duration(r.IntN(200)) * time.Millisecond
@@ -393,6 +451,8 @@ func (s *sim) look(scrolls bool) {
 		s.reading, s.held = false, nil
 	case d.held == nil:
 		s.key, s.off = first(s.world)
+		at, _ := d.rows.PlaceAt(d.top)
+		s.apart = at.Key != s.key
 		s.reading, s.held = s.off >= 0 && !atSummary(d) && d.top != d.maxTop(s.m), nil
 	case s.held == nil:
 		s.held = d.held

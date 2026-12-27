@@ -2,10 +2,12 @@ package doc
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 // moved is where every block with a text went: "a>a b>- c>x".
@@ -122,6 +124,78 @@ func TestMatchPlace(t *testing.T) {
 	}
 	if p := Match(old, mustParse(t, "")).Place(Place{Key: old.Blocks[1].Key}); p != (Place{}) {
 		t.Errorf("a place in nothing is %+v", p)
+	}
+}
+
+// TestMatchPlaceInLines is at the start of a line, marked with |, of a text that
+// changes around it. The mark in what it became is where that is now.
+func TestMatchPlaceInLines(t *testing.T) {
+	for _, tt := range []struct{ name, old, now string }{
+		{"a line before it", "one\n|two\nlast", "one\nnew\n|two\nlast"},
+		{"one that begins the same", "one\n|two\nlast", "one\ntwice\n|two\nlast"},
+		{"one of the same indent", "f {\n|    b()\n}", "f {\n    a()\n|    b()\n}"},
+		{"several of them", "f {\n|    b()\n}", "f {\n    a()\n    c()\n    bb()\n|    b()\n}"},
+		{"one that says the same", "f {\n|    b()\n}", "f {\n    b()\n|    b()\n}"},
+		{"Japanese", "一\n|日本語\n終", "一\n日木語\n|日本語\n終"},
+		{"Japanese that shares two bytes", "一\n|本\n終", "一\n木\n|本\n終"},
+		{"Japanese that ends the same", "あ、|い、う", "あ、い、え、|い、う"},
+		{"words in a paragraph", "one |two three", "one to twenty |two three"},
+		{"at the start of the text", "|    b()\nlast", "    a()\n|    b()\nlast"},
+		{"at the end of the text", "one\n|two", "one\n|two\nthree"},
+		{"at the end, being there", "one\n|", "one\n|two\n"},
+		{"at the end, the same once more", "a\n|a\na\n", "a\n|a\na\na\n"},
+		{"after it", "one\n|two\nlast", "one\n|two\nnew\nlast"},
+		{"the line before is gone", "f {\n    a()\n|    b()\n}", "f {\n|    b()\n}"},
+		{"it is gone", "f {\n|    a()\n    b()\n}", "f {\n|    b()\n}"},
+		{"it is gone at the end", "one\ntwo\n|three", "one\ntwo\n|"},
+		{"what follows is gone", "one\n|two\nthree", "one\n|two\n"},
+		{"the line before is another", "f {\n    a()\n|    b()\n}", "f {\n    long()\n|    b()\n}"},
+		{"the line before is several", "f {\n    a()\n|    b()\n}", "f {\n    x()\n    y()\n|    b()\n}"},
+	} {
+		old, off := strings.Replace(tt.old, "|", "", 1), strings.Index(tt.old, "|")
+		now, want := strings.Replace(tt.now, "|", "", 1), strings.Index(tt.now, "|")
+		if got := carry(old, now, off); got != want {
+			t.Errorf("%s: byte %d of %q is byte %d of %q, want %d", tt.name, off, old, got, now, want)
+		}
+	}
+}
+
+// TestCarryAtRandom adds to texts that say the same again and again, and takes
+// away from them, where it cannot be told what the change was.
+func TestCarryAtRandom(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // it is to be the same each time
+	some := func(n int) string {
+		var b strings.Builder
+		for range r.IntN(n) {
+			b.WriteString([]string{"a", "\n", " ", "日", "木", "本"}[r.IntN(6)])
+		}
+		return b.String()
+	}
+	for range 200_000 {
+		a, b, x := some(6), some(6), some(5)
+		long, short := a+x+b, a+b
+		for off := range len(short) + 1 {
+			if off < len(short) && !utf8.RuneStart(short[off]) {
+				continue
+			}
+			// All that follows is there, or all that was before
+			is := carry(short, long, off)
+			if is < 0 || is > len(long) || long[is:] != short[off:] && long[:is] != short[:off] {
+				t.Fatalf("%q in %q: byte %d is byte %d", x, long, off, is)
+			}
+			if off >= len(a) && !strings.HasPrefix(long, short) && long[is:] != short[off:] {
+				t.Fatalf("%q added to %q at %d: byte %d is byte %d", x, short, len(a), off, is)
+			}
+		}
+		for off := range len(long) + 1 {
+			is := carry(long, short, off)
+			if is < 0 || is > len(short) || is < len(short) && !utf8.RuneStart(short[is]) && (off == len(long) || utf8.RuneStart(long[off])) {
+				t.Fatalf("%q taken from %q: byte %d is byte %d", x, long, off, is)
+			}
+		}
+		if is := carry(a+x, b, len(a)); is < 0 || is > len(b) {
+			t.Fatalf("%q to %q: byte %d is byte %d", a+x, b, len(a), is)
+		}
 	}
 }
 
