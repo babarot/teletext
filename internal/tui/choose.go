@@ -30,7 +30,8 @@ type choosing struct {
 	late   bool // and so long that the version from before is to do
 	// unsure tells that the version on the screen may not be that of the file.
 	unsure   bool
-	tried    bool // the file as it was found last could not be read
+	tried    bool        // the file as it was found last could not be read
+	failed   files.Stamp // the version that could not be, or the one that was there then
 	checking *job
 	unfound  text.Line // that the heading to begin at is not there, until told
 
@@ -74,6 +75,7 @@ func (m *model) choose(d *document) tea.Cmd {
 	m.bar.grip, m.bar.left, m.bar.moved = draw.Grip{}, 0, false
 	m.bar.next.stop()
 	m.message.result = text.Line{}
+	m.lost.of = nil
 	m.warn(aboutHeading, text.Line{})
 	return tea.Batch(left, d.enter(m))
 }

@@ -69,6 +69,7 @@ func (m *model) screen() draw.View {
 	} else {
 		m.drawText(&v)
 		m.drawBar(&v)
+		m.drawLost(&v)
 	}
 	m.drawTabs(&v)
 	m.drawMessage(&v)
@@ -140,8 +141,5 @@ func WhyNot(name text.Line, err error) text.Line {
 	if errors.Is(err, fs.ErrNotExist) {
 		return text.Concat(text.Const("File not found: "), name)
 	}
-	if e, ok := errors.AsType[*fs.PathError](err); ok {
-		err = e.Err // the path is that of the name
-	}
-	return text.Concat(text.Const("Cannot read "), name, text.Const(": "), text.Clean(err.Error()).Line())
+	return text.Concat(text.Const("Cannot read "), name, text.Const(": "), text.Clean(reason(err).Error()).Line())
 }

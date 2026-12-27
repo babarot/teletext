@@ -41,6 +41,7 @@ type Theme struct {
 	Added, Deleted color.Color // lines of a diff
 	Error          color.Color
 	Changed        color.Color // a setting not saved, a file that changed
+	Alarm          Fill        // what is wrong, on a ground of the color of an error
 
 	Match, MatchCurrent Fill        // what was searched for, and the one gone to
 	Chosen              color.Color // the ground of text chosen with the mouse
@@ -356,6 +357,7 @@ func build(name string, p palette, i inks, set map[string]color.RGBA, terminal b
 		Alert: Alert{Note: pen("", i.blue).shown, Tip: green.shown, Important: pen("", i.magenta).shown, Warning: yellow.shown, Caution: red.shown},
 		Added: green.shown, Deleted: red.shown, Error: red.shown, Changed: yellow.shown,
 
+		Alarm:        Fill{red.shown, readable(red.real, plain(bg)).shown},
 		MatchCurrent: Fill{yellow.shown, readable(yellow.real, plain(bg)).shown},
 		Chosen:       Mix(bg, accent.real, 0.4),
 

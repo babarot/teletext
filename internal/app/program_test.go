@@ -359,7 +359,7 @@ func TestProgramReload(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.until("it is known to be gone", func() bool { return strings.Contains(p.log(), "no such file") })
-	p.wants("Good day.", "Good evening.")
+	p.wants("File deleted", "Good day.", "Good evening.")
 	// Nobody writes to it, and what is there now is not waited for
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
 		t.Fatal(err)

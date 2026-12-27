@@ -100,7 +100,7 @@ func checkReadable(t *testing.T, name string, th Theme) {
 	}
 	for what, f := range map[string]Fill{
 		"code": th.Code, "a code block": th.CodeBlock, "kbd": th.Kbd, "mark": th.Mark, "a match": th.Match, "the match gone to": th.MatchCurrent,
-		"the chosen tab": th.TabActive, "a button": th.Button, "the chosen row": th.Selected, "a popup": th.Popup,
+		"the chosen tab": th.TabActive, "a button": th.Button, "the chosen row": th.Selected, "a popup": th.Popup, "an alarm": th.Alarm,
 	} {
 		if f.Ground == nil {
 			t.Errorf("%s: %s has no ground", name, what)

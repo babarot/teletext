@@ -347,7 +347,9 @@ func TestGone(t *testing.T) {
 		d := x.m.doc()
 		x.keys("space")
 		x.pass(2 * barTime)
-		was := x.screen()
+		// The label that tells of it stands above the text
+		read := func() string { return strings.Join(x.lines()[1:], "\n") }
+		was := read()
 		x.disk.lose(errGone)
 		x.pass(400 * time.Millisecond)
 		x.disk.back() // it was gone for a moment only
@@ -356,8 +358,8 @@ func TestGone(t *testing.T) {
 			t.Errorf("it is gone with %v, and was read %d times", d.err, x.disk.reads)
 		}
 		x.disk.lose(errGone)
-		x.pass(aSecond)
-		if !d.gone() || !errors.Is(d.err, fs.ErrNotExist) || x.screen() != was {
+		x.pass(aSecond + lostTime)
+		if !d.gone() || !errors.Is(d.err, fs.ErrNotExist) || read() != was {
 			t.Errorf("it is gone with %v:\n%s", d.err, x.screen())
 		}
 		x.pass(time.Hour)
@@ -365,20 +367,20 @@ func TestGone(t *testing.T) {
 		x.pass(2 * barTime)
 		x.resize(60, 16)
 		x.resize(70, 16)
-		if x.screen() != was {
+		if read() != was {
 			t.Errorf("without the file the screen is\n%s", x.screen())
 		}
 		x.disk.back()
 		x.pass(aSecond)
 		x.has("File is back, reloaded")
-		if x.pass(messageTime); d.err != nil || x.screen() != was {
+		if x.pass(messageTime); d.err != nil || read() != was {
 			t.Errorf("it is back with %v:\n%s", d.err, x.screen())
 		}
 		x.disk.lose(errGone)
 		x.pass(aSecond)
 		x.changes("New.\n\n" + src)
 		x.has("File is back, reloaded")
-		if x.pass(messageTime); x.screen() != was {
+		if x.pass(messageTime); read() != was {
 			t.Errorf("back and changed, the screen is\n%s", x.screen())
 		}
 	})

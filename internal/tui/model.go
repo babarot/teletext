@@ -40,6 +40,7 @@ type model struct {
 	shown *document   // the one of docs that is on the screen
 	kept  *kept       // the text that stays there until that of shown has come
 	tabs  tabs
+	lost  lost
 
 	message message
 	press   press
@@ -80,7 +81,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.take(msg)
 	m.arrive()
 	m.setTabs()
-	return m, tea.Batch(cmd, m.showBar(), m.doc().findSyntax(m))
+	return m, tea.Batch(cmd, m.showLost(), m.showBar(), m.doc().findSyntax(m))
 }
 
 // take takes a message in.

@@ -241,7 +241,7 @@ func (m *model) drawTabs(v *draw.View) {
 	first, end := m.seenTabs()
 	arrows := end-first < len(m.docs)
 	if arrows {
-		add(m.arrow(-1, first > 0)...)
+		add(m.arrow(-1, m.docs[:first])...)
 	}
 	ground := m.theme.Page.Ground
 	from := l.Width()
@@ -255,7 +255,7 @@ func (m *model) drawTabs(v *draw.View) {
 		for i, p := range places {
 			places[i].W = min(p.W, from+wide-p.X)
 		}
-		add(m.arrow(1, end < len(m.docs))...)
+		add(m.arrow(1, m.docs[end:])...)
 	}
 	v.Lines[0] = m.pen.Fit(l, m.w, ground)
 	for _, p := range places {
@@ -268,37 +268,47 @@ func (m *model) drawTabs(v *draw.View) {
 // tabLabels are a tab: its name and the room for a mark, which is there without
 // one too, so that a mark moves nothing.
 func (m *model) tabLabels(d *document) []draw.Label {
-	page, fill := m.theme.Page.Ground, m.theme.Tab
-	if d == m.shown {
-		fill = m.theme.TabActive
-	} else if fill.Ground == nil {
+	page, fill, marked := m.theme.Page.Ground, m.theme.Tab, m.marked(d)
+	if fill.Ground == nil {
 		fill.Ground = page
 	}
-	name := draw.Run{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown}
-	pad := draw.Run{Text: text.Const(" "), Ground: fill.Ground}
-	at := tabPlace{d}
-	return []draw.Label{
-		{Run: pad, Target: at}, {Run: name, Target: at}, {Run: pad, Target: at},
-		{Text: text.Const("  "), Ground: page},
+	if d.err != nil && !marked {
+		fill.Text = m.theme.Error
 	}
+	if d == m.shown {
+		fill = m.theme.TabActive
+	}
+	at := tabPlace{d}
+	pad := draw.Label{Text: text.Const(" "), Ground: fill.Ground, Target: at}
+	name := draw.Label{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown, Strike: d.gone() && !marked, Target: at}
+	mark := draw.Label{Text: text.Const("  "), Ground: page}
+	if marked {
+		mark = draw.Label{Text: text.Const("● "), Ink: m.theme.Changed, Ground: page, Target: at}
+	}
+	return []draw.Label{pad, name, pad, mark}
 }
 
-// arrow is what moves the row to one side, with a sign that there is more there.
-func (m *model) arrow(by int, more bool) []draw.Label {
+// arrow is what moves the row to one side, with a sign that there is more there,
+// or that some of that changed.
+func (m *model) arrow(by int, hidden []*document) []draw.Label {
 	page, at := m.theme.Page.Ground, arrowPlace{by}
-	head, sign, ink := " ‹", "  ", m.theme.Faint
+	head, sign, ink, tells := " ‹", "  ", m.theme.Faint, m.theme.Muted
 	if by > 0 {
 		head = "› "
 	}
-	if more {
+	if len(hidden) > 0 {
 		ink = m.theme.Accent
-		if sign = " …"; by > 0 {
-			sign = "… "
+		is := "…"
+		if slices.ContainsFunc(hidden, m.marked) {
+			is, tells = "●", m.theme.Changed
+		}
+		if sign = " " + is; by > 0 {
+			sign = is + " "
 		}
 	}
 	labels := []draw.Label{
-		{Text: text.Code(head), Ink: ink, Ground: page, Bold: more, Target: at},
-		{Text: text.Code(sign), Ink: m.theme.Muted, Ground: page, Target: at},
+		{Text: text.Code(head), Ink: ink, Ground: page, Bold: len(hidden) > 0, Target: at},
+		{Text: text.Code(sign), Ink: tells, Ground: page, Target: at},
 	}
 	if by > 0 {
 		slices.Reverse(labels)

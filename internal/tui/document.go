@@ -60,7 +60,7 @@ type finding struct {
 type loadedMsg struct {
 	of    *document
 	job   *job
-	stamp files.Stamp
+	stamp files.Stamp // with an error, the one there was before
 	doc   *doc.Doc
 	next  *version // when there was one before that is not the same
 	err   error
@@ -95,9 +95,13 @@ func (d *document) open(m *model) tea.Cmd {
 	}
 	d.loading = j
 	return m.background(func() tea.Msg {
+		var is files.Found
+		if d.src.Look != nil {
+			is = d.src.Look()
+		}
 		src, stamp, err := d.src.Read(j.ctx)
 		if err != nil {
-			return loadedMsg{of: d, job: j, err: err}
+			return loadedMsg{of: d, job: j, stamp: is.Stamp, err: err}
 		}
 		now, err := doc.Parse(j.ctx, src)
 		msg := loadedMsg{of: d, job: j, stamp: stamp, doc: now, err: err}
@@ -115,6 +119,7 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 	d.loading = nil
 	switch {
 	case msg.err != nil:
+		d.failed = msg.stamp
 		// One look that finds no file is not enough to call it gone
 		if d.doc == nil || !errors.Is(msg.err, fs.ErrNotExist) {
 			d.fails(m, msg.err)
@@ -127,6 +132,7 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 	}
 	back, was, err := d.gone(), d.stamp, d.err
 	d.err, d.stamp, d.there = nil, msg.stamp, files.Found{Stamp: msg.stamp}
+	d.failed = files.Stamp{}
 	look := d.follow(m, d.there)
 	switch {
 	case d.rows == nil:

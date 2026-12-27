@@ -296,6 +296,13 @@ var tabChecks = []struct {
 		}
 		return ""
 	}},
+	{"a file that is gone is told", func(s *sim) string {
+		d := s.m.doc()
+		if told, is := s.m.lost.of == d, d.lostIt() && !d.coming; told != is {
+			return fmt.Sprintf("told %v, with %v", told, d.err)
+		}
+		return ""
+	}},
 	{"what comes is what is there", func(s *sim) string {
 		d := s.m.doc()
 		came := s.coming && !d.coming
