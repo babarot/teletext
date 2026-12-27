@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"image"
 	"slices"
 	"time"
 
@@ -42,9 +43,11 @@ type choosing struct {
 // next one comes: an empty screen between the two would flicker.
 type kept struct {
 	lines []draw.Line
-	w, h  int
-	theme theme.Theme
-	pen   draw.Pen
+	// images are where they were when the first of lines was at row 0.
+	images []draw.Image
+	w, h   int
+	theme  theme.Theme
+	pen    draw.Pen
 }
 
 // nowMsg tells what a file is at the moment that its document was chosen.
@@ -88,7 +91,11 @@ func (m *model) keep() {
 	}
 	v, g := m.blank(m.theme.Page.Ground), m.geometry()
 	m.drawText(&v)
-	m.kept = &kept{v.Lines[min(g.above, m.h):], m.w, m.h, m.theme, m.pen}
+	k := &kept{lines: v.Lines[min(g.above, m.h):], w: m.w, h: m.h, theme: m.theme, pen: m.pen}
+	for _, i := range v.Images {
+		k.images = append(k.images, i.Move(-g.above))
+	}
+	m.kept = k
 }
 
 // drawComing draws what is there until the text of the document is. Nothing of it
@@ -103,6 +110,9 @@ func (m *model) drawComing(v *draw.View) {
 		}))
 	case k != nil && k.w == m.w && k.h == m.h && k.theme == m.theme && k.pen == m.pen:
 		copy(v.Lines[g.above:], k.lines)
+		for _, i := range k.images {
+			v.Images = append(v.Images, i.Move(g.above).In(image.Rect(0, g.above, m.w, g.above+g.room)))
+		}
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
+	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
 )
 
@@ -27,6 +28,9 @@ type Options struct {
 	Problems []config.Problem // the mistakes in the config file
 	Config   Follower         // tells when the config file changed, or nil
 	Colors   Highlighter
+	// Pictures starts what draws the pictures. It calls changed with each that
+	// was drawn or that failed, from any goroutine.
+	Pictures func(changed func(render.Request)) Pictures
 	Log      *slog.Logger
 	Env      []string
 	Out      io.Writer // the terminal
@@ -37,6 +41,7 @@ type Source struct {
 	Path    string    // the whole path, or empty for what is no file
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
+	Dir     string    // the full path that those of its images start from
 	// Read gives all that is in it, and which version that is. It is called
 	// in the background, once for each version, and need not end with ctx.
 	Read func(ctx context.Context) (string, files.Stamp, error)
@@ -63,6 +68,7 @@ func Run(ctx context.Context, o Options) error {
 	if err != nil {
 		return err
 	}
+	defer m.pictures.draws.Close()
 	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler())
 	_, err = p.Run() // it returns after a panic too
 	_, _ = io.WriteString(o.Out, stopListening)

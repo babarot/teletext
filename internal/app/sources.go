@@ -107,6 +107,10 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 	for _, d := range docs {
 		s := tui.Source{Name: d.name(), Heading: d.heading}
 		var err error
+		// Without a path it is the directory that teletext was started in
+		if s.Dir, err = filepath.Abs(filepath.Dir(d.path)); err != nil {
+			return nil, failure{err}
+		}
 		if d.stdin {
 			var src string
 			src, err = readAll(ctx, stdin)

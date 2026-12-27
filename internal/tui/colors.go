@@ -179,5 +179,6 @@ func (m *model) retheme() tea.Cmd {
 	if err := m.chooseTheme(); err != nil { // the names were checked with the settings
 		m.log.Warn("cannot use a theme", logging.KeyError, err)
 	}
+	m.relook()
 	return m.doc().layOut(m)
 }

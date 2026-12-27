@@ -36,6 +36,7 @@ type document struct {
 	code int            // by how much code is moved to the left
 
 	choosing
+	pics inView
 
 	loading *job
 	laying  *laying
@@ -176,8 +177,10 @@ func (d *document) layOut(m *model) tea.Cmd {
 	}
 	j := &laying{m.newJob(), want, of}
 	d.laying = j
+	o := want.options()
+	o.Picture = d.source(m, of).drawn
 	return m.background(func() tea.Msg {
-		rows, err := layout.New(j.ctx, of, want.options())
+		rows, err := layout.New(j.ctx, of, o)
 		return laidMsg{of: d, job: j, rows: rows, err: err}
 	})
 }

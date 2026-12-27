@@ -18,6 +18,7 @@ type subject int
 const (
 	aboutConfig subject = iota
 	aboutHeading
+	aboutFonts
 	subjects
 )
 

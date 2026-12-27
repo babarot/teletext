@@ -23,6 +23,7 @@ import (
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
+	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
 )
 
@@ -35,6 +36,7 @@ type world struct {
 	m    *model
 	msgs chan tea.Msg
 	quit bool
+	view tea.View // the last one
 	log  strings.Builder
 
 	// What the terminal answers when it is asked for its colors, and after how
@@ -47,6 +49,11 @@ type world struct {
 	lag        func() time.Duration
 	// layout is how long it takes until rows are there.
 	layout func() time.Duration
+
+	// shows is what the terminal says of images when it is asked. It does not
+	// answer while the protocol is unset.
+	shows tea.ImageSupportMsg
+	easel *easel
 
 	disk   *disk   // where the document is
 	disks  []*disk // of all documents, that one the first
@@ -228,13 +235,18 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 	synctest.Test(t, func(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
 		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: make(chan config.File), disk: newDisk(src),
+			shows: tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10, CellHeight: 20}, easel: newEasel(),
 			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}}
 		o := Options{
-			Sources: []Source{{Path: "/k/a.md", Name: text.Name("a.md"), Read: x.disk.read, Look: x.disk.look}},
+			Sources: []Source{{Path: "/k/a.md", Name: text.Name("a.md"), Dir: "/docs", Read: x.disk.read, Look: x.disk.look}},
 			Live:    config.NewLive(config.Default()),
 			Config:  follower(x.conf),
 			Colors:  x.colors,
-			Log:     slog.New(slog.NewJSONHandler(&x.log, nil)),
+			Pictures: func(changed func(render.Request)) Pictures {
+				x.easel.changed = changed
+				return x.easel
+			},
+			Log: slog.New(slog.NewJSONHandler(&x.log, nil)),
 		}
 		x.disks = []*disk{x.disk}
 		// Most tests are of one document, and need no row that says so
@@ -299,6 +311,10 @@ func (x *world) took(msg tea.Msg) {
 		if is := x.worn(); is.back != nil {
 			x.msgs <- tea.ForegroundColorMsg{Color: is.fore}
 		}
+	case reflect.TypeOf(tea.RequestImageSupport()):
+		if x.shows.Protocol != tea.ImageProtocolAuto {
+			x.msgs <- x.shows
+		}
 	case reflect.TypeOf(tea.Sequence(tea.Quit, tea.Quit)()):
 		for i := range v.Len() {
 			if c, ok := reflect.TypeAssert[tea.Cmd](v.Index(i)); ok && c != nil {
@@ -321,6 +337,7 @@ func (x *world) send(msg tea.Msg) {
 	}
 	_, cmd := x.m.Update(msg)
 	x.do(cmd)
+	x.view = x.m.View() // as Bubble Tea does after each
 	if x.each != nil {
 		x.each(msg)
 	}

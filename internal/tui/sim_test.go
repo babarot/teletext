@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"hash/fnv"
+	"image"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -15,6 +17,9 @@ import (
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/picture"
+	"github.com/babarot/teletext/internal/picture/render"
+	"github.com/babarot/teletext/internal/text"
 )
 
 // sim is a world in which anything happens at any time.
@@ -149,7 +154,7 @@ var steps = []step{
 	{"setting", 5, false, func(s *sim) string {
 		var b strings.Builder
 		for _, d := range config.All() {
-			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar tabs", strings.Split(d.Name, ".")[0]) {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar images tabs", strings.Split(d.Name, ".")[0]) {
 				continue
 			}
 			var v any = 20 + s.r.IntN(120)
@@ -168,6 +173,15 @@ var steps = []step{
 		default:
 			return "not looked for"
 		}
+	}},
+	{"cell", 2, false, func(s *sim) string {
+		high := 8 + 4*s.r.IntN(8)
+		s.send(tea.ImageSupportMsg{Protocol: s.shows.Protocol, CellWidth: high / 2, CellHeight: high})
+		return fmt.Sprint(high)
+	}},
+	{"let go of pictures", 2, false, func(s *sim) string {
+		s.easel.letGo()
+		return ""
 	}},
 	{"answer", 1, false, func(s *sim) string {
 		s.send(tea.ForegroundColorMsg{Color: s.fore})
@@ -326,6 +340,7 @@ var checks = []struct {
 		}
 		return ""
 	}},
+	{"images are where their rows are", func(s *sim) string { return s.images() }},
 	{"what is folded stays", func(s *sim) string {
 		d := s.m.doc()
 		folds := map[string]bool{}
@@ -363,12 +378,55 @@ var checks = []struct {
 			}
 			return ""
 		}
+		if r := d.rows.Rows(d.top, d.top+1); r[0].Block != nil && r[0].Block.Key == s.key && r[0].Block.Kind == doc.Picture {
+			return "" // the source of an image has no place of its own
+		}
 		if !reads(s.world, s.key, s.off) {
 			k, off := first(s.world)
 			return fmt.Sprintf("%v at %d is the first on the screen and not %v at %d; row %d of %d, held %+v", k, off, s.key, s.off, d.top, d.maxTop(s.m), d.held)
 		}
 		return ""
 	}},
+}
+
+// images tells what is wrong with the images on the screen.
+func (s *sim) images() string {
+	v, g := s.m.screen(), s.m.geometry()
+	if s.shows.Protocol == tea.ImageProtocolHalfBlocks && len(s.view.Images) > 0 {
+		return "a terminal that shows none is given one"
+	}
+	text := image.Rect(0, g.above, max(s.m.w-barCells, 0), g.above+g.room)
+	d := s.m.doc()
+	type cell struct{ x, y int }
+	blank := map[cell]bool{} // where the layout has room for a picture
+	for i, r := range d.rows.Rows(d.top, d.top+g.room) {
+		x := s.m.left(d.plan.width)
+		for _, seg := range r.Segs {
+			w := s.m.pen.Width(seg.Text)
+			for n := range w {
+				blank[cell{x + n, g.above + i}] = seg.Pic != nil
+			}
+			x += w
+		}
+	}
+	for _, r := range s.covered() {
+		if !r.In(text) {
+			return fmt.Sprintf("an image is on %v, and the text on %v", r, text)
+		}
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				if !blank[cell{x, y}] {
+					return fmt.Sprintf("an image is over the text at %d,%d", x, y)
+				}
+			}
+		}
+		for _, p := range v.Places {
+			if _, ok := p.Target.(messagePlace); ok && r.Overlaps(image.Rect(p.X, p.Y, p.X+p.W, p.Y+p.H)) {
+				return "an image is over the message"
+			}
+		}
+	}
+	return ""
 }
 
 // lineOf finds a line of code in the next version, when there is one of it in
@@ -441,7 +499,7 @@ func (s *sim) anew() string {
 	d := s.m.doc()
 	m := *s.m
 	of := newDocument(d.src)
-	of.doc = d.doc
+	of.doc, of.pics = d.doc, d.pics
 	of.tab = d.tab
 	m.docs, m.shown = slices.Clone(m.docs), of
 	m.docs[s.m.tabAt()] = of
@@ -474,6 +532,25 @@ func TestSimulation(t *testing.T) {
 	}
 }
 
+// drawAny draws a picture, or fails to, after a while. The same request always
+// has the same end.
+func drawAny(r render.Request) (picture.State, time.Duration) {
+	h := fnv.New64a()
+	_, _ = fmt.Fprintf(h, "%+v", r)
+	n := int(h.Sum64() >> 8 & 0xffffff)
+	wait := []time.Duration{0, 10 * time.Millisecond, time.Second, 10 * time.Second}[n%4]
+	switch n / 4 % 5 {
+	case 0:
+		return failed(text.Const("It took too long")), wait
+	case 1:
+		return failed(text.Line{}), wait
+	}
+	if r.Kind == render.KindInlineMath {
+		return drawn(r.Cell.X*(1+n/20%30), r.Cell.Y), wait
+	}
+	return drawn(min(1+n/20%1500, r.Max.X), min(1+n/20%977*3, r.Max.Y)), wait
+}
+
 func simulate(t *testing.T, seed int, open []string) {
 	r := rand.New(rand.NewPCG(uint64(seed), 1)) //nolint:gosec // it is to be the same each time
 	s := &sim{r: r, of: map[*document]*memory{}}
@@ -486,6 +563,7 @@ func simulate(t *testing.T, seed int, open []string) {
 	if r.IntN(3) == 0 { // the file changes again before there are rows
 		layout = func() time.Duration { return 2 * time.Second }
 	}
+	shows := []tea.ImageProtocol{tea.ImageProtocolKitty, tea.ImageProtocolKitty, tea.ImageProtocolSixel, tea.ImageProtocolHalfBlocks, tea.ImageProtocolAuto}[r.IntN(5)]
 	begin(t, 40+r.IntN(100), 5+r.IntN(40), open[0], func(x setup) {
 		for i, src := range open[1:] {
 			beside(fmt.Sprintf("/k/%d/%s.md", i%2, strings.Repeat("name", 1+i/2)), src)(x)
@@ -494,6 +572,7 @@ func simulate(t *testing.T, seed int, open []string) {
 		for _, d := range x.world.disks {
 			d.wait = read
 		}
+		x.world.shows.Protocol, x.world.easel.draw = shows, drawAny
 	}, func(x *world) {
 		s.world = x
 		for i, d := range x.m.docs {
@@ -560,6 +639,14 @@ func simulate(t *testing.T, seed int, open []string) {
 			}
 			if is := x.m.terminal.known.Background; is != x.back {
 				x.t.Errorf("the colors go with %v on a terminal of %v", is, x.back)
+			}
+			for _, w := range x.easel.wanted() {
+				if s := x.easel.Get(w.Request); s.Old || !s.Failed && s.Size == (image.Point{}) {
+					x.t.Errorf("not drawn: %+v", w.Request)
+				}
+			}
+			if s := x.screen(); shows != tea.ImageProtocolAuto && strings.Contains(s, "Drawing…") {
+				x.t.Errorf("a picture is there and not shown:\n%s", s)
 			}
 			if want := s.anew(); x.styles() != want {
 				x.t.Errorf("drawn anew the screen is\n%s", want)

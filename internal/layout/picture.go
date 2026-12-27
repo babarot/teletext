@@ -156,6 +156,9 @@ func (p pictureBody) row(_ *pass, x *box, n int) Row {
 	return Row{Segs: l.segs}
 }
 
+// HasPictures tells whether there are any, folded away or not.
+func (l *Layout) HasPictures() bool { return len(l.pics) > 0 }
+
 // Pictures are those that are not folded away, in the order of the document.
 func (l *Layout) Pictures() []Placed {
 	var out []Placed

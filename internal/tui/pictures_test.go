@@ -1,0 +1,386 @@
+package tui
+
+import (
+	"fmt"
+	"image"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/picture"
+	"github.com/babarot/teletext/internal/picture/render"
+	"github.com/babarot/teletext/internal/text"
+)
+
+const diagram = "```mermaid\nflowchart LR\n a --> b\n```\n"
+
+// numbered are n paragraphs that can be told apart.
+func numbered(from, n int) string {
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, "Paragraph %d.\n\n", from+i)
+	}
+	return b.String()
+}
+
+// covered are the parts of the screen that images are on.
+func (x *world) covered() []image.Rectangle {
+	var out []image.Rectangle
+	for _, i := range x.view.Images {
+		if box := image.Rect(i.X, i.Y, i.X+i.Width, i.Y+i.Height).Intersect(*i.Clip); !box.Empty() {
+			out = append(out, box)
+		}
+	}
+	return out
+}
+
+func (x *world) sees(want ...image.Rectangle) {
+	x.t.Helper()
+	if got := x.covered(); fmt.Sprint(got) != fmt.Sprint(want) {
+		x.t.Errorf("images are at %v, want %v:\n%s", got, want, x.screen())
+	}
+}
+
+func TestPictureDrawingAndFailed(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(drawn(200, 100), time.Second), func(x *world) {
+		x.has("Before.", "Drawing…", "After.")
+		x.sees()
+		x.pass(2 * time.Second)
+		x.hasNot("Drawing…")
+		x.sees(image.Rect(2, 3, 22, 8))
+	})
+	in(t, 60, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(failed(text.Const("It took too long")), time.Second), func(x *world) {
+		x.has("Drawing…")
+		x.pass(2 * time.Second)
+		x.has("It took too long. Showing its source", "flowchart LR", "a --> b", "After.")
+		x.sees()
+	})
+	in(t, 60, 30, diagram, drawsAll(failed(text.Line{}), 0), func(x *world) {
+		x.pass(time.Second)
+		x.has("Could not draw this diagram. Showing its source")
+	})
+}
+
+func TestPicturesOfATerminalWithout(t *testing.T) {
+	t.Parallel()
+	in(t, 70, 30, diagram+"\nThe root $\\sqrt{x+1}$ and ![a cat](cat.png) here.\n", func(s setup) {
+		s.world.shows.Protocol = tea.ImageProtocolHalfBlocks
+		drawsAll(drawn(200, 100), 0)(s)
+	}, func(x *world) {
+		x.pass(time.Second)
+		x.has("This terminal cannot show images. Showing its source", "flowchart LR", `\sqrt{x+1}`, "a cat")
+		if len(x.view.Images) > 0 || len(x.easel.wanted()) > 0 {
+			t.Errorf("it gives %d images and wants %d", len(x.view.Images), len(x.easel.wanted()))
+		}
+	})
+}
+
+// TestPicturesKeepThePlace has pictures arrive above, on and below the screen.
+func TestPicturesKeepThePlace(t *testing.T) {
+	t.Parallel()
+	src := numbered(0, 5) + diagram + "\n" + numbered(5, 10) + diagram + "\n" + numbered(15, 30)
+	for _, size := range []image.Point{{200, 20}, {200, 400}, {200, 3000}} {
+		for _, down := range []int{12, 22, 40} {
+			in(t, 60, 20, src, drawsAll(drawn(size.X, size.Y), time.Second), func(x *world) {
+				for range down {
+					x.keys("j")
+				}
+				was, _ := first(x)
+				x.pass(5 * time.Second)
+				if is, _ := first(x); is != was {
+					t.Errorf("%v: %v was read, and now %v:\n%s", size, was, is, x.screen())
+				}
+			})
+		}
+	}
+}
+
+func TestPicturesDrawnAgain(t *testing.T) {
+	t.Parallel()
+	src := numbered(0, 3) + diagram + "\n![](cat.png)\n\n" + numbered(3, 40)
+	size := func(r render.Request) image.Point {
+		return image.Pt(200, 100+int(r.Scale*20)+int(r.Colors.Text.R)+100*r.Source.Reading)
+	}
+	in(t, 60, 30, src, func(s setup) {
+		s.world.easel.draw = func(r render.Request) (picture.State, time.Duration) {
+			p := size(r)
+			return drawn(p.X, p.Y), time.Second
+		}
+	}, func(x *world) {
+		x.pass(5 * time.Second)
+		for range 8 {
+			x.keys("j")
+		}
+		for name, change := range map[string]func(){
+			"theme":  func() { x.sets("[theme]\nmode = \"light\"\nlight = \"github-light\"\n") },
+			"size":   func() { x.sets("[images]\nsize = \"large\"\n") },
+			"font":   func() { x.sets("[fonts]\nlatin = \"Arial\"\n") },
+			"cell":   func() { x.send(tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 12, CellHeight: 24}) },
+			"window": func() { x.resize(50, 30) },
+			"reload": func() { x.disk.write("New.\n\n" + x.disk.says()) },
+		} {
+			was, _ := first(x)
+			asked := x.easel.asked
+			change()
+			for range 40 {
+				x.pass(100 * time.Millisecond)
+				if strings.Contains(x.screen(), "Drawing…") {
+					t.Errorf("%s: the old picture is gone before the new one is there:\n%s", name, x.screen())
+				}
+				if is, _ := first(x); is != was {
+					t.Fatalf("%s: %v was read, and now %v", name, was, is)
+				}
+			}
+			if x.easel.asked == asked {
+				t.Errorf("%s: nothing was asked for", name)
+			}
+			if name == "reload" {
+				continue
+			}
+			for _, w := range x.easel.wanted() {
+				if s := x.easel.Get(w.Request); s.Old || s.Picture == nil {
+					t.Errorf("%s: %+v is still to be drawn", name, w.Request)
+				}
+			}
+		}
+	})
+}
+
+func TestRequests(t *testing.T) {
+	t.Parallel()
+	src := strings.Join([]string{
+		"![](a%20b.png?raw=true#x)", "![](../up.svg)", "![](/abs.png)", "![](https://example.com/web.png)",
+		`<img src="w.png" width="300">`, `<img src="half.png" width="50%">`,
+		`<picture><source media="(prefers-color-scheme: dark)" srcset="dark.png"><source media="(prefers-color-scheme: light)" srcset="light.png"><img src="any.png"></picture>`,
+		"![](mailto:a@example.com)", "$$x$$", "The $\\sqrt{x+1}$ of", diagram,
+	}, "\n\n")
+	in(t, 88, 200, src, drawsAll(drawn(20, 20), 0), func(x *world) {
+		x.pass(time.Second)
+		got := map[string]render.Request{}
+		for _, w := range x.easel.wanted() {
+			got[w.Source.File+w.Source.URL+w.Source.Data] = w.Request
+		}
+		for name, want := range map[string]struct {
+			kind  string
+			width int
+		}{
+			"/docs/a b.png": {render.KindImage, 0}, "/up.svg": {render.KindImage, 0}, "/abs.png": {render.KindImage, 0},
+			"https://example.com/web.png": {render.KindImage, 0}, "/docs/w.png": {render.KindImage, 300},
+			"/docs/half.png": {render.KindImage, 440}, "/docs/dark.png": {render.KindImage, 0},
+			"x": {render.KindMath, 0}, "\\sqrt{x+1}": {render.KindInlineMath, 0}, "flowchart LR\n a --> b": {render.KindMermaid, 0},
+		} {
+			r, ok := got[name]
+			if !ok || r.Kind != want.kind || r.Width != want.width {
+				t.Errorf("%q: asked for %+v, want %+v", name, r, want)
+			}
+			if clear := r.Colors == (render.Colors{}); clear != (want.kind == render.KindImage) {
+				t.Errorf("%q: has the colors %+v", name, r.Colors)
+			}
+			delete(got, name)
+		}
+		if len(got) > 0 {
+			t.Errorf("asked for more: %v", got)
+		}
+		x.sets("[images]\nremote = false\n[theme]\nmode = \"light\"\nlight = \"github-light\"\n")
+		x.pass(time.Second)
+		x.has("Images from the web are turned off (images.remote). Showing its source")
+		light := false
+		for _, w := range x.easel.wanted() {
+			if w.Source.URL != "" {
+				t.Errorf("asked for %s", w.Source.URL)
+			}
+			light = light || w.Source.File == "/docs/light.png"
+		}
+		if !light {
+			t.Error("not the picture for a light screen")
+		}
+	})
+}
+
+// TestPicturesUnderWords has the message on the last row not be under one.
+func TestPicturesUnderWords(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 12, diagram, drawsAll(drawn(400, 2000), 0), func(x *world) {
+		x.pass(time.Second)
+		x.sees(image.Rect(2, 1, 42, 12))
+		x.keys("<")
+		x.has("Text width")
+		words := image.Rectangle{}
+		for _, p := range x.m.screen().Places {
+			if _, ok := p.Target.(messagePlace); ok {
+				words = image.Rect(p.X, p.Y, p.X+p.W, p.Y+p.H)
+			}
+		}
+		area := 0
+		for _, r := range x.covered() {
+			area += r.Dx() * r.Dy()
+			if r.Overlaps(words) {
+				t.Errorf("an image is on %v, over the words at %v", r, words)
+			}
+		}
+		if over := words.Intersect(image.Rect(2, 1, 42, 12)); area != 40*11-over.Dx()*over.Dy() {
+			t.Errorf("%d cells of the image are seen beside %v", area, over)
+		}
+	})
+}
+
+// TestPictureOfAFold has the same picture be drawn for another place while one
+// is folded away.
+func TestPictureOfAFold(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 40, diagram+"\n<details><summary>More</summary>\n\n"+diagram+"\n</details>\n", func(s setup) {
+		with(t, "details.start", "closed")(s)
+		drawsAll(drawn(200, 100), time.Second)(s)
+	}, func(x *world) {
+		x.pass(3 * time.Second)
+		if n := len(x.covered()); n != 1 {
+			t.Fatalf("%d images", n)
+		}
+		x.keys("O")
+		x.pass(time.Second)
+		x.hasNot("Drawing…")
+		if n := len(x.covered()); n != 2 {
+			t.Errorf("%d images when it is open", n)
+		}
+	})
+}
+
+// TestPicturesLetGo comes back to pictures whose pixels are gone.
+func TestPicturesLetGo(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 20, diagram+"\n"+numbered(0, 2)+strings.Replace(diagram, "a -", "c -", 1)+"\n"+numbered(2, 30), drawsAll(drawn(200, 200), 0), func(x *world) {
+		x.pass(time.Second)
+		x.pass(time.Minute) // the scrollbar goes
+		rows := x.screen()
+		x.easel.letGo()
+		asked := x.easel.asked
+		x.keys("j")
+		x.keys("k")
+		x.pass(time.Minute)
+		if x.screen() != rows {
+			t.Errorf("the rows are others without the pixels:\n%s", x.screen())
+		}
+		x.sees()
+		for range 12 { // the first one leaves the screen
+			x.keys("j")
+		}
+		if x.easel.asked == asked {
+			t.Error("nothing was asked for")
+		}
+		for _, w := range x.easel.wanted()[1:] {
+			if w.Rows != 0 {
+				t.Errorf("the one on the screen is %d rows away", w.Rows)
+			}
+		}
+	})
+}
+
+func TestTallPictureOfSixel(t *testing.T) {
+	t.Parallel()
+	for _, p := range []tea.ImageProtocol{tea.ImageProtocolSixel, tea.ImageProtocolITerm2, tea.ImageProtocolKitty} {
+		in(t, 60, 20, diagram, func(s setup) {
+			s.world.shows.Protocol = p
+			drawsAll(drawn(200, 2000), 0)(s)
+		}, func(x *world) {
+			x.pass(time.Second)
+			for range 5 {
+				x.keys("j")
+			}
+			was := x.view.Images[0]
+			x.keys("j")
+			is := x.view.Images[0]
+			if again := was.Key != is.Key; again != (p != tea.ImageProtocolKitty) {
+				t.Errorf("%v: scrolled from %q to %q", p, was.Key, is.Key)
+			}
+			if p != tea.ImageProtocolSixel {
+				return
+			}
+			for _, r := range x.covered() {
+				if r.Max.Y > 19 {
+					t.Errorf("an image is on the last row: %v", r)
+				}
+			}
+		})
+	}
+}
+
+func TestMissingFonts(t *testing.T) {
+	t.Parallel()
+	in(t, 70, 20, diagram, func(s setup) {
+		s.world.easel.draw = func(r render.Request) (picture.State, time.Duration) {
+			p := drawn(100, 100)
+			p.Picture.Missing = render.Missing{Latin: r.Fonts.Latin == "Nope", Japanese: r.Fonts.Japanese == "No"}
+			return p, 0
+		}
+		s.options.Live = config.NewLive(config.Parse([]byte("[fonts]\nlatin = \"Nope\"\n")).Settings)
+	}, func(x *world) {
+		x.pass(time.Second)
+		x.has("Font not found: Nope")
+		x.keys("j")
+		x.hasNot("Font not found")
+		x.sets("[fonts]\nlatin = \"Nope\"\njapanese = \"No\"\n")
+		x.pass(time.Second)
+		x.has("Fonts not found: Nope, No")
+		x.sets("[fonts]\nlatin = \"Arial\"\n")
+		x.pass(time.Second)
+		x.hasNot("not found")
+	})
+}
+
+// TestPicturesBesideAnother is for a program that takes the terminal over.
+func TestPicturesBesideAnother(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 20, diagram, drawsAll(drawn(200, 100), 0), func(x *world) {
+		x.pass(time.Second)
+		x.m.pictures.leave()
+		if n := len(x.m.View().Images); n != 0 {
+			t.Errorf("%d images are left", n)
+		}
+		x.m.pictures.back()
+		if n := len(x.m.View().Images); n == 0 {
+			t.Error("they do not come back")
+		}
+	})
+}
+
+// TestManyFormulas has a thousand arrive one by one, in one paragraph.
+func TestManyFormulas(t *testing.T) {
+	t.Parallel()
+	const n = 1000
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, "word $\\sqrt{x+%d}$ ", i)
+	}
+	i, updates := 0, 0
+	in(t, 100, 40, b.String(), func(s setup) {
+		s.world.easel.draw = func(render.Request) (picture.State, time.Duration) {
+			i++
+			return drawn(40, 20), time.Duration(i) * 5 * time.Millisecond
+		}
+		s.world.each = func(msg tea.Msg) {
+			if _, ok := msg.(drawnMsg); ok {
+				updates++
+			}
+		}
+	}, func(x *world) {
+		x.pass(time.Minute)
+		if i != n {
+			t.Errorf("drew %d", i)
+		}
+		if most := n*5/50 + 2; updates > most || updates == 0 {
+			t.Errorf("they came in %d messages, want at most %d", updates, most)
+		}
+		for _, w := range x.easel.wanted() {
+			if s := x.easel.Get(w.Request); s.Picture == nil {
+				t.Fatal("one is not drawn")
+			}
+		}
+		if n := len(x.covered()); n < 100 {
+			t.Errorf("%d formulas are on the screen", n)
+		}
+	})
+}

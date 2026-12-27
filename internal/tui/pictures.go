@@ -1,0 +1,565 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"net/url"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/layout"
+	"github.com/babarot/teletext/internal/picture"
+	"github.com/babarot/teletext/internal/picture/render"
+	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
+)
+
+// Pictures is a *picture.Pictures.
+type Pictures interface {
+	Want(pictures []picture.Want)
+	Get(r render.Request) picture.State
+	Close()
+}
+
+const (
+	// lineOfText is how many pixels of an image or a diagram are as high as a
+	// line, so that their letters are about as large as those around them.
+	lineOfText = 22
+	// mostCells is how many rows and columns a picture gets. The terminal can
+	// tell 297 of them apart.
+	mostCells = 256
+	// drawnEvery is how often at most the screen takes in what was drawn, and
+	// drawnShare how much more time than that work took goes by in between.
+	// One after the other, many pictures in one paragraph would have it made
+	// anew for each.
+	drawnEvery = 50 * time.Millisecond
+	drawnShare = 20
+)
+
+// pictures is what the screen knows of the pictures of all documents.
+type pictures struct {
+	draws Pictures
+	// look is read in the background as well, where rows are made.
+	look  atomic.Pointer[look]
+	shows tea.ImageSupportMsg // what the terminal answered, if it did
+
+	arrived  arrivals
+	pace     pace
+	readings int // the number of the last one
+	last     asked
+	near     []nearby
+	missing  render.Missing // the fonts that were told of
+	away     bool
+}
+
+// look is all that pictures depend on, other than what they show. One that is
+// in use does not change.
+type look struct {
+	known    bool // the terminal told what it can do
+	protocol tea.ImageProtocol
+	cell     image.Point // in pixels
+	size     string
+	remote   bool
+	dark     bool
+	fonts    render.Fonts
+	colors   render.Colors
+}
+
+// can tells whether the terminal can show images. It could draw them with half
+// blocks, but nothing can be read then.
+func (l *look) can() bool {
+	return l.known && l.protocol != tea.ImageProtocolHalfBlocks
+}
+
+func newPictures(start func(changed func(render.Request)) Pictures) *pictures {
+	p := &pictures{arrived: arrivals{signal: make(chan struct{}, 1)}, pace: pace{seen: make(chan struct{}, 1)}}
+	p.draws = start(p.arrived.add)
+	p.look.Store(&look{})
+	return p
+}
+
+// arrivals are the pictures that were drawn, until the screen takes them in.
+type arrivals struct {
+	mu     sync.Mutex
+	list   []render.Request
+	signal chan struct{}
+}
+
+func (a *arrivals) add(r render.Request) {
+	a.mu.Lock()
+	a.list = append(a.list, r)
+	a.mu.Unlock()
+	select {
+	case a.signal <- struct{}{}:
+	default:
+	}
+}
+
+func (a *arrivals) take() []render.Request {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	list := a.list
+	a.list = nil
+	return list
+}
+
+// pace is how long the screen worked on the last pictures that arrived.
+type pace struct {
+	took   time.Duration // written before seen is sent to
+	unseen bool
+	seen   chan struct{}
+}
+
+// update is called where an update with pictures began.
+func (p *pace) update(began time.Time) { p.took, p.unseen = time.Since(began), true }
+
+// view is called where the screen was drawn, and counts that as well.
+func (p *pace) view(began time.Time) {
+	if p.unseen {
+		p.took, p.unseen = p.took+time.Since(began), false
+		p.seen <- struct{}{} // there is one wait for each
+	}
+}
+
+// wait returns when the next pictures may come, or false at the end.
+func (p *pace) wait(ctx context.Context) bool {
+	began := time.Now()
+	select {
+	case <-p.seen:
+	case <-ctx.Done():
+		return false
+	}
+	select {
+	case <-time.After(max(drawnEvery, drawnShare*p.took) - time.Since(began)):
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+// drawnMsg tells of pictures that were drawn or that failed.
+type drawnMsg struct{ pictures []render.Request }
+
+// awaitDrawn waits for the next pictures. It is always on its way once.
+func (m *model) awaitDrawn(first bool) tea.Cmd {
+	p := m.pictures
+	return m.background(func() tea.Msg {
+		if !first && !p.pace.wait(m.ctx) {
+			return nil
+		}
+		select {
+		case <-p.arrived.signal:
+			return drawnMsg{p.arrived.take()}
+		case <-m.ctx.Done():
+			return nil
+		}
+	})
+}
+
+func (m *model) onDrawn(msg drawnMsg) tea.Cmd {
+	p := m.pictures
+	for _, d := range m.docs {
+		var refs []layout.Ref
+		for _, r := range msg.pictures {
+			refs = append(refs, d.pics.refs[r]...)
+		}
+		if len(refs) > 0 && d.rows != nil {
+			d.keepPlace(m, func() { d.rows.Refresh(refs...) })
+		}
+	}
+	missing := p.missing
+	for _, r := range msg.pictures {
+		if s := p.draws.Get(r); s.Picture != nil && !s.Old && r.Fonts == p.look.Load().fonts {
+			missing.Latin = missing.Latin || s.Picture.Missing.Latin
+			missing.Japanese = missing.Japanese || s.Picture.Missing.Japanese
+		}
+	}
+	if missing != p.missing {
+		p.missing = missing
+		m.warn(aboutFonts, notFound(missing, p.look.Load().fonts))
+	}
+	return m.awaitDrawn(false)
+}
+
+// notFound tells of fonts that are not on this computer.
+func notFound(is render.Missing, of render.Fonts) text.Line {
+	latin, japanese := text.Name(of.Latin), text.Name(of.Japanese)
+	switch {
+	case is.Latin && is.Japanese && of.Latin != of.Japanese:
+		return text.Concat(text.Const("Fonts not found: "), latin, text.Const(", "), japanese)
+	case is.Latin:
+		return text.Concat(text.Const("Font not found: "), latin)
+	case is.Japanese:
+		return text.Concat(text.Const("Font not found: "), japanese)
+	}
+	return text.Line{}
+}
+
+// onImages takes in what the terminal can do, and how large its cells are.
+func (m *model) onImages(msg tea.ImageSupportMsg) {
+	m.pictures.shows = msg
+	m.doc().keepPlace(m, m.relook) // there can be a row less for the text
+}
+
+// relook has the pictures follow the settings, the theme and the terminal. Those
+// there are stay until they are drawn again.
+func (m *model) relook() {
+	p, s := m.pictures, m.settings
+	is := look{
+		known: p.shows.Protocol != tea.ImageProtocolAuto, protocol: p.shows.Protocol,
+		cell: image.Pt(max(p.shows.CellWidth, 1), max(p.shows.CellHeight, 1)),
+		size: s.Images.Size, remote: s.Images.Remote, dark: m.theme.Dark,
+		fonts: render.Fonts(s.Fonts), colors: render.Colors(m.theme.Diagram),
+	}
+	was := p.look.Load()
+	if is == *was {
+		return
+	}
+	p.look.Store(&is)
+	if is.fonts != was.fonts {
+		p.missing = render.Missing{}
+		m.warn(aboutFonts, text.Line{})
+	}
+}
+
+// inView is what a document knows of its pictures.
+type inView struct {
+	refs     map[render.Request][]layout.Ref // the places that each is for
+	requests map[layout.Ref]render.Request   // and the other way around
+	// rows was asked with look last.
+	rows *layout.Layout
+	look *look
+	// files tells apart the readings of the files that a version of the
+	// document names. There are two versions while one takes the place of the
+	// other.
+	files [2]struct {
+		of     *doc.Doc
+		number int
+	}
+}
+
+// reading is the number for a version of the document. No other version has the
+// same, nor has another document: what was drawn is there for all of them, and
+// one that is read later may find another file.
+func (v *inView) reading(p *pictures, of *doc.Doc) int {
+	for _, f := range v.files {
+		if f.of == of {
+			return f.number
+		}
+	}
+	p.readings++
+	v.files[1] = v.files[0]
+	v.files[0].of, v.files[0].number = of, p.readings
+	return p.readings
+}
+
+// source makes requests of the pictures of one version of a document. Nothing in
+// it changes, so it can be used in the background.
+type source struct {
+	pictures *pictures
+	of       *doc.Doc
+	dir      string
+	reading  int
+}
+
+func (d *document) source(m *model, of *doc.Doc) source {
+	return source{m.pictures, of, d.src.Dir, d.pics.reading(m.pictures, of)}
+}
+
+// request is what to ask for a picture, or without ok how it is shown when there
+// is nothing to ask for.
+func (s source) request(l *look, a layout.Ask) (r render.Request, instead layout.Drawn, ok bool) {
+	fails := func(why text.Line) (render.Request, layout.Drawn, bool) {
+		return render.Request{}, layout.Drawn{Stage: layout.Failed, Why: why}, false
+	}
+	switch {
+	case !l.known:
+		return r, layout.Drawn{}, false
+	case !l.can():
+		return fails(text.Const("This terminal cannot show images"))
+	}
+	r = render.Request{
+		Scale: float64(l.cell.Y) / lineOfText, Fonts: l.fonts,
+		Max: image.Pt(min(a.Width, mostCells)*l.cell.X, mostCells*l.cell.Y),
+	}
+	img := -1
+	b := a.Block
+	switch {
+	case a.Span >= 0 && b.Spans[a.Span].Image >= 0:
+		img = int(b.Spans[a.Span].Image)
+	case a.Span >= 0:
+		sp := b.Spans[a.Span]
+		r.Kind, r.Source.Data, r.Cell, r.Scale = render.KindInlineMath, b.Text[sp.From:sp.To], l.cell, 0
+	case b.Picture.Kind == doc.FromImage:
+		img = b.Picture.Image
+	case b.Picture.Kind == doc.FromMermaid:
+		r.Kind, r.Source.Data = render.KindMermaid, b.Text
+	default:
+		r.Kind, r.Source.Data = render.KindMath, b.Text
+	}
+	if img < 0 {
+		r.Colors = l.colors
+		switch l.size {
+		case "small":
+			r.Scale *= 0.8
+		case "large":
+			r.Scale *= 1.3
+		}
+		return r, layout.Drawn{}, true
+	}
+	i := s.of.Images[img]
+	r.Kind, r.Width = render.KindImage, widthOf(i.Width, float64(r.Max.X)/r.Scale)
+	src := i.Src
+	if l.dark && i.Dark != "" {
+		src = i.Dark
+	} else if !l.dark && i.Light != "" {
+		src = i.Light
+	}
+	var found bool
+	if r.Source, found = s.find(src); !found {
+		return fails(text.Line{})
+	}
+	if r.Source.URL != "" && !l.remote {
+		return fails(text.Const("Images from the web are turned off (images.remote)"))
+	}
+	return r, layout.Drawn{}, true
+}
+
+// widthOf reads the width that a tag asks for, in pixels, where all is as wide
+// as the text.
+func widthOf(s string, all float64) int {
+	s = strings.TrimSpace(s)
+	number, percent := strings.CutSuffix(s, "%")
+	n, err := strconv.ParseFloat(strings.TrimSuffix(number, "px"), 64)
+	if err != nil || !(n > 0) {
+		return 0
+	}
+	if percent {
+		n *= all / 100
+	}
+	return max(int(min(n, 1e5)), 1)
+}
+
+// find tells where an image is. It does not look whether it is there.
+func (s source) find(src string) (render.Source, bool) {
+	src = strings.TrimSpace(src)
+	if strings.HasPrefix(src, "//") {
+		src = "https:" + src
+	}
+	path := src
+	if u, err := url.Parse(src); err == nil {
+		switch strings.ToLower(u.Scheme) {
+		case "http", "https":
+			return render.Source{URL: src}, true
+		case "":
+			path = u.Path
+		default:
+			return render.Source{}, false
+		}
+	}
+	if path == "" || strings.ContainsRune(path, 0) {
+		return render.Source{}, false
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(s.dir, path)
+	}
+	return render.Source{File: filepath.Clean(path), Reading: s.reading}, true
+}
+
+// drawn is what there is of a picture, for the layout.
+func (s source) drawn(a layout.Ask) layout.Drawn {
+	l := s.pictures.look.Load()
+	r, instead, ok := s.request(l, a)
+	if !ok {
+		return instead
+	}
+	return s.pictures.drawn(l, r, a.Span >= 0)
+}
+
+func (p *pictures) drawn(l *look, r render.Request, inText bool) layout.Drawn {
+	is := p.draws.Get(r)
+	if is.Failed {
+		return layout.Drawn{Stage: layout.Failed, Why: is.Reason}
+	}
+	if is.Size.X <= 0 || is.Size.Y <= 0 {
+		return layout.Drawn{}
+	}
+	size := is.Size
+	if is.Old { // it was drawn for another room
+		f := min(1, float64(r.Max.X)/float64(size.X), float64(r.Max.Y)/float64(size.Y))
+		size = image.Pt(max(int(float64(size.X)*f), 1), max(int(float64(size.Y)*f), 1))
+	}
+	cols, rows := layout.Cells(size, l.cell, inText)
+	return layout.Drawn{Stage: layout.Ready, Cols: cols, Rows: rows, Old: is.Old}
+}
+
+// asked is what the pictures were asked for with. While it stays the same, the
+// nearest to the screen are the same.
+type asked struct {
+	of    *document
+	docs  int
+	rows  *layout.Layout
+	n     int // of rows
+	look  *look
+	part  int // of the document, by half screens
+	shown []*doc.Block
+}
+
+func (a asked) is(b asked) bool {
+	return a.of == b.of && a.docs == b.docs && a.rows == b.rows && a.n == b.n && a.look == b.look && a.part == b.part &&
+		slices.Equal(a.shown, b.shown)
+}
+
+// nearby is a picture that is less than a screen away.
+type nearby struct {
+	request    render.Request
+	cols, rows int
+}
+
+// askPictures has the pictures be drawn that are needed now. It is called after
+// every message, and does nothing when nothing changed.
+func (m *model) askPictures() {
+	d := m.doc()
+	if m.terminal.waits { // they would be drawn for a guess of its colors
+		return
+	}
+	// What is there already changes the rows, and so what is near
+	for range 3 {
+		if !m.askOnce(d) {
+			return
+		}
+	}
+}
+
+// askOnce reports whether the rows changed.
+func (m *model) askOnce(d *document) bool {
+	p := m.pictures
+	l := p.look.Load()
+	if d.pics.look != l && d.pics.rows == d.rows && d.rows != nil {
+		d.keepPlace(m, func() { d.rows.Refresh() })
+	}
+	d.pics.rows, d.pics.look = d.rows, l
+
+	room := m.geometry().room
+	now := asked{of: d, docs: len(m.docs), rows: d.rows, look: l, part: d.top / max(room/2, 1)}
+	if d.rows != nil {
+		now.n = d.rows.Len()
+	}
+	if d.rows != nil && d.rows.HasPictures() {
+		for _, r := range d.rows.Rows(d.top, d.top+room) {
+			if r.Block != nil && (len(now.shown) == 0 || now.shown[len(now.shown)-1] != r.Block) {
+				now.shown = append(now.shown, r.Block)
+			}
+		}
+	}
+	if now.is(p.last) {
+		return false
+	}
+	p.last, p.near = now, nil
+
+	var wants []picture.Want
+	var stale []layout.Ref
+	for _, of := range m.docs {
+		if of.rows == nil {
+			continue
+		}
+		of.pics.refs, of.pics.requests = map[render.Request][]layout.Ref{}, map[layout.Ref]render.Request{}
+		src := of.source(m, of.doc)
+		for _, at := range of.rows.Pictures() {
+			r, _, ok := src.request(l, at.Ask)
+			if !ok {
+				continue
+			}
+			of.pics.refs[r] = append(of.pics.refs[r], at.Ref)
+			of.pics.requests[at.Ref] = r
+			away := max(at.Row-(of.top+room)+1, of.top-(at.Row+at.Height)+1, 0)
+			wants = append(wants, picture.Want{Request: r, Rows: away, Behind: of != d})
+			if of != d {
+				continue
+			}
+			if away > 0 && away <= room && at.Drawn.Stage == layout.Ready {
+				p.near = append(p.near, nearby{r, min(at.Drawn.Cols, at.Width), at.Drawn.Rows})
+			}
+			// It may have been drawn for another place, which tells nobody here
+			if (at.Drawn.Stage == layout.Waiting || at.Drawn.Old) && p.drawn(l, r, at.Span >= 0) != at.Drawn {
+				stale = append(stale, at.Ref)
+			}
+		}
+	}
+	p.draws.Want(wants)
+	if len(stale) == 0 {
+		return false
+	}
+	d.keepPlace(m, func() { d.rows.Refresh(stale...) })
+	return true
+}
+
+// leave takes the images from the terminal, for a program that takes it over for
+// a while, and back sends them again.
+func (p *pictures) leave() { p.away = true }
+func (p *pictures) back()  { p.away = false }
+
+// place finds the pictures on a row of the screen, which starts at column x.
+// Each is there once, however many of its rows are seen.
+func (m *model) place(v *draw.View, d *document, r layout.Row, x, y int, on map[layout.Ref]bool) {
+	for _, s := range r.Segs {
+		if s.Pic != nil && !on[s.Pic.Ref] {
+			on[s.Pic.Ref] = true
+			is := picture.State{}
+			if req, ok := d.pics.requests[s.Pic.Ref]; ok {
+				is = m.pictures.draws.Get(req)
+			}
+			if is.Picture != nil {
+				g := m.geometry()
+				box := image.Rect(x, y-s.Pic.Row, x+s.Pic.Cols, y-s.Pic.Row+s.Pic.Rows)
+				part := box.Intersect(image.Rect(0, g.above, m.w-barCells, g.above+g.room))
+				v.Images = append(v.Images, draw.Image{Image: is.Picture.Image, Box: box, Parts: []image.Rectangle{part}})
+			}
+		}
+		x += m.pen.Width(s.Text)
+	}
+}
+
+// images are those of a screen, as the terminal gets them.
+func (m *model) images(v draw.View) []tea.Image {
+	p := m.pictures
+	if p.away || m.terminal.waits {
+		return nil
+	}
+	overlaid := p.shows.Protocol == tea.ImageProtocolSixel || p.shows.Protocol == tea.ImageProtocolITerm2
+	var out []tea.Image
+	for _, i := range v.Images {
+		for _, part := range i.Parts {
+			if part.Empty() {
+				continue
+			}
+			img := tea.Image{Image: i.Image, X: i.Box.Min.X, Y: i.Box.Min.Y, Width: i.Box.Dx(), Height: i.Box.Dy(), Clip: &part}
+			if overlaid {
+				// Bubble Tea does not see that another part of it is at the
+				// same place, unless it is another image
+				img.Key = fmt.Sprintf("%p %v", i.Image, part.Min.Sub(i.Box.Min))
+			}
+			out = append(out, img)
+		}
+	}
+	if overlaid {
+		return out
+	}
+	// Those near the screen stay with the terminal, so that they need not be
+	// sent again when one comes back to them
+	for _, n := range p.near {
+		if is := p.draws.Get(n.request); is.Picture != nil {
+			out = append(out, tea.Image{Image: is.Picture.Image, Width: n.cols, Height: n.rows, Clip: &image.Rectangle{}})
+		}
+	}
+	return out
+}

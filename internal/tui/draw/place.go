@@ -1,6 +1,9 @@
 package draw
 
-import "slices"
+import (
+	"image"
+	"slices"
+)
 
 // Place is a rectangle of the screen that can be pressed. Target says what
 // that means, in a type of whoever drew it.
@@ -36,6 +39,59 @@ type Hit struct {
 type View struct {
 	Lines  []Line
 	Places Places
+	Images []Image
+}
+
+// Image is an image on the screen. The terminal has it over the text, so what is
+// to be read has to be kept free of it: see Cover.
+type Image struct {
+	Image *image.RGBA
+	Box   image.Rectangle   // the cells that all of it takes, also off the screen
+	Parts []image.Rectangle // those where it is seen
+}
+
+// Move is i where the row that was the first is row y.
+func (i Image) Move(y int) Image {
+	i.Box = i.Box.Add(image.Pt(0, y))
+	i.Parts = slices.Clone(i.Parts)
+	for n, p := range i.Parts {
+		i.Parts[n] = p.Add(image.Pt(0, y))
+	}
+	return i
+}
+
+// In is i where only what is in r is seen.
+func (i Image) In(r image.Rectangle) Image {
+	i.Parts = slices.Clone(i.Parts)
+	for n, p := range i.Parts {
+		i.Parts[n] = p.Intersect(r)
+	}
+	return i
+}
+
+// Cover keeps the images off a part of the screen, for what is drawn over them.
+func (v *View) Cover(over image.Rectangle) {
+	for n, i := range v.Images {
+		var parts []image.Rectangle
+		for _, p := range i.Parts {
+			cut := p.Intersect(over)
+			if cut.Empty() {
+				parts = append(parts, p)
+				continue
+			}
+			for _, rest := range []image.Rectangle{
+				{Min: p.Min, Max: image.Pt(p.Max.X, cut.Min.Y)},
+				{Min: image.Pt(p.Min.X, cut.Min.Y), Max: image.Pt(cut.Min.X, cut.Max.Y)},
+				{Min: image.Pt(cut.Max.X, cut.Min.Y), Max: image.Pt(p.Max.X, cut.Max.Y)},
+				{Min: image.Pt(p.Min.X, cut.Max.Y), Max: p.Max},
+			} {
+				if !rest.Empty() {
+					parts = append(parts, rest)
+				}
+			}
+		}
+		v.Images[n].Parts = parts
+	}
 }
 
 // At is what is pressed at column x and row y. Of places over each other it

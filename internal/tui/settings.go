@@ -50,8 +50,8 @@ func (m *model) plan() plan {
 	return p
 }
 
-// options are for a layout by the plan. They are used in the background, so
-// nothing in them changes.
+// options are for a layout by the plan, without pictures. They are used in the
+// background, so nothing in them changes.
 func (p plan) options() layout.Options {
 	return layout.Options{
 		Width: p.width, Pen: p.pen, Spacing: p.spacing, Headings: p.headings, HeadingRules: p.headingRules, URLs: p.urls,
@@ -60,8 +60,6 @@ func (p plan) options() layout.Options {
 			s, form := formula.Inline(src)
 			return s, layout.Form(form)
 		},
-		// No picture is drawn yet, so the source of each is shown
-		Picture: func(layout.Ask) layout.Drawn { return layout.Drawn{Stage: layout.Failed} },
 	}
 }
 

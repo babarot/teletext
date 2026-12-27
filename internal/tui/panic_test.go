@@ -16,6 +16,7 @@ import (
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/files"
+	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
 )
 
@@ -35,12 +36,17 @@ func TestPanicGivesTheTerminalBack(t *testing.T) {
 			time.Sleep(2 * patience) // until something is on the screen
 			panic(secret)
 		}
+		pictures := newEasel()
 		err = Run(t.Context(), Options{
 			Sources: []Source{{Name: text.Const("a.md"), Read: read}}, Live: config.NewLive(config.Default()), Colors: &finder{wait: at0},
-			Log: slog.New(slog.NewTextHandler(log, nil)), Env: os.Environ(), Out: os.Stdout,
+			Pictures: func(func(render.Request)) Pictures { return pictures },
+			Log:      slog.New(slog.NewTextHandler(log, nil)), Env: os.Environ(), Out: os.Stdout,
 		})
 		if err == nil {
 			t.Fatal("Run returned no error")
+		}
+		if !pictures.closed {
+			t.Fatal("the drawing goes on")
 		}
 		_, _ = io.WriteString(os.Stdout, "RETURNED")
 		return

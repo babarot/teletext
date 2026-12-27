@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"image"
 	"io/fs"
 	"time"
 
@@ -104,6 +105,7 @@ func (m *model) drawLost(v *draw.View) {
 			v.Lines[y+i] = m.pen.Over(v.Lines[y+i], x, l)
 		}
 	}
+	v.Cover(image.Rect(x, y, m.w, y+len(part.Lines)))
 	for _, p := range part.Places.Move(x, y) {
 		if p.W = min(p.W, m.w-p.X); p.W > 0 && p.Y < m.h {
 			v.Places = append(v.Places, p)

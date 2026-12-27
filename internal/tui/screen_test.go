@@ -162,7 +162,7 @@ func TestGeometry(t *testing.T) {
 			live := config.NewLive(config.Default())
 			trying(t, live, "text.align", align)
 			trying(t, live, "text.width", width)
-			m := &model{settings: live.Settings()}
+			m := &model{settings: live.Settings(), pictures: newEasel().pictures()}
 			for m.w = 0; m.w < 400; m.w++ {
 				w := m.textWidth()
 				if x := m.left(w); m.w >= 15 && x+w > m.w-barCells {

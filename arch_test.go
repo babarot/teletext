@@ -244,7 +244,7 @@ var packages = []pkg{
 		does:  "The program on the screen: the tabs, the keys and the mouse",
 		local: []string{
 			"internal/config", "internal/doc", "internal/files", "internal/formula", "internal/highlight", "internal/layout",
-			"internal/logging", "internal/text", "internal/tui/draw", "internal/tui/keymap", "internal/tui/theme",
+			"internal/logging", "internal/picture", "internal/picture/render", "internal/text", "internal/tui/draw", "internal/tui/keymap", "internal/tui/theme",
 		},
 		external: []string{"charm.land/bubbletea/v2", "github.com/charmbracelet/ultraviolet", "github.com/charmbracelet/x/ansi"},
 	},
@@ -255,7 +255,7 @@ var packages = []pkg{
 		does:  "Putting it together: the command line, and what each part is given",
 		local: []string{
 			"internal/config", "internal/editor", "internal/files", "internal/highlight", "internal/logging", "internal/near",
-			"internal/run", "internal/text", "internal/tui", "internal/tui/theme", "internal/version", "internal/xdg",
+			"internal/picture", "internal/picture/render", "internal/run", "internal/text", "internal/tui", "internal/tui/theme", "internal/version", "internal/xdg",
 		},
 		external: []string{"github.com/charmbracelet/x/term", "github.com/spf13/cobra"},
 		std:      []string{"syscall"},

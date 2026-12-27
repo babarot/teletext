@@ -42,6 +42,8 @@ type model struct {
 	tabs  tabs
 	lost  lost
 
+	pictures *pictures
+
 	message message
 	press   press
 	bar     bar
@@ -50,11 +52,12 @@ type model struct {
 func newModel(ctx context.Context, o Options) (*model, error) {
 	m := &model{
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
-		live: o.Live, settings: o.Live.Settings(), actions: actions(),
+		live: o.Live, settings: o.Live.Settings(), actions: actions(), pictures: newPictures(o.Pictures),
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
 	}
+	m.relook()
 	for _, s := range o.Sources {
 		m.docs = append(m.docs, newDocument(s))
 	}
@@ -72,16 +75,24 @@ func (m *model) Init() tea.Cmd {
 		m.listen(),
 		m.firstAsk(),
 		m.follow(),
+		tea.RequestImageSupport,
+		m.awaitDrawn(true),
 		m.doc().enter(m),
 	)
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
+	began := time.Now()
 	cmd := m.take(msg)
 	m.arrive()
 	m.setTabs()
-	return m, tea.Batch(cmd, m.showLost(), m.showBar(), m.doc().findSyntax(m))
+	m.askPictures()
+	cmd = tea.Batch(cmd, m.showLost(), m.showBar(), m.doc().findSyntax(m))
+	if _, ok := msg.(drawnMsg); ok {
+		m.pictures.pace.update(began)
+	}
+	return m, cmd
 }
 
 // take takes a message in.
@@ -118,6 +129,10 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return msg.of.onLaid(m, msg)
 	case syntaxMsg:
 		msg.of.onSyntax(msg)
+	case tea.ImageSupportMsg:
+		m.onImages(msg)
+	case drawnMsg:
+		return m.onDrawn(msg)
 	case configMsg:
 		return m.onConfig(msg.file)
 	}
@@ -149,8 +164,10 @@ func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
 
 func (m *model) View() tea.View {
 	defer guard(m.log)
+	began := time.Now()
 	var b strings.Builder
-	for i, l := range m.screen().Lines {
+	screen := m.screen()
+	for i, l := range screen.Lines {
 		if i > 0 {
 			b.WriteByte('\n')
 		}
@@ -162,5 +179,7 @@ func (m *model) View() tea.View {
 	v.ReportFocus = true
 	// Without this a terminal may tell of < as shift and a comma.
 	v.KeyboardEnhancements.ReportAlternateKeys = true
+	v.Images = m.images(screen)
+	m.pictures.pace.view(began)
 	return v
 }

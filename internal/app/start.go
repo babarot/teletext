@@ -20,6 +20,8 @@ import (
 	"github.com/babarot/teletext/internal/highlight"
 	"github.com/babarot/teletext/internal/logging"
 	"github.com/babarot/teletext/internal/near"
+	"github.com/babarot/teletext/internal/picture"
+	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/tui"
 	"github.com/babarot/teletext/internal/tui/theme"
 	"github.com/babarot/teletext/internal/version"
@@ -150,6 +152,10 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 	if err != nil {
 		return err
 	}
+	self, err := os.Executable()
+	if err != nil {
+		return failure{err}
+	}
 	out := cmd.OutOrStdout()
 	if !isTerminal(out) {
 		return failure{errNoScreen}
@@ -168,6 +174,9 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 	log.Info("start", logging.KeyVersion, version.String())
 	err = tui.Run(ctx, tui.Options{
 		Sources: shown, Live: live, Problems: file.Problems, Config: follower, Colors: highlight.New(), Log: log, Env: env, Out: out,
+		Pictures: func(changed func(render.Request)) tui.Pictures {
+			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
+		},
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)

@@ -2,8 +2,11 @@ package tui
 
 import (
 	"errors"
+	"image"
 	"image/color"
 	"io/fs"
+
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/layout"
@@ -37,6 +40,9 @@ func (m *model) geometry() geometry {
 		g.above++
 	}
 	g.room = max(m.h-g.above, 0)
+	if m.pictures.look.Load().protocol == tea.ImageProtocolSixel {
+		g.room = max(g.room-1, 0) // no image is drawn on the last row
+	}
 	return g
 }
 
@@ -98,10 +104,11 @@ func (m *model) drawText(v *draw.View) {
 			}
 		}
 	case d.rows != nil:
-		x, p := m.left(d.plan.width), m.painter()
+		x, p, on := m.left(d.plan.width), m.painter(), map[layout.Ref]bool{}
 		for i, r := range d.rows.Rows(d.top, d.top+g.room) {
 			l := p.row(r)
 			m.put(v, g.above+i, x, l)
+			m.place(v, d, r, x, g.above+i, on)
 			if r.Fold != layout.NoFold {
 				v.Places = append(v.Places, draw.Place{X: x, Y: g.above + i, W: l.Width(), H: 1, Target: foldPlace{r.Block}})
 			}
@@ -134,6 +141,7 @@ func (m *model) drawMessage(v *draw.View) {
 	x := min(max(m.left(m.textWidth())-1, 0), m.w-l.Width())
 	v.Lines[y] = m.pen.Over(v.Lines[y], x, l)
 	v.Places = append(v.Places, draw.Place{X: x, Y: y, W: l.Width(), H: 1, Target: messagePlace{}})
+	v.Cover(image.Rect(x, y, x+l.Width(), y+1))
 }
 
 // WhyNot tells why a document cannot be shown.
