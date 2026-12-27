@@ -5,11 +5,9 @@ package picture
 
 import (
 	"cmp"
+	"container/heap"
 	"context"
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"image"
 	"log/slog"
 	"os/exec"
@@ -38,9 +36,9 @@ const (
 type Options struct {
 	Program string // the path of teletext
 	Home    string // the home directory, where there may be fonts
-	// Changed is called after each picture that was drawn or that failed, from
-	// a goroutine of its own. It may wait for the screen.
-	Changed func()
+	// Changed is called with each picture that was drawn or that failed, from
+	// a goroutine of its own. The next one is drawn when it returns.
+	Changed func(render.Request)
 	Log     *slog.Logger
 }
 
@@ -70,7 +68,7 @@ type State struct {
 
 // Pictures draws the pictures that are wanted, one at a time, and keeps them.
 type Pictures struct {
-	changed func()
+	changed func(render.Request)
 	drawer  *drawer
 	fetch   func(context.Context, string) ([]byte, error)
 	idle    time.Duration
@@ -80,29 +78,67 @@ type Pictures struct {
 	cancel context.CancelFunc
 	wake   chan struct{}
 
-	mu      sync.Mutex
-	wants   []want // in the order to draw them
-	drawn   map[key]*result
-	old     map[subject]*render.Picture
+	mu    sync.Mutex
+	items map[render.Request]*item // all that is wanted
+	of    map[subject][]*item      // the same, the nearest first
+	old   map[subject]*render.Picture
+
+	// What is to be drawn, the nearest first. Want makes the lists, and they
+	// only get shorter until the next one: with many pictures, to look at all
+	// of them after each would take longer than drawing them.
+	local []*item
+	web   []*item
+	hand  []*item // from web, whose files are on their way or there
+
+	holders holders
+	held    int // the bytes of all pixels
+
 	sources map[string]*download // by URL
+	loading int                  // how many of them are on their way
+	bodies  int                  // the bytes of the others
 }
 
-type want struct {
-	Want
-	key key
-}
+// item is a picture that is wanted.
+type item struct {
+	request render.Request
+	place   int  // in the order of all
+	shown   bool // some of it is on the screen
 
-// key tells pictures apart: two requests have the same when they give the
-// same pixels.
-type key [sha256.Size]byte
-
-type result struct {
-	pic    *render.Picture // nil when it failed or was let go
-	size   image.Point
-	bytes  int
-	origin subject
+	done   bool // it was drawn, or failed
 	failed bool
 	reason text.Line
+	size   image.Point
+	bytes  int             // that its pixels take, or took
+	pic    *render.Picture // nil when it failed or was let go
+
+	old  int // the bytes of the old picture that goes when this one does
+	heap int // where it is in holders, or -1
+}
+
+func (i *item) subject() subject { return origin(i.request) }
+
+// holders are the items that have pixels, the farthest from the screen first.
+type holders []*item
+
+func (h holders) Len() int           { return len(h) }
+func (h holders) Less(a, b int) bool { return h[a].place > h[b].place }
+func (h holders) Swap(a, b int) {
+	h[a], h[b] = h[b], h[a]
+	h[a].heap, h[b].heap = a, b
+}
+
+func (h *holders) Push(x any) {
+	i := x.(*item) //nolint:errcheck // there are no others
+	i.heap = len(*h)
+	*h = append(*h, i)
+}
+
+func (h *holders) Pop() any {
+	last := len(*h) - 1
+	i := (*h)[last]
+	(*h)[last], *h = nil, (*h)[:last]
+	i.heap = -1
+	return i
 }
 
 type download struct {
@@ -137,7 +173,8 @@ func newPictures(o Options, d *drawer) *Pictures {
 		ctx:     ctx,
 		cancel:  cancel,
 		wake:    make(chan struct{}, 1),
-		drawn:   map[key]*result{},
+		items:   map[render.Request]*item{},
+		of:      map[subject][]*item{},
 		old:     map[subject]*render.Picture{},
 		sources: map[string]*download{},
 	}
@@ -154,14 +191,11 @@ func (p *Pictures) Close() {
 
 // Want says which pictures are needed now, in place of those before: all those
 // of the documents that are open, or as many as the caller cares for. The
-// nearest to the screen are drawn first. What is not wanted any more is
-// forgotten, a failure too.
+// nearest to the screen are drawn first, and those on it keep their pixels
+// whatever these take. What is not wanted any more is forgotten, a failure too.
 func (p *Pictures) Want(pictures []Want) {
-	wants := make([]want, len(pictures))
-	for i, w := range pictures {
-		wants[i] = want{w, keyOf(w.Request)}
-	}
-	slices.SortStableFunc(wants, func(a, b want) int {
+	wants := slices.Clone(pictures)
+	slices.SortStableFunc(wants, func(a, b Want) int {
 		if a.Behind != b.Behind {
 			if b.Behind {
 				return -1
@@ -176,55 +210,140 @@ func (p *Pictures) Want(pictures []Want) {
 	if p.ctx.Err() != nil {
 		return
 	}
-	p.wants = wants
-	keys, sources, urls := map[key]bool{}, map[subject]bool{}, map[string]bool{}
+	was, had := p.items, p.old
+	p.items, p.of, p.old = make(map[render.Request]*item, len(wants)), map[subject][]*item{}, map[subject]*render.Picture{}
+	var order []*item
+	urls := map[string]bool{}
 	for _, w := range wants {
-		keys[w.key], sources[origin(w.Request)], urls[w.Source.URL] = true, true, true
-		if r := p.drawn[w.key]; r != nil && r.pic != nil {
-			delete(p.old, origin(w.Request))
+		if p.items[w.Request] != nil {
+			continue // another that is the same is nearer
+		}
+		i := was[w.Request]
+		if i == nil {
+			i = &item{request: w.Request}
+		}
+		i.place, i.shown, i.old, i.heap = len(order), w.Rows <= 0 && !w.Behind, 0, -1
+		order = append(order, i)
+		p.items[w.Request] = i
+		p.of[i.subject()] = append(p.of[i.subject()], i)
+		urls[w.Source.URL] = true
+	}
+	for s, pic := range had {
+		p.keepOld(s, pic)
+	}
+	for r, i := range was {
+		if p.items[r] == nil && i.pic != nil {
+			p.keepOld(i.subject(), i.pic)
 		}
 	}
-	for k, r := range p.drawn {
-		if !keys[k] {
-			delete(p.drawn, k)
-			if r.pic != nil && sources[r.origin] {
-				p.old[r.origin] = r.pic
-			}
-		}
-	}
-	for s := range p.old {
-		if !sources[s] {
-			delete(p.old, s)
-		}
-	}
+	p.arrange(order)
 	for url, d := range p.sources {
 		if !urls[url] {
-			d.cancel()
-			delete(p.sources, url)
+			p.forget(url, d)
 		}
 	}
-	p.settle()
+	p.fill()
+	p.wakeUp()
 }
 
-// Get returns what there is of a picture. It never waits for one.
+// keepOld has pic stand for the nearest picture of s that is still to be drawn.
+// Without one it is of no use. p.mu is held.
+func (p *Pictures) keepOld(s subject, pic *render.Picture) {
+	for _, i := range p.of[s] {
+		if !i.done {
+			p.old[s] = pic
+			i.old = len(pic.Image.Pix)
+			return
+		}
+	}
+}
+
+// arrange finds what there is room for, the nearest first, lets go of the rest,
+// and lists what is to be drawn. p.mu is held.
+func (p *Pictures) arrange(order []*item) {
+	p.local, p.web, p.hand, p.holders, p.held = nil, nil, nil, nil, 0
+	for _, i := range order {
+		size := i.bytes + i.old // the pixels of one that was let go are needed again
+		fits := i.shown || p.held == 0 || p.held+size <= p.keep
+		switch {
+		case !fits:
+			p.letGo(i)
+		case size > 0:
+			p.held += size
+			p.holders = append(p.holders, i)
+			i.heap = len(p.holders) - 1
+		}
+		if i.done && (i.failed || i.pic != nil || !fits) {
+			continue
+		}
+		if i.request.Source.URL != "" {
+			p.web = append(p.web, i)
+		} else {
+			p.local = append(p.local, i)
+		}
+	}
+	// What is still to be drawn has no pixels yet
+	p.held = 0
+	p.holders = slices.DeleteFunc(p.holders, func(i *item) bool { return i.holds() == 0 })
+	for n, i := range p.holders {
+		p.held += i.holds()
+		i.heap = n
+	}
+	heap.Init(&p.holders)
+}
+
+// holds is how many bytes i has now.
+func (i *item) holds() int {
+	if i.pic == nil {
+		return i.old
+	}
+	return i.bytes + i.old
+}
+
+// letGo drops the pixels of i, and not how large it is. p.mu is held.
+func (p *Pictures) letGo(i *item) {
+	if i.old > 0 {
+		delete(p.old, i.subject())
+	}
+	i.pic, i.old = nil, 0
+}
+
+// makeRoom lets go of what is far from the screen, until the rest fits. What is
+// on the screen stays, and so does the last one there is. p.mu is held.
+func (p *Pictures) makeRoom() {
+	for p.held > p.keep && len(p.holders) > 1 && !p.holders[0].shown {
+		i := heap.Pop(&p.holders).(*item) //nolint:errcheck // there are no others
+		p.held -= i.holds()
+		p.letGo(i)
+	}
+}
+
+// Get returns what there is of a picture. It never waits for one, and can be
+// asked for one that is not wanted yet.
 func (p *Pictures) Get(r render.Request) State {
-	k := keyOf(r)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	d := p.drawn[k]
-	if d != nil && d.failed {
-		return State{Failed: true, Reason: d.reason}
-	}
+	i := p.items[r]
 	var s State
-	if d != nil {
-		s.Size, s.Picture = d.size, d.pic
+	switch {
+	case i != nil && i.failed:
+		return State{Failed: true, Reason: i.reason}
+	case i != nil && i.done:
+		s.Size, s.Picture = i.size, i.pic
 	}
-	if s.Picture == nil {
-		if old := p.old[origin(r)]; old != nil {
-			s.Picture, s.Old = old, true
-			if d == nil {
-				s.Size = old.Size
-			}
+	if s.Picture != nil {
+		return s
+	}
+	old := p.old[origin(r)]
+	for _, other := range p.of[origin(r)] {
+		if old == nil {
+			old = other.pic
+		}
+	}
+	if old != nil {
+		s.Picture, s.Old = old, true
+		if s.Size == (image.Point{}) {
+			s.Size = old.Size
 		}
 	}
 	return s
@@ -235,7 +354,7 @@ func (p *Pictures) run() {
 	last := time.Now() // that something was drawn
 	for {
 		p.mu.Lock()
-		w, source, failure, ok := p.next()
+		r, source, failure, ok := p.next()
 		p.mu.Unlock()
 		if !ok {
 			select {
@@ -251,144 +370,164 @@ func (p *Pictures) run() {
 		var pic render.Picture
 		err := failure
 		if err == nil {
-			pic, err = p.drawer.draw(p.ctx, w.Request, source)
+			pic, err = p.drawer.draw(p.ctx, r, source)
 			last = time.Now()
 		}
 		if p.ctx.Err() != nil {
 			return
 		}
-		p.store(w, pic, err)
-		p.changed()
+		p.store(r, pic, err)
+		p.changed(r)
 	}
 }
 
-// store keeps what came of w.
-func (p *Pictures) store(w want, pic render.Picture, err error) {
-	r := &result{origin: origin(w.Request)}
-	if err != nil {
-		r.failed, r.reason = true, reason(err)
-	} else {
-		r.pic, r.size, r.bytes = &pic, pic.Size, len(pic.Image.Pix)
-	}
+// store keeps what came of r.
+func (p *Pictures) store(r render.Request, pic render.Picture, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	same := func(f func(want) bool) bool { return slices.ContainsFunc(p.wants, f) }
-	switch {
-	case same(func(o want) bool { return o.key == w.key }):
-		p.drawn[w.key] = r
-		delete(p.old, r.origin)
-	case r.pic != nil && same(func(o want) bool { return origin(o.Request) == r.origin }):
-		p.old[r.origin] = r.pic // drawn for a size that changed meanwhile
-	}
-	p.settle()
-}
-
-// next is the first picture to draw that has all it needs, or that cannot be
-// had. p.mu is held.
-func (p *Pictures) next() (w want, source []byte, failure error, ok bool) {
-	for _, w := range p.missing() {
-		switch {
-		case w.Source.File != "":
-			return w, []byte(w.Source.File), nil, true
-		case w.Source.URL == "":
-			return w, []byte(w.Source.Data), nil, true
-		}
-		if d := p.sources[w.Source.URL]; d != nil && d.done {
-			return w, d.body, d.err, true
-		}
-	}
-	return want{}, nil, nil, false
-}
-
-// missing are the pictures to draw, in their order. Those that were let go
-// are among them only when there is room for them now, so that none is drawn
-// to be let go again. p.mu is held.
-func (p *Pictures) missing() []want {
-	var out []want
-	p.walk(func(w want, r *result, fits bool) {
-		if r == nil || !r.failed && r.pic == nil && fits {
-			out = append(out, w)
-		}
-	})
-	return out
-}
-
-// walk goes over the pictures in their order, each once, and tells which of
-// them fit in the memory there is for pictures, the nearest first. The first
-// always does. r is nil for one that was not drawn yet. p.mu is held.
-func (p *Pictures) walk(f func(w want, r *result, fits bool)) {
-	seen, sum, first := map[key]bool{}, 0, true
-	olds := map[subject]bool{}
-	for _, w := range p.wants {
-		if seen[w.key] {
-			continue
-		}
-		seen[w.key] = true
-		r, size := p.drawn[w.key], 0
-		if r != nil {
-			size = r.bytes
-		}
-		// An old one takes room until it is let go
-		if old := p.old[origin(w.Request)]; old != nil && !olds[origin(w.Request)] {
-			olds[origin(w.Request)] = true
-			size += len(old.Image.Pix)
-		}
-		fits := first || sum+size <= p.keep
-		if fits {
-			sum += size
-		}
-		if size > 0 {
-			first = false
-		}
-		f(w, r, fits)
-	}
-}
-
-// settle lets go of what there is no room for, and gets what is needed next
-// on its way. p.mu is held.
-func (p *Pictures) settle() {
-	p.walk(func(w want, r *result, fits bool) {
-		if fits {
+	defer p.wakeUp()
+	i := p.items[r]
+	if i == nil {
+		if err != nil {
 			return
 		}
-		delete(p.old, origin(w.Request))
-		if r != nil {
-			r.pic = nil
+		// Drawn for a size that changed meanwhile
+		s := origin(r)
+		for _, other := range p.of[s] {
+			if other.old > 0 {
+				p.has(other, func() { other.old = 0 })
+			}
 		}
+		delete(p.old, s)
+		p.keepOld(s, &pic)
+		for _, other := range p.of[s] {
+			if n := other.old; n > 0 {
+				other.old = 0
+				p.has(other, func() { other.old = n })
+			}
+		}
+		p.makeRoom()
+		return
+	}
+	p.has(i, func() {
+		i.done, i.failed, i.reason, i.pic = true, err != nil, text.Line{}, nil
+		if err != nil {
+			i.reason = reason(err)
+			return
+		}
+		i.pic, i.size, i.bytes = &pic, pic.Size, len(pic.Image.Pix)
 	})
-
-	// Files that wait to be drawn count as well: they come faster than they
-	// are drawn
-	waiting := map[string]bool{}
-	missing := p.missing()
-	for _, w := range missing {
-		waiting[w.Source.URL] = true
+	// Its old one has done its work, whoever of its subject has it
+	for _, other := range p.of[i.subject()] {
+		if other.old > 0 {
+			p.has(other, func() { other.old = 0 })
+		}
 	}
-	busy := 0
+	delete(p.old, i.subject())
+	p.makeRoom()
+}
+
+// has changes the pixels that i holds, and counts them again. p.mu is held.
+func (p *Pictures) has(i *item, change func()) {
+	p.held -= i.holds()
+	change()
+	p.held += i.holds()
+	switch holds := i.holds() > 0; {
+	case holds && i.heap < 0:
+		heap.Push(&p.holders, i)
+	case !holds && i.heap >= 0:
+		heap.Remove(&p.holders, i.heap)
+	}
+}
+
+// needed tells whether i is still to be drawn. One that was let go is not, when
+// it would be let go again. p.mu is held.
+func (p *Pictures) needed(i *item) bool {
+	switch {
+	case !i.done:
+		return true
+	case i.failed || i.pic != nil:
+		return false
+	}
+	return i.shown || len(p.holders) == 0 || p.held+i.bytes <= p.keep || p.holders[0].place > i.place
+}
+
+// next takes the first picture to draw that has all it needs, or that cannot be
+// had. p.mu is held.
+func (p *Pictures) next() (r render.Request, source []byte, failure error, ok bool) {
+	p.fill()
+	for len(p.local) > 0 && !p.needed(p.local[0]) {
+		p.local = p.local[1:]
+	}
+	first := -1
+	for n, i := range p.hand {
+		if d := p.sources[i.request.Source.URL]; d.done && (first < 0 || i.place < p.hand[first].place) {
+			first = n
+		}
+	}
+	if first >= 0 && (len(p.local) == 0 || p.hand[first].place < p.local[0].place) {
+		i := p.hand[first]
+		p.hand = slices.Delete(p.hand, first, first+1)
+		d := p.sources[i.request.Source.URL]
+		return i.request, d.body, d.err, true
+	}
+	if len(p.local) == 0 {
+		return render.Request{}, nil, nil, false
+	}
+	r = p.local[0].request
+	p.local = p.local[1:]
+	if r.Source.File != "" {
+		return r, []byte(r.Source.File), nil, true
+	}
+	return r, []byte(r.Source.Data), nil, true
+}
+
+// fill gets the files on their way that are needed next. Those that wait to be
+// drawn count as well: they come faster than they are drawn. p.mu is held.
+func (p *Pictures) fill() {
+	for len(p.web) > 0 && len(p.hand) < maxFetches {
+		i := p.web[0]
+		if p.needed(i) {
+			url := i.request.Source.URL
+			if p.sources[url] == nil {
+				if p.loading >= maxFetches {
+					break
+				}
+				p.get(url)
+			}
+			p.hand = append(p.hand, i)
+		}
+		p.web = p.web[1:]
+	}
+	if p.bodies <= maxSources {
+		return
+	}
+	inHand := map[string]bool{}
+	for _, i := range p.hand {
+		inHand[i.request.Source.URL] = true
+	}
 	for url, d := range p.sources {
-		if !d.done || waiting[url] {
-			busy++
+		if p.bodies <= maxSources {
+			return
+		}
+		if d.done && len(d.body) > 0 && !inHand[url] {
+			p.forget(url, d)
 		}
 	}
-	for _, w := range missing {
-		if url := w.Source.URL; url != "" && p.sources[url] == nil && busy < maxFetches {
-			busy++
-			p.get(url)
-		}
-	}
+}
 
-	kept := 0
-	for _, w := range p.wants {
-		d := p.sources[w.Source.URL]
-		if d == nil || !d.done || waiting[w.Source.URL] {
-			continue
-		}
-		waiting[w.Source.URL] = true // each once
-		if kept += len(d.body); kept > maxSources {
-			delete(p.sources, w.Source.URL)
-		}
+// forget drops the file from url, or stops getting it. p.mu is held.
+func (p *Pictures) forget(url string, d *download) {
+	d.cancel()
+	if d.done {
+		p.bodies -= len(d.body)
+	} else {
+		p.loading--
 	}
+	delete(p.sources, url)
+}
 
+func (p *Pictures) wakeUp() {
 	select {
 	case p.wake <- struct{}{}:
 	default:
@@ -400,15 +539,19 @@ func (p *Pictures) get(url string) {
 	ctx, cancel := context.WithCancel(p.ctx)
 	d := &download{cancel: cancel}
 	p.sources[url] = d
+	p.loading++
 	go func() {
 		defer cancel()
 		body, err := p.fetch(ctx, url)
 		p.mu.Lock()
 		defer p.mu.Unlock()
-		d.done, d.body, d.err = true, body, err
-		if p.sources[url] == d {
-			p.settle()
+		if p.sources[url] != d {
+			return
 		}
+		d.done, d.body, d.err = true, body, err
+		p.loading--
+		p.bodies += len(body)
+		p.wakeUp()
 	}()
 }
 
@@ -424,18 +567,6 @@ type subject struct {
 func origin(r render.Request) subject {
 	r.Source.Reading = 0
 	return subject{r.Kind, r.Source}
-}
-
-func keyOf(r render.Request) key {
-	h := sha256.New()
-	// A Request has nothing that JSON cannot tell. All of it counts, so that
-	// what is added to it later does too.
-	b, _ := json.Marshal(r)
-	for _, s := range []string{string(b), r.Source.Data, r.Source.File, r.Source.URL} {
-		fmt.Fprintf(h, "%d:%s", len(s), s)
-	}
-	fmt.Fprintf(h, "%d", r.Source.Reading)
-	return key(h.Sum(nil))
 }
 
 // reason is err as the reader is told of it.

@@ -9,11 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,7 +22,7 @@ import (
 // pictures draws for real. Nothing runs before the test starts it.
 func pictures(t *testing.T) *Pictures {
 	t.Helper()
-	p := newPictures(Options{Changed: func() {}}, newDrawer(t))
+	p := newPictures(Options{Changed: func(render.Request) {}}, newDrawer(t))
 	p.fetch = func(context.Context, string) ([]byte, error) { return nil, errors.New("no network here") }
 	t.Cleanup(p.Close)
 	return p
@@ -43,17 +41,37 @@ func ready(p *Pictures, w Want) bool {
 	return s.Failed || s.Picture != nil && !s.Old
 }
 
-// names are what missing gives, by the text in each source.
+// names are the pictures that will be drawn, in their order, by the text in
+// each source.
 func names(p *Pictures) string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	var out []string
-	for _, w := range p.missing() {
-		_, name, _ := strings.Cut(w.Source.Data, "<!--")
+	for _, i := range p.local {
+		if !p.needed(i) {
+			continue
+		}
+		_, name, _ := strings.Cut(i.request.Source.Data, "<!--")
 		name, _, _ = strings.Cut(name, "-->")
 		out = append(out, name)
 	}
 	return strings.Join(out, " ")
+}
+
+// drawAll draws all that is needed, without a process, and tells how many that
+// were.
+func drawAll(t *testing.T, p *Pictures, draw func(render.Request) render.Picture) (n int) {
+	t.Helper()
+	for {
+		r, _, _, ok := p.next()
+		if !ok {
+			return n
+		}
+		if n++; n > 100_000 {
+			t.Fatal("it draws without end")
+		}
+		p.store(r, draw(r), nil)
+	}
 }
 
 func TestOrder(t *testing.T) {
@@ -76,9 +94,10 @@ func TestOrder(t *testing.T) {
 
 func TestDraws(t *testing.T) {
 	t.Parallel()
-	var changes atomic.Int32
+	var mu sync.Mutex
+	told := map[render.Request]int{}
 	p := pictures(t)
-	p.changed = func() { changes.Add(1) }
+	p.changed = func(r render.Request) { mu.Lock(); told[r]++; mu.Unlock() }
 	p.start()
 	good, bad, endless := need(box(30, 20, "")), need(render.Source{Data: "no"}), need(render.Source{Data: "x"})
 	endless.Kind = "crash"
@@ -96,7 +115,11 @@ func TestDraws(t *testing.T) {
 	if s := p.Get(bad.Request); s.Reason.String() != "Not a PNG, JPEG, GIF, WebP or SVG image" {
 		t.Errorf("got %+v", s)
 	}
-	waitFor(t, "told of each", func() bool { return changes.Load() == 3 })
+	waitFor(t, "told of each", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(told) == 3 && told[good.Request] == 1 && told[bad.Request] == 1 && told[endless.Request] == 1
+	})
 
 	// A failure is not tried again while it is wanted
 	p.Want(wants)
@@ -137,25 +160,29 @@ func TestOldUntilNew(t *testing.T) {
 	p := pictures(t)
 	w := need(box(100, 100, ""))
 	p.Want([]Want{w})
-	p.store(p.wants[0], drawnAt(100, 100), nil)
+	p.store(w.Request, drawnAt(100, 100), nil)
 	first := p.Get(w.Request)
 
 	smaller := w
 	smaller.Max = image.Pt(50, 50)
+	// Also before it is wanted: what is laid out first asks first
+	if s := p.Get(smaller.Request); !s.Old || s.Picture != first.Picture || s.Size != image.Pt(100, 100) {
+		t.Errorf("before it is wanted: %+v", s)
+	}
 	p.Want([]Want{smaller})
 	if s := p.Get(smaller.Request); !s.Old || s.Picture != first.Picture || s.Size != image.Pt(100, 100) {
 		t.Errorf("before it is drawn: %+v", s)
 	}
-	p.store(p.wants[0], drawnAt(50, 50), nil)
+	p.store(smaller.Request, drawnAt(50, 50), nil)
 	if s := p.Get(smaller.Request); s.Old || s.Size != image.Pt(50, 50) {
 		t.Errorf("when it is drawn: %+v", s)
 	}
-	if len(p.old) != 0 || len(p.drawn) != 1 {
-		t.Errorf("kept %d old and %d new", len(p.old), len(p.drawn))
+	if len(p.old) != 0 || p.held != 50*50*4 {
+		t.Errorf("kept %d old ones, and %d bytes in all", len(p.old), p.held)
 	}
 
 	// One that comes too late for its size still does until the next
-	late := p.wants[0]
+	late := smaller.Request
 	p.Want(nil)
 	p.Want([]Want{w})
 	p.store(late, drawnAt(50, 50), nil)
@@ -164,8 +191,8 @@ func TestOldUntilNew(t *testing.T) {
 	}
 	p.Want(nil)
 	p.store(late, drawnAt(50, 50), nil)
-	if len(p.old) != 0 || len(p.drawn) != 0 {
-		t.Errorf("with nothing wanted, kept %d old and %d new", len(p.old), len(p.drawn))
+	if len(p.old) != 0 || len(p.items) != 0 || p.held != 0 {
+		t.Errorf("with nothing wanted, kept %d old and %d new, %d bytes", len(p.old), len(p.items), p.held)
 	}
 }
 
@@ -184,52 +211,127 @@ func TestMemory(t *testing.T) {
 		w.Rows = i
 		wants = append(wants, w)
 	}
-	held := func() (out []int) {
+	small := func(render.Request) render.Picture { return drawnAt(10, 10) }
+	check := func(when string, drew, want int, held ...int) {
+		t.Helper()
+		if drew != want {
+			t.Errorf("%s: drew %d, want %d", when, drew, want)
+		}
+		var got []int
 		for i, w := range wants {
-			if s := p.Get(w.Request); s.Picture != nil {
-				out = append(out, i)
-			} else if s.Size != image.Pt(10, 10) && len(p.drawn) == len(wants) {
-				t.Errorf("the size of %d is lost", i)
+			s := p.Get(w.Request)
+			if s.Picture != nil {
+				got = append(got, i)
+			}
+			if s.Size != image.Pt(10, 10) {
+				t.Errorf("%s: the size of %d is lost", when, i)
 			}
 		}
-		return out
-	}
-	drawAll := func() (n int) {
-		for {
-			w, _, _, ok := p.next()
-			if !ok {
-				return n
-			}
-			if n++; n > 100 {
-				t.Fatal("it draws without end")
-			}
-			p.store(w, drawnAt(10, 10), nil)
+		if !slices.Equal(got, held) {
+			t.Errorf("%s: held %v, want %v", when, got, held)
+		}
+		if p.held != len(held)*10*10*4 {
+			t.Errorf("%s: counts %d bytes for %d pictures", when, p.held, len(held))
 		}
 	}
 	p.Want(wants)
-	if n := drawAll(); n != 6 {
-		t.Errorf("drew %d, want each once", n)
-	}
-	if got := held(); !slices.Equal(got, []int{0, 1}) {
-		t.Errorf("held %v", got)
-	}
+	check("each once", drawAll(t, p, small), 6, 0, 1)
+	p.Want(wants)
+	check("again", drawAll(t, p, small), 0, 0, 1)
 	for i := range wants {
 		wants[i].Rows = 5 - i
 	}
 	p.Want(wants)
-	if n := drawAll(); n != 2 {
-		t.Errorf("drew %d after the scroll, want the two that are near now", n)
-	}
-	if got := held(); !slices.Equal(got, []int{4, 5}) {
-		t.Errorf("held %v after the scroll", got)
-	}
+	check("after a scroll", drawAll(t, p, small), 2, 4, 5)
 
-	// The nearest is kept however large it is
+	// What is on the screen is kept, however large it all is
 	p.keep = 1
 	p.Want(wants)
-	drawAll()
-	if got := held(); !slices.Equal(got, []int{5}) {
-		t.Errorf("held %v with no room", got)
+	check("with no room", drawAll(t, p, small), 0, 5)
+	for i := range wants {
+		wants[i].Rows = max(3-i, 0)
+	}
+	p.Want(wants)
+	check("three on the screen", drawAll(t, p, small), 2, 3, 4, 5)
+	for i := range wants {
+		wants[i].Rows = i + 1
+	}
+	p.Want(wants)
+	check("none on the screen", drawAll(t, p, small), 1, 0)
+
+	// And what is in another tab is not on it
+	for i := range wants {
+		wants[i].Rows, wants[i].Behind = 0, i != 2
+	}
+	p.Want(wants)
+	check("the others behind", drawAll(t, p, small), 1, 2)
+}
+
+// Old pictures take room too.
+func TestMemoryOfOld(t *testing.T) {
+	t.Parallel()
+	p := pictures(t)
+	p.keep = 10 * 10 * 4 * 3
+	var wants []Want
+	for i := range 3 {
+		w := need(box(10, 10, fmt.Sprint(i)))
+		w.Rows = i
+		wants = append(wants, w)
+	}
+	p.Want(wants)
+	drawAll(t, p, func(render.Request) render.Picture { return drawnAt(10, 10) })
+	for i := range wants {
+		wants[i].Max = image.Pt(20, 20)
+	}
+	p.Want(wants)
+	for i, w := range wants {
+		if s := p.Get(w.Request); !s.Old || s.Picture == nil {
+			t.Errorf("%d has no old one: %+v", i, s)
+		}
+	}
+	p.store(wants[0].Request, drawnAt(20, 10), nil)
+	if s := p.Get(wants[1].Request); !s.Old {
+		t.Errorf("the second has no old one: %+v", s)
+	}
+	if s := p.Get(wants[2].Request); s.Picture != nil {
+		t.Errorf("there is no room for the third: %+v", s)
+	}
+	if want := 10 * 10 * 4 * 3; p.held != want {
+		t.Errorf("counts %d bytes, want %d", p.held, want)
+	}
+}
+
+// TestMany is over in a moment, unless each picture has all the others looked
+// at. That takes minutes.
+func TestMany(t *testing.T) {
+	t.Parallel()
+	for name, change := range map[string]func(p *Pictures, i int, w *Want){
+		"files":   func(_ *Pictures, i int, w *Want) { w.Source = render.Source{File: fmt.Sprint(i)} },
+		"no room": func(p *Pictures, _ int, _ *Want) { p.keep = 100 },
+		"nearer and nearer": func(p *Pictures, i int, w *Want) {
+			p.keep = 100
+			w.Behind = i%2 == 0
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := pictures(t)
+			wants := make([]Want, 50_000)
+			for i := range wants {
+				wants[i] = need(render.Source{Data: fmt.Sprint(i)})
+				wants[i].Rows = i
+				change(p, i, &wants[i])
+			}
+			p.Want(wants)
+			pic := drawnAt(1, 1)
+			began := time.Now()
+			if n := drawAll(t, p, func(render.Request) render.Picture { return pic }); n != len(wants) {
+				t.Errorf("drew %d", n)
+			}
+			if took := time.Since(began); took > 10*time.Second {
+				t.Errorf("it took %v", took)
+			}
+		})
 	}
 }
 
@@ -309,7 +411,7 @@ func TestCloseDuringChanged(t *testing.T) {
 	t.Parallel()
 	p := pictures(t)
 	in, out := make(chan struct{}), make(chan struct{})
-	p.changed = func() { close(in); <-out }
+	p.changed = func(render.Request) { close(in); <-out }
 	p.start()
 	p.Want([]Want{need(box(1, 1, ""))})
 	<-in
@@ -330,8 +432,8 @@ func TestOldOfTheSameKind(t *testing.T) {
 	}
 	alone, inline := ask(render.KindMath, 20), ask(render.KindInlineMath, 20)
 	p.Want([]Want{alone, inline})
-	p.store(p.wants[0], drawnAt(30, 40), nil)
-	p.store(p.wants[1], drawnAt(10, 20), nil)
+	p.store(alone.Request, drawnAt(30, 40), nil)
+	p.store(inline.Request, drawnAt(10, 20), nil)
 	alone, inline = ask(render.KindMath, 40), ask(render.KindInlineMath, 40)
 	p.Want([]Want{alone, inline})
 	for _, tt := range []struct {
@@ -342,40 +444,6 @@ func TestOldOfTheSameKind(t *testing.T) {
 			t.Errorf("%s: %+v is shown, want the old one of %v", tt.w.Kind, s, tt.size)
 		}
 	}
-}
-
-// Every field of a request is in its key, those added later too.
-func TestKey(t *testing.T) {
-	t.Parallel()
-	base := render.Request{}
-	seen := map[key]string{keyOf(base): "the empty one"}
-	var change func(v reflect.Value, name string)
-	r := base
-	change = func(v reflect.Value, name string) {
-		switch v.Kind() {
-		case reflect.Struct:
-			for i := range v.NumField() {
-				change(v.Field(i), name+"."+v.Type().Field(i).Name)
-			}
-			return
-		case reflect.String:
-			v.SetString("1")
-		case reflect.Int:
-			v.SetInt(1)
-		case reflect.Uint8:
-			v.SetUint(1)
-		case reflect.Float64:
-			v.SetFloat(1)
-		default:
-			t.Fatalf("%s: this test does not know how to change a %s", name, v.Kind())
-		}
-		if other := seen[keyOf(r)]; other != "" {
-			t.Errorf("a change of %s gives the key of %s", name, other)
-		}
-		seen[keyOf(r)] = name
-		r = base
-	}
-	change(reflect.ValueOf(&r).Elem(), "Request")
 }
 
 func TestReason(t *testing.T) {
@@ -410,7 +478,7 @@ func TestProgram(t *testing.T) {
 		t.Fatal(err)
 	}
 	changed := make(chan struct{}, 9)
-	p := New(Options{Program: program, Home: t.TempDir(), Changed: func() { changed <- struct{}{} }, Log: slog.New(slog.DiscardHandler)})
+	p := New(Options{Program: program, Home: t.TempDir(), Changed: func(render.Request) { changed <- struct{}{} }, Log: slog.New(slog.DiscardHandler)})
 	p.drawer.limit = patience
 	defer p.Close()
 	w := need(render.Source{File: path})
