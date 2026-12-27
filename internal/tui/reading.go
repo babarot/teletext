@@ -37,8 +37,12 @@ func (d *document) maxTop(m *model) int {
 
 // scroll has row be the first on the screen, as near as there is one.
 func (d *document) scroll(m *model, row int) {
+	was := d.top
 	d.top = min(max(row, 0), d.maxTop(m))
 	d.held = nil
+	if d.top != was {
+		m.bar.moved = true
+	}
 }
 
 // read is the spot of the first row now.

@@ -23,19 +23,36 @@ type press struct {
 }
 
 // onMouse does what a press asks for once the button is up again at the same
-// cell. One that moves meanwhile is the start of something else.
+// cell. One that moves meanwhile is the start of something else. The scrollbar
+// follows at once, wherever the mouse goes until the button is up.
 func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
 		m.press = press{}
-		if msg.Button == tea.MouseLeft {
-			m.press = press{down: true, x: msg.X, y: msg.Y, target: m.screen().Places.At(msg.X, msg.Y).Target}
+		m.dropBar()
+		if msg.Button != tea.MouseLeft {
+			break
 		}
+		hit := m.screen().Places.At(msg.X, msg.Y)
+		if _, ok := hit.Target.(barPlace); ok {
+			m.pressBar(hit.Y)
+			break
+		}
+		m.press = press{down: true, x: msg.X, y: msg.Y, target: hit.Target}
 	case tea.MouseMotionMsg:
+		if m.bar.grip.Held() {
+			if msg.Button == tea.MouseNone { // the release was out of sight
+				m.dropBar()
+				break
+			}
+			m.pressBar(msg.Y - m.geometry().above)
+			break
+		}
 		if msg.X != m.press.x || msg.Y != m.press.y {
 			m.press = press{}
 		}
 	case tea.MouseReleaseMsg:
+		m.dropBar()
 		p := m.press
 		m.press = press{}
 		if p.down && p.target != nil && p.x == msg.X && p.y == msg.Y && m.screen().Places.At(p.x, p.y).Target == p.target {

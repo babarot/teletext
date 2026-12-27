@@ -92,6 +92,7 @@ func (m *model) screen() draw.View {
 			}
 		}
 	}
+	m.drawBar(&v)
 	m.drawMessage(&v)
 	return v
 }

@@ -65,6 +65,7 @@ func TestReload(t *testing.T) {
 				x.clickOn("▸ More")
 				x.keys("l")
 				x.has("Hidden words.", "‹")
+				x.pass(2 * barTime) // until the scrollbar is gone
 				key, off := first(x)
 				was, code := x.screen(), d.code
 				x.changes(tt.now)
@@ -202,7 +203,7 @@ func TestGone(t *testing.T) {
 	in(t, 70, 16, src, nil, func(x *world) {
 		d := x.m.doc()
 		x.keys("space")
-		x.clickOn("Paragraph 9")
+		x.pass(2 * barTime)
 		was := x.screen()
 		x.disk.lose(errGone)
 		x.pass(400 * time.Millisecond)
@@ -218,6 +219,7 @@ func TestGone(t *testing.T) {
 		}
 		x.pass(time.Hour)
 		x.keys("j", "k") // one can go on reading
+		x.pass(2 * barTime)
 		x.resize(60, 16)
 		x.resize(70, 16)
 		if x.screen() != was {

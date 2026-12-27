@@ -420,6 +420,29 @@ func TestProgramTurns(t *testing.T) {
 	p.ends(0)
 }
 
+// TestProgramBar pulls the scrollbar with the mouse, from where nothing of it is
+// seen.
+func TestProgramBar(t *testing.T) {
+	t.Parallel()
+	var b strings.Builder
+	for i := range 200 {
+		fmt.Fprintf(&b, "Paragraph %d.\n\n", i)
+	}
+	p := open(t, opening{args: []string{"long.md"}, files: map[string]string{"long.md": b.String()}})
+	p.wants("Paragraph 0.")
+	if strings.Contains(p.screen(), "┃") {
+		t.Errorf("the scrollbar is there:\n%s", p.screen())
+	}
+	p.types("\x1b[<0;100;15M")
+	p.wants("┃", "Paragraph 95.")
+	p.types("\x1b[<32;60;30M")
+	p.wants("Paragraph 199.")
+	p.types("\x1b[<0;60;30m")
+	p.until("it is gone", func() bool { return !strings.Contains(p.screen(), "┃") })
+	p.types("q")
+	p.ends(0)
+}
+
 // TestProgramEnds ends it in every way there is from outside.
 func TestProgramEnds(t *testing.T) {
 	t.Parallel()

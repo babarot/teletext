@@ -45,91 +45,91 @@
                          │ //     tab
 === page 2
 
-                         │
-                         │ //     tab
-
-                         │ -old
-                         │ +new
-
-                         Tables
-                         ──────
-
-                         ┌────────────┬──────────┬───────────────────────────────────────────┐
-                         │ Name       │   Number │                What it is                 │
-                         ├────────────┼──────────┼───────────────────────────────────────────┤
-                         │ 注文の一覧 │ 2,314 ms │ code and more text than there is room for │
-                         ├────────────┼──────────┼───────────────────────────────────────────┤
-                         │ b          │        1 │                   link                    │
-                         └────────────┴──────────┴───────────────────────────────────────────┘
-
-                         ┌─────┬─────┬─────┬─────┬─────┬─────┬─────────────────┬─────┐
-                         │ a   │ b   │ c   │ d   │ e   │ f   │ g               │ h   │
-                         ├─────┼─────┼─────┼─────┼─────┼─────┼─────────────────┼─────┤
-                         │ 1   │ 2   │ 3   │ 4   │ 5   │ 6   │ long words here │ 8   │
-                         └─────┴─────┴─────┴─────┴─────┴─────┴─────────────────┴─────┘
-
-                         Details
-                         ───────
-
-                         ▸ Closed summary
-
-                         ▾ Open summary
-                         │
-                         │ Text in it.
-                         │
-                         │ • item
-
-                         Term
-                           What it means, in some more words than fit on one row.
-
-                                                                       centered
-
-                         Could not draw this image. Showing its source
-                         │ ![A picture](a.png)
-
-                         ────────────────────────────────────────────────────────────────────────────────────────────────────
+                         │                                                                                                                           │
+                         │ //     tab                                                                                                                │
+                                                                                                                                                     │
+                         │ -old                                                                                                                      │
+                         │ +new                                                                                                                      │
+                                                                                                                                                     │
+                         Tables                                                                                                                      │
+                         ──────                                                                                                                      │
+                                                                                                                                                     │
+                         ┌────────────┬──────────┬───────────────────────────────────────────┐                                                       │
+                         │ Name       │   Number │                What it is                 │                                                       │
+                         ├────────────┼──────────┼───────────────────────────────────────────┤                                                       │
+                         │ 注文の一覧 │ 2,314 ms │ code and more text than there is room for │                                                       │
+                         ├────────────┼──────────┼───────────────────────────────────────────┤                                                       │
+                         │ b          │        1 │                   link                    │                                                       │
+                         └────────────┴──────────┴───────────────────────────────────────────┘                                                       ┃
+                                                                                                                                                     ┃
+                         ┌─────┬─────┬─────┬─────┬─────┬─────┬─────────────────┬─────┐                                                               ┃
+                         │ a   │ b   │ c   │ d   │ e   │ f   │ g               │ h   │                                                               ┃
+                         ├─────┼─────┼─────┼─────┼─────┼─────┼─────────────────┼─────┤                                                               ┃
+                         │ 1   │ 2   │ 3   │ 4   │ 5   │ 6   │ long words here │ 8   │                                                               ┃
+                         └─────┴─────┴─────┴─────┴─────┴─────┴─────────────────┴─────┘                                                               ┃
+                                                                                                                                                     ┃
+                         Details                                                                                                                     ┃
+                         ───────                                                                                                                     ┃
+                                                                                                                                                     ┃
+                         ▸ Closed summary                                                                                                            ┃
+                                                                                                                                                     ┃
+                         ▾ Open summary                                                                                                              ┃
+                         │                                                                                                                           ┃
+                         │ Text in it.                                                                                                               ┃
+                         │                                                                                                                           │
+                         │ • item                                                                                                                    │
+                                                                                                                                                     │
+                         Term                                                                                                                        │
+                           What it means, in some more words than fit on one row.                                                                    │
+                                                                                                                                                     │
+                                                                       centered                                                                      │
+                                                                                                                                                     │
+                         Could not draw this image. Showing its source                                                                               │
+                         │ ![A picture](a.png)                                                                                                       │
+                                                                                                                                                     │
+                         ────────────────────────────────────────────────────────────────────────────────────────────────────                        │
 === page 3
 
-                         │ • item
-
-                         Term
-                           What it means, in some more words than fit on one row.
-
-                                                                       centered
-
-                         Could not draw this image. Showing its source
-                         │ ![A picture](a.png)
-
-                         ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-                         A badge build in a line, math x² and
-
-                         Could not draw this diagram. Showing its source
-                         │ flowchart LR
-
-                         ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-                         [1] The first note, which is long enough for two rows.
-                         [2] The second note.
-                         [3] Nothing refers to this.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+                         │ • item                                                                                                                    │
+                                                                                                                                                     │
+                         Term                                                                                                                        │
+                           What it means, in some more words than fit on one row.                                                                    │
+                                                                                                                                                     │
+                                                                       centered                                                                      │
+                                                                                                                                                     │
+                         Could not draw this image. Showing its source                                                                               │
+                         │ ![A picture](a.png)                                                                                                       │
+                                                                                                                                                     │
+                         ────────────────────────────────────────────────────────────────────────────────────────────────────                        │
+                                                                                                                                                     │
+                         A badge build in a line, math x² and                                                                                        │
+                                                                                                                                                     │
+                         Could not draw this diagram. Showing its source                                                                             │
+                         │ flowchart LR                                                                                                              │
+                                                                                                                                                     │
+                         ────────────────────────────────────────────────────────────────────────────────────────────────────                        │
+                                                                                                                                                     │
+                         [1] The first note, which is long enough for two rows.                                                                      │
+                         [2] The second note.                                                                                                        │
+                         [3] Nothing refers to this.                                                                                                 │
+                                                                                                                                                     │
+                                                                                                                                                     │
+                                                                                                                                                     │
+                                                                                                                                                     │
+                                                                                                                                                     │
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃
+                                                                                                                                                     ┃

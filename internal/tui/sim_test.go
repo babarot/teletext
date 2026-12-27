@@ -59,6 +59,20 @@ var steps = []step{
 		s.send(tea.MouseWheelMsg{Button: b})
 		return fmt.Sprint(b)
 	}},
+	{"take the bar", 4, true, func(s *sim) string {
+		y := s.r.IntN(s.m.h)
+		s.send(tea.MouseClickMsg{X: s.m.w - 1, Y: y, Button: tea.MouseLeft})
+		return fmt.Sprint(y)
+	}},
+	{"drag", 6, true, func(s *sim) string {
+		x, y := s.r.IntN(s.m.w), s.r.IntN(s.m.h+20)-10
+		s.send(tea.MouseMotionMsg{X: x, Y: y, Button: tea.MouseLeft})
+		return fmt.Sprintf("%d,%d", x, y)
+	}},
+	{"let go", 3, false, func(s *sim) string {
+		s.send(tea.MouseReleaseMsg{X: s.r.IntN(s.m.w), Y: s.r.IntN(s.m.h), Button: tea.MouseLeft})
+		return ""
+	}},
 	{"code", 4, false, keyOf("h", "l")},
 	{"fold all", 2, false, keyOf("O", "C")},
 	{"width", 3, false, keyOf("<", ">")},
@@ -69,9 +83,13 @@ var steps = []step{
 	}},
 	{"press", 8, false, func(s *sim) string {
 		x, y := s.r.IntN(s.m.w), s.r.IntN(s.m.h)
-		if places := s.m.screen().Places; len(places) > 0 && s.r.IntN(4) > 0 {
+		places := s.m.screen().Places
+		if len(places) > 0 && s.r.IntN(4) > 0 {
 			p := places[s.r.IntN(len(places))]
 			x, y = p.X, p.Y
+		}
+		if _, ok := places.At(x, y).Target.(barPlace); ok {
+			return "not the bar"
 		}
 		s.send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 		if s.r.IntN(6) == 0 {
@@ -83,7 +101,7 @@ var steps = []step{
 	{"setting", 5, false, func(s *sim) string {
 		var b strings.Builder
 		for _, d := range config.All() {
-			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space", strings.Split(d.Name, ".")[0]) {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar", strings.Split(d.Name, ".")[0]) {
 				continue
 			}
 			var v any = 20 + s.r.IntN(120)
@@ -348,8 +366,12 @@ func simulate(t *testing.T, seed int, src string) {
 		if d := x.m.doc(); d.doc.Source() != x.disk.says() || d.err != nil {
 			x.t.Fatalf("the screen is not that of the file, with %v", d.err)
 		}
+		x.send(tea.MouseReleaseMsg{Button: tea.MouseLeft})
 		x.send(tea.FocusMsg{})
 		x.pass(time.Minute)
+		if x.m.bar.left != 0 {
+			x.t.Error("the scrollbar stays")
+		}
 		if is := x.m.terminal.known.Background; is != x.back {
 			x.t.Errorf("the colors go with %v on a terminal of %v", is, x.back)
 		}

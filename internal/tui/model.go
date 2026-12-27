@@ -41,6 +41,7 @@ type model struct {
 
 	message message
 	press   press
+	bar     bar
 	slow    bool // the document takes long to come
 	patient timer
 }
@@ -81,7 +82,7 @@ func (m *model) Init() tea.Cmd {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
-	return m, tea.Batch(m.take(msg), m.doc().findSyntax(m))
+	return m, tea.Batch(m.take(msg), m.showBar(), m.doc().findSyntax(m))
 }
 
 // take takes a message in.

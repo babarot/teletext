@@ -51,103 +51,103 @@
   │ tency.svg)
 === page 2
 
-  │ ![How the response time changed](images/la
-  │ tency.svg)
-
-  The steps
-  ─────────
-
-  1. Narrow down the time
-
-  --since and --until set the range that is
-  read.
-
-  What to look at
-
-  • When it started to be slow
-  • Other work that started at the same time
-    • Regular reports
-    • A new version being rolled out
-  • Pages that were not slow
-
-  2. Choose one
-
-  1. Sort by response time, the longest first
-  2. Of the first ten, choose one that many
-     others are like
-  3. Write down the number of the request
-
-  3. Follow it
-
-  Filter by the number of the request, and go
-  to the next record with  n .
-
-  Saving a filter
-  ───────────────
-
-  A condition that is used often can have a
-  name in the config file.
-
-  │ [filters.slow]
-  │ where = "duration_ms > 800 and path != '/h
-  │ ealth'"   # without the health checks
-  │ fields = ["time", "request_id", "path", "d
-  │ uration_ms", "db_ms", "cache"]
-  │ limit = 200
-
-  Written on the command line, it makes a
-  rather long line.
-
-  │ # The ten slowest requests from 13:00 to 1
-  │ 4:00
+  │ ![How the response time changed](images/la │
+  │ tency.svg)                                 │
+                                               │
+  The steps                                    │
+  ─────────                                    │
+                                               │
+  1. Narrow down the time                      │
+                                               │
+  --since and --until set the range that is    ┃
+  read.                                        ┃
+                                               ┃
+  What to look at                              ┃
+                                               ┃
+  • When it started to be slow                 ┃
+  • Other work that started at the same time   ┃
+    • Regular reports                          ┃
+    • A new version being rolled out           ┃
+  • Pages that were not slow                   │
+                                               │
+  2. Choose one                                │
+                                               │
+  1. Sort by response time, the longest first  │
+  2. Of the first ten, choose one that many    │
+     others are like                           │
+  3. Write down the number of the request      │
+                                               │
+  3. Follow it                                 │
+                                               │
+  Filter by the number of the request, and go  │
+  to the next record with  n .                 │
+                                               │
+  Saving a filter                              │
+  ───────────────                              │
+                                               │
+  A condition that is used often can have a    │
+  name in the config file.                     │
+                                               │
+  │ [filters.slow]                             │
+  │ where = "duration_ms > 800 and path != '/h │
+  │ ealth'"   # without the health checks      │
+  │ fields = ["time", "request_id", "path", "d │
+  │ uration_ms", "db_ms", "cache"]             │
+  │ limit = 200                                │
+                                               │
+  Written on the command line, it makes a      │
+  rather long line.                            │
+                                               │
+  │ # The ten slowest requests from 13:00 to 1 │
+  │ 4:00                                       │
 === page 3
 
-  │ # The ten slowest requests from 13:00 to 1
-  │ 4:00
-  │ kelp web.log db.log --since 13:00 --until
-  │ 14:00 --where "duration_ms > 800 and path
-  │ != '/health'" --sort duration_ms --desc --
-  │ limit 10 --format table
-  │ kelp web.log --request 7f3a
-
-  One of those it found was this record.
-
-  │ {
-  │   "time": "13:12:04.218",
-  │   "path": "/orders",
-  │   "duration_ms": 2314,
-  │   "db_ms": 2190,
-  │   "cache": false
-  │ }
-
-  Nearly all of the time went into reading
-  data. To make the list, it read the orders
-  one by one.
-
-  │ // Read them together. More orders still t
-  │ ake one query.
-  │ func (s *Store) Orders(ctx context.Context
-  │ , ids []string) ([]Order, error) {
-  │     if len(ids) == 0 {
-  │         return nil, nil
-  │     }
-  │     return s.query(ctx, "SELECT id, total,
-  │  created_at FROM orders WHERE id = ANY($1)
-  │  ORDER BY created_at DESC", ids)
-  │ }
-
-  This is all that was changed.
-
-  │ -    for _, id := range ids {
-  │ -        orders = append(orders, s.Order(c
-  │ tx, id))
-  │ -    }
-  │ +    orders, err := s.Orders(ctx, ids)
-
-  What came of it
-  ───────────────
-
-  Before and after, compared under the same
-  conditions.
-
-  ┌─────────────┬──────────┬────────┬────────┐
+  │ # The ten slowest requests from 13:00 to 1 │
+  │ 4:00                                       │
+  │ kelp web.log db.log --since 13:00 --until  │
+  │ 14:00 --where "duration_ms > 800 and path  │
+  │ != '/health'" --sort duration_ms --desc -- │
+  │ limit 10 --format table                    │
+  │ kelp web.log --request 7f3a                │
+                                               │
+  One of those it found was this record.       │
+                                               │
+  │ {                                          │
+  │   "time": "13:12:04.218",                  │
+  │   "path": "/orders",                       │
+  │   "duration_ms": 2314,                     │
+  │   "db_ms": 2190,                           │
+  │   "cache": false                           │
+  │ }                                          │
+                                               ┃
+  Nearly all of the time went into reading     ┃
+  data. To make the list, it read the orders   ┃
+  one by one.                                  ┃
+                                               ┃
+  │ // Read them together. More orders still t ┃
+  │ ake one query.                             ┃
+  │ func (s *Store) Orders(ctx context.Context ┃
+  │ , ids []string) ([]Order, error) {         ┃
+  │     if len(ids) == 0 {                     │
+  │         return nil, nil                    │
+  │     }                                      │
+  │     return s.query(ctx, "SELECT id, total, │
+  │  created_at FROM orders WHERE id = ANY($1) │
+  │  ORDER BY created_at DESC", ids)           │
+  │ }                                          │
+                                               │
+  This is all that was changed.                │
+                                               │
+  │ -    for _, id := range ids {              │
+  │ -        orders = append(orders, s.Order(c │
+  │ tx, id))                                   │
+  │ -    }                                     │
+  │ +    orders, err := s.Orders(ctx, ids)     │
+                                               │
+  What came of it                              │
+  ───────────────                              │
+                                               │
+  Before and after, compared under the same    │
+  conditions.                                  │
+                                               │
+  ┌─────────────┬──────────┬────────┬────────┐ │
