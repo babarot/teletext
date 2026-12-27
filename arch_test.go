@@ -82,10 +82,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/theme",
-		layer:   0,
-		does:    "The built-in themes, and every color of the screen by what it means",
-		planned: true,
+		path:     "internal/tui/theme",
+		layer:    0,
+		does:     "The built-in themes, and every color of the screen by what it means",
+		external: []string{"github.com/charmbracelet/x/ansi"},
 	},
 
 	{

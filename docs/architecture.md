@@ -44,7 +44,9 @@ Layer 0. Text that others wrote made fit to draw or to copy, as types only it ca
 
 ### `internal/tui/theme`
 
-Layer 0, not written yet. The built-in themes, and every color of the screen by what it means.
+Layer 0. The built-in themes, and every color of the screen by what it means.
+
+- Outside modules: `github.com/charmbracelet/x/ansi`
 
 ### `internal/version`
 
