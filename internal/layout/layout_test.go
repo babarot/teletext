@@ -617,6 +617,38 @@ func TestMoved(t *testing.T) {
 	}
 }
 
+// TestMovedAcrossDetails has the text after a <details> come into it, and go out
+// again. Each one stays as it was folded.
+func TestMovedAcrossDetails(t *testing.T) {
+	const apart = "<details><summary>a</summary>\n\nx\n\n</details>\n\n<details open><summary>b</summary>\n\ny\n\n</details>\n\nz\n"
+	within := strings.Replace(apart, "x\n\n</details>\n\n", "", 1)
+	open := func(d *doc.Doc, l *Layout) string {
+		var out []string
+		for b := range d.All() {
+			if b.Kind == doc.Details {
+				out = append(out, fmt.Sprint(b.Text, " ", l.Open(b)))
+			}
+		}
+		return strings.Join(out, ", ")
+	}
+	for _, folds := range [][2]bool{{true, false}, {false, true}, {true, true}, {false, false}} {
+		old := parse(t, apart)
+		l := lay(t, old, Options{Width: 40})
+		l.Fold(old.Blocks[0], folds[0])
+		l.Fold(old.Blocks[1], folds[1])
+		want := fmt.Sprintf("a %v, b %v", folds[0], folds[1])
+		for _, src := range []string{within, apart} {
+			now := parse(t, src)
+			next := lay(t, now, Options{Width: 40})
+			next.Adopt(l.State().Moved(old, doc.Match(old, now)))
+			if got := open(now, next); got != want {
+				t.Errorf("%s, want %s, in\n%s", got, want, src)
+			}
+			old, l = now, next
+		}
+	}
+}
+
 func TestShift(t *testing.T) {
 	d := parse(t, "```\n01234567890123456789012345\n日本語の文字を横に動かして読む\nshort\n\n```\n\n> > ```\n> > 0123456789012345678901234\n> > ```\n\nabcdef")
 	l := lay(t, d, Options{Width: 20, Cut: true})

@@ -89,6 +89,37 @@ func TestMatchDetails(t *testing.T) {
 	}
 }
 
+// TestMatchAcrossDetails has text come into a <details> or leave it, as when the
+// line that ends one is taken away or added. What there is one of in both
+// versions is itself, wherever it is.
+func TestMatchAcrossDetails(t *testing.T) {
+	open := func(s string) string { return "<details><summary>" + s + "</summary>\n\n" }
+	const end = "</details>\n\n"
+	for _, tt := range []struct{ name, old, now, want string }{
+		{"the end is taken away", open("s") + "a\n\nb\n\n" + end + "c\n\nd\n\n# e", open("s") + "c\n\nd\n\n# e", "s>s0 a>- b>- c>c d>d e>e"},
+		{"the end is taken away, and nothing else", open("s") + "a\n\n" + end + "c\n\nd", open("s") + "a\n\nc\n\nd", "s>s0 a>a c>c d>d"},
+		{"an end is added", open("s") + "a\n\nb\n\nc\n\nd", open("s") + "x\n\ny\n\n" + end + "c\n\nd", "s>s0 a>x b>y c>c d>d"},
+		{"out of the inner one", open("s") + open("t") + "a\n\nb\n\n" + end + "c\n\n" + end + "d", open("s") + open("t") + "x\n\n" + end + "b\n\nc\n\n" + end + "d",
+			"s>s0 t>t0 a>x b>b c>c d>d"},
+		{"into the inner one", open("s") + open("t") + "a\n\n" + end + "b\n\nc\n\n" + end + "d", open("s") + open("t") + "b\n\n" + end + "c\n\n" + end + "d",
+			"s>s0 t>t0 a>- b>b c>c d>d"},
+		{"out of both", open("s") + open("t") + "a\n\nb\n\n" + end + end + "c", open("s") + open("t") + "x\n\n" + end + end + "b\n\nc", "s>s0 t>t0 a>x b>b c>c"},
+		{"from one to the other", open("s") + "a\n\nb\n\n" + end + open("t") + "c\n\n" + end, open("s") + "x\n\n" + end + open("t") + "b\n\nd\n\n" + end,
+			"s>s0 a>x b>b t>t0 c>d"},
+		{"two change places", open("s") + "a\n\n" + end + open("t") + "b\n\n" + end, open("s") + "b\n\n" + end + open("t") + "a\n\n" + end, "s>s0 a>a t>t0 b>b"},
+		// Which of several it is cannot be told, and each <details> keeps its own
+		{"the same twice, and one goes out", open("s") + "a\n\n" + end + "b\n\nb", open("s") + "b\n\n" + end + "b", "s>s0 a>b0 b>- b>b"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			old, now := mustParse(t, tt.old), mustParse(t, tt.now)
+			if got := moved(old, now); got != tt.want {
+				t.Errorf("got  %s\nwant %s", got, tt.want)
+			}
+			checkMatch(t, old, now)
+		})
+	}
+}
+
 func TestMatchPlace(t *testing.T) {
 	old := mustParse(t, "one two three\n\n    gone\n\n日本語\n\nlast")
 	now := mustParse(t, "# new\n\none 2 and three\n\n日木語")

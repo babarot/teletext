@@ -33,8 +33,9 @@ func byContent(b *Block) same { return same{0, b.Key.Kind, b.Key.Hash} }
 // Match finds the blocks of a document in its next version. What is most
 // certain comes first: a <details> whose summary there is only one of, blocks
 // that say the same, those next to them, and then, between two that were
-// found, blocks of the same kind. A container is the one that has most of what
-// was in it.
+// found, blocks of the same kind. What is in such a <details> is looked for in
+// the one it became, unless there is one of it in each version and it came in or
+// went out. A container is the one that has most of what was in it.
 func Match(old, now *Doc) *Moves {
 	m := &Moves{old: old, now: now, order: slices.Collect(old.All()), at: map[*Block]int{},
 		to: map[*Block]*Block{}, taken: map[*Block]bool{}, sure: map[*Block]bool{}}
@@ -48,15 +49,74 @@ func Match(old, now *Doc) *Moves {
 	// The inner ones first: what is in them is not to be found elsewhere in
 	// the one around them.
 	slices.SortStableFunc(found, func(a, b *Block) int { return cmp.Compare(depthIn(b), depthIn(a)) })
+	var other map[*Block]*Block
+	if len(found) > 0 {
+		other = m.onlyOnes(news)
+	}
+	// in are the blocks in a <details> but those that are not in what it became.
+	in := func(d, became *Block) (out []*Block) {
+		each(d.Kids, func(b *Block) bool {
+			if o := other[b]; o == nil || o.isIn(became) {
+				out = append(out, b)
+			}
+			return true
+		})
+		return out
+	}
 	for _, d := range found {
-		var in, there []*Block
-		each(d.Kids, func(b *Block) bool { in = append(in, b); return true })
-		each(m.to[d].Kids, func(b *Block) bool { there = append(there, b); return true })
-		m.leaves(in, there)
+		m.leaves(in(d, m.to[d]), in(m.to[d], d))
 	}
 	m.leaves(m.order, news)
 	m.containers(news)
 	return m
+}
+
+// onlyOnes leads from each block without others in it that there is one of in
+// both versions to the other one, both ways.
+func (m *Moves) onlyOnes(news []*Block) map[*Block]*Block {
+	type ones struct {
+		old, now     *Block
+		inOld, inNow int
+	}
+	all := map[same]*ones{}
+	for _, b := range m.order {
+		if !isLeaf(b) {
+			continue
+		}
+		o := all[byContent(b)]
+		if o == nil {
+			o = &ones{old: b}
+			all[byContent(b)] = o
+		}
+		o.inOld++
+	}
+	for _, b := range news {
+		if !isLeaf(b) {
+			continue
+		}
+		if o := all[byContent(b)]; o != nil {
+			o.now = b
+			o.inNow++
+		}
+	}
+	other := map[*Block]*Block{}
+	for _, o := range all {
+		if o.inOld == 1 && o.inNow == 1 {
+			other[o.old], other[o.now] = o.now, o.old
+		}
+	}
+	return other
+}
+
+func isLeaf(b *Block) bool { return b.Kind != Details && !isContainer(b.Kind) }
+
+func (b *Block) isIn(around *Block) bool {
+	for p := b.Parent; p != nil; p = p.Parent {
+		if p == around {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *Moves) pair(a, b *Block) {
@@ -93,7 +153,7 @@ func (m *Moves) leaves(olds, news []*Block) {
 	free := func(blocks []*Block) []*Block {
 		var out []*Block
 		for _, b := range blocks {
-			if b.Kind != Details && !isContainer(b.Kind) && m.to[b] == nil && !m.taken[b] {
+			if isLeaf(b) && m.to[b] == nil && !m.taken[b] {
 				out = append(out, b)
 			}
 		}
