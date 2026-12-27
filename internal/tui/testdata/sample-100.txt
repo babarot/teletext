@@ -1,0 +1,88 @@
+  ≡ Files 1    a.md
+
+    ▸ front matter title                    ╭─ Settings ─────────────────────────────────────────╮
+                                            │  Files                                             │
+    Sample heading                          │   files.view                              ‹ tabs › │
+    ━━━━━━━━━━━━━━                          │   files.open_in                        ‹ new_tab › │
+                                            │   tabs.sort                               ‹ none › │
+    This text shows what a setting changes. │   tabs.show                             ‹ always › │
+    and  Ctrl . The paragraph is long on pur│  Theme                                             │
+    where its lines wrap when the width, the│   theme.mode                              ‹ auto › │
+                                            │   theme.dark                          ‹ terminal › │
+    • A list has marks                      │   theme.light                         ‹ terminal › │
+    ☑ and tasks                             │  Text                                              │
+      1. and lists in it                    │   text.width                               ‹ 100 › │
+                                            │   text.align                            ‹ center › │
+    ▎ A quote is set apart.                 │   text.spacing                          ‹ normal › │
+                                            │   text.headings                      ‹ underline › │
+    ▎ Note                                  │   text.urls                                ‹ off › │
+    ▎ So is a note, with a color of its own.│   front_matter                          ‹ folded › │
+                                            │   details.start                           ‹ auto › │
+    Term                                    │  Blocks                                            │
+      What it means.                        │   code.frame                               ‹ bar › │
+                                            │   code.numbers                             ‹ off › │
+    Table                                   │   code.wrap                                 ‹ on › │
+    ─────                                   │   table.frame                             ‹ grid › │
+                                            │   images.size                           ‹ normal › │
+    ┌───────┬───────┐                       │   images.remote                             ‹ on › │
+    │ Name  │ Value │                       │  Screen                                            │
+    ├───────┼───────┤                       │   scrollbar                               ‹ auto › │
+    │ Frame │    12 │                       │   end_space                                 ‹ on › │
+    ├───────┼───────┤                       │  Release                                           │
+    │ Width │   345 │                       │   release.check                             ‹ on › │
+    └───────┴───────┘                       │                                                    │
+                                            │ s save   r revert   p document                     │
+    Code                                    ╰────────────────────────────────────────────────────╯
+    ────
+
+    │ // a long line is wrapped, or cut at the edge
+    │ func Hello(name string) string { return "hello, " + name + ", this line is long enough to
+    │ reach the edge of the screen" }
+
+    Details
+    ───────
+
+  ≡ Files 1    a.md
+
+    Diagram                                 ╭─ Settings ─────────────────────────────────────────╮
+    ───────                                 │  Files                                             │
+                                            │   files.view                              ‹ tabs › │
+                                            │   files.open_in                        ‹ new_tab › │
+                                            │   tabs.sort                               ‹ none › │
+                                            │   tabs.show                             ‹ always › │
+                                            │  Theme                                             │
+                                            │   theme.mode                              ‹ auto › │
+                                            │   theme.dark                          ‹ terminal › │
+    Image                                   │   theme.light                         ‹ terminal › │
+    ─────                                   │  Text                                              │
+                                            │   text.width                               ‹ 100 › │
+                                            │   text.align                            ‹ center › │
+                                            │   text.spacing                          ‹ normal › │
+                                            │   text.headings                      ‹ underline › │
+                                            │   text.urls                                ‹ off › │
+                                            │   front_matter                          ‹ folded › │
+                                            │   details.start                           ‹ auto › │
+    Math                                    │  Blocks                                            │
+    ────                                    │   code.frame                               ‹ bar › │
+                                            │   code.numbers                             ‹ off › │
+    The area is πr², and the sum is         │   code.wrap                                 ‹ on › │
+                                            │   table.frame                             ‹ grid › │
+                                            │   images.size                           ‹ normal › │
+                                            │   images.remote                             ‹ on › │
+                                            │  Screen                                            │
+                                            │   scrollbar                               ‹ auto › │
+                                            │   end_space                                 ‹ on › │
+                                            │  Release                                           │
+    ────────────────────────────────────────│   release.check                             ‹ on › │
+                                            │                                                    │
+    End                                     │ s save   r revert   p document                     │
+    ───                                     ╰────────────────────────────────────────────────────╯
+
+    Only the notes come after this.
+
+    ────────────────────────────────────────────────────────────────────────────────────────────
+
+    [1] At the end of the text.
+
+
+

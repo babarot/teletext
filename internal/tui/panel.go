@@ -272,8 +272,11 @@ func (p *panel) mistakes(w int) []panelRow {
 	bold.Bold = true
 	rows := wrapped(m.pen, w, text.Const("  "), head, bold)
 	for _, is := range m.problems {
-		says := is.Message()
-		rows = append(rows, wrapped(m.pen, w, text.Const("  • "), text.Clean(says).Line(), red)...)
+		says := text.Clean(is.Message()).Line()
+		if is.Line > 0 {
+			says = text.Concat(text.Const("line "), text.Int(is.Line), text.Const(": "), says)
+		}
+		rows = append(rows, wrapped(m.pen, w, text.Const("  • "), says, red)...)
 		if len(rows) > mistakeRows {
 			break
 		}

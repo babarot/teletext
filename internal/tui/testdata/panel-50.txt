@@ -107,9 +107,10 @@
   of their own, such as web.log and db.log,
 ╭─ Settings ──────────━━━━━────────────────── × ─╮
 │  config.toml has 2 mistakes                    ┃
-│  • text.widht: not a setting; did you mean     ┃
-│    text.width?                                 ┃
-│  • code.wrap: must be true or false, not 3     ┃
+│  • line 1: text.widht: not a setting; did you  ┃
+│    mean text.width?                            ┃
+│  • line 2: code.wrap: must be true or false,   ┃
+│    not 3                                       ┃
 │                                                ┃
 │  Files                                         ┃
 │   files.view                          ‹ tabs › ┃
@@ -118,7 +119,7 @@
 │   tabs.show                         ‹ always › ┃
 │  Theme                                         ┃
 │   theme.mode                          ‹ auto › ┃
-│   theme.dark                      ‹ terminal › ┃
+│   theme.dark                      ‹ terminal › │
 │   theme.light                     ‹ terminal › │
 │  Text                                          │
 │ ● text.width                            ‹ 80 › │
@@ -126,7 +127,6 @@
 │   text.spacing                      ‹ normal › │
 │   text.headings                  ‹ underline › │
 │   text.urls                            ‹ off › │
-│   front_matter                      ‹ folded › │
 │ 1 setting not saved                            │
 │ s save   r revert   p sample                   │
 ╰────────────────────────────────────────────────╯

@@ -402,7 +402,7 @@ func TestPanelMistakes(t *testing.T) {
 			x.hasNot("mistake")
 			x.sets("text.widht = 80\ncode.wrap = 3\n")
 			x.keys("g")
-			x.has("config.toml has 2 mistakes", "text.widht", "did you mean", "code.wrap", " Files ", "files.view")
+			x.has("config.toml has 2 mistakes", "• line 1: text.widht", "• line 2: code.wrap", "did you", "code.wrap", " Files ", "files.view")
 			var many strings.Builder
 			for i := range 30 {
 				fmt.Fprintf(&many, "\"odd\\u001b[2J%d\" = 1\n", i)

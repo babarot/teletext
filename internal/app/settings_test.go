@@ -19,7 +19,7 @@ func TestProgramSettings(t *testing.T) {
 	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{"letter.md": letter, ".config/teletext/config.toml": mine}})
 	p.wants("# Greetings")
 	p.types(",")
-	p.wants("─ Settings ─", "config.toml has 1 mistake", "• odd: not a setting")
+	p.wants("─ Settings ─", "config.toml has 1 mistake", "• line 2: odd: not a setting")
 	p.types("\x1b[<0;60;13M\x1b[<0;60;13m") // a row, which is chosen
 	p.types("g" + strings.Repeat("j", 10))
 	p.types("l")

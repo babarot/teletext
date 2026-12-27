@@ -90,9 +90,9 @@
 
     ▸ front matter title, owner, updated, ta╭─ Settings ─────────────────────────────────────────╮
                                             │  config.toml has 2 mistakes                        │
-    An example: finding a slow response     │  • text.widht: not a setting; did you mean         │
+    An example: finding a slow response     │  • line 1: text.widht: not a setting; did you mean │
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     │    text.width?                                     │
-                                            │  • code.wrap: must be true or false, not 3         │
+                                            │  • line 2: code.wrap: must be true or false, not 3 │
     One day after lunch, people wrote that t│                                                    │
     document shows how to get from there to │  Files                                             │
     done. The numbers and names are all made│   files.view                              ‹ tabs › │

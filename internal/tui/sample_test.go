@@ -28,7 +28,7 @@ func TestSampleHasAll(t *testing.T) {
 			styles |= s.Style
 		}
 	}
-	for k := doc.Paragraph; k < doc.Source; k++ { // that is for what cannot be shown
+	for k := range doc.Source { // that is for what cannot be shown
 		if !kinds[k] {
 			t.Errorf("no block of kind %d", k)
 		}
@@ -203,7 +203,7 @@ func TestSampleKeepsPictures(t *testing.T) {
 }
 
 func TestSampleScreens(t *testing.T) {
-	for _, w := range []int{50, 150} {
+	for _, w := range []int{50, 100, 150} {
 		in(t, w, 44, "text\n", all(plain, func(s setup) { s.world.easel.draw = drawsBySize }), func(x *world) {
 			var b strings.Builder
 			for _, name := range []string{"text.width", "images.size"} {
