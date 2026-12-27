@@ -24,6 +24,7 @@ func FuzzParse(f *testing.F) {
 	for _, s := range seeds {
 		f.Add(s)
 	}
+	f.Add(walkthrough)
 	f.Fuzz(func(t *testing.T, src string) {
 		d := mustParse(t, src)
 		check(t, d)
