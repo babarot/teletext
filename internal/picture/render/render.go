@@ -1,0 +1,109 @@
+// Package render makes pictures into pixels. It is what runs in the drawing
+// process: decoding an image or an SVG file that others made can take all the
+// memory there is or never end, and only a process of its own can be stopped
+// then. The viewer starts that process and talks to it through
+// internal/picture; the two share the types here.
+package render
+
+import (
+	"image"
+	"math"
+)
+
+// Limits of what is drawn.
+const (
+	// MaxPixels is how large an image may be, decoded: about 200 MB.
+	MaxPixels = 50_000_000
+	// MaxDrawn is how many pixels a picture is given back with at most, 64 MB,
+	// whatever Request.Max allows.
+	MaxDrawn = 16_000_000
+	// MaxSource is how much the file of an image may hold.
+	MaxSource = 100 << 20
+	// MaxMemory is what the process may hold before it gives up.
+	MaxMemory = 1 << 30
+)
+
+// KindImage is a PNG, JPEG, GIF, WebP or SVG image.
+const KindImage = "image"
+
+// Request asks for a picture. Everything the pixels depend on is in it, or in
+// what its Source leads to, so that a picture can be known by its request.
+type Request struct {
+	Kind string `json:"kind"`
+	// Source is what to draw. It is sent apart from the rest.
+	Source Source `json:"-"`
+	// Scale is how many pixels of the screen one pixel of the source takes.
+	Scale float64 `json:"scale"`
+	// Width is the width the document asks for, in pixels of the source, and 0
+	// when it asks for none.
+	Width int `json:"width,omitempty"`
+	// Max is the room there is, in pixels of the screen.
+	Max image.Point `json:"max"`
+}
+
+// Source is what a picture is made from: one of Data, File and URL.
+type Source struct {
+	// Data is the source itself.
+	Data string
+	// File is the absolute path of a file. Only the drawing process touches
+	// it, since even looking at a file can take forever.
+	File string
+	// URL is an address on the web.
+	URL string
+	// Reading tells apart the readings of the document that names File: a new
+	// one has the file read again.
+	Reading int
+}
+
+// Picture is what was drawn.
+type Picture struct {
+	// Image has the pixels, with fewer than Size when the source has fewer
+	// or Size is very large. The terminal makes them larger.
+	Image *image.RGBA
+	// Size is how large to show it, in pixels of the screen.
+	Size image.Point
+}
+
+// Failure is a reason not to draw something, for the reader of the document.
+type Failure string
+
+func (f Failure) Error() string { return string(f) }
+
+// Draw draws one kind of picture from its source.
+type Draw func(r Request, source []byte) (Picture, error)
+
+// Kinds are the kinds there are. What a kind keeps for the next picture, such
+// as the fonts, lives as long as the map.
+func Kinds() map[string]Draw {
+	fonts := newFonts()
+	return map[string]Draw{
+		KindImage: (&images{fonts: fonts}).draw,
+	}
+}
+
+// size is how large to show a source of w by h pixels: as large as r asks,
+// made smaller to fit in r.Max.
+func (r Request) size(w, h float64) image.Point {
+	scale := r.Scale
+	if !(scale > 0) || math.IsInf(scale, 0) {
+		scale = 1
+	}
+	if r.Width > 0 {
+		scale *= float64(r.Width) / w
+	}
+	w, h = w*scale, h*scale
+	f := min(1, float64(max(r.Max.X, 1))/w, float64(max(r.Max.Y, 1))/h)
+	side := func(v float64, most int) int { return min(max(int(math.Round(v*f)), 1), max(most, 1)) }
+	return image.Pt(side(w, r.Max.X), side(h, r.Max.Y))
+}
+
+// drawn is size, or smaller where that would be more than MaxDrawn pixels.
+func drawn(size image.Point) image.Point {
+	n := float64(size.X) * float64(size.Y)
+	if n <= MaxDrawn {
+		return size
+	}
+	f := math.Sqrt(MaxDrawn / n)
+	x := min(max(int(float64(size.X)*f), 1), MaxDrawn)
+	return image.Pt(x, min(max(int(float64(size.Y)*f), 1), MaxDrawn/x))
+}

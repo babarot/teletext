@@ -108,7 +108,10 @@ Layer 2. Getting images from the web, from public addresses only.
 
 ### `internal/picture/render`
 
-Layer 2, not written yet. What the drawing process does: images, SVG, Mermaid and math made into pixels.
+Layer 2. What the drawing process does: images and SVG made into pixels.
+
+- Imports: `internal/version`
+- Outside modules: `github.com/xo/okage`, `golang.org/x/image`
 
 ### `internal/release`
 
