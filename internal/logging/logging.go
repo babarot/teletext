@@ -39,6 +39,12 @@ const (
 	// KeyWhat is what was run when it panicked, and KeyStack where that was.
 	KeyWhat  = "what"
 	KeyStack = "stack"
+
+	// KeyKind is which kind of picture was drawn, KeyTook how long that took,
+	// and KeyExit how the drawing process ended.
+	KeyKind = "kind"
+	KeyTook = "took"
+	KeyExit = "exit"
 )
 
 // Rotation defaults: the file is moved aside when it is over MaxSize at

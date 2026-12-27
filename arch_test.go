@@ -188,10 +188,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/picture",
-		layer:   3,
-		does:    "The drawing process seen from the viewer: starting it, talking to it, its limits of time and memory, and which image is which",
-		planned: true,
+		path:  "internal/picture",
+		layer: 3,
+		does:  "The drawing process seen from the viewer: starting it, talking to it, its limits of time and memory, and which image is which",
+		local: []string{"internal/logging", "internal/picture/fetch", "internal/picture/render", "internal/text", "internal/version"},
+		std:   []string{"os/exec"},
 	},
 
 	{
@@ -248,8 +249,8 @@ var packages = []pkg{
 	{
 		path:  "",
 		layer: 6,
-		does:  "Calls app.Run",
-		local: []string{"internal/app"},
+		does:  "Calls app.Run, or draws the pictures when it is the drawing process",
+		local: []string{"internal/app", "internal/picture/render"},
 	},
 }
 

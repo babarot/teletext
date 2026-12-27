@@ -119,7 +119,10 @@ Layer 2, not written yet. Whether a newer teletext is out, what changed in each 
 
 ### `internal/picture`
 
-Layer 3, not written yet. The drawing process seen from the viewer: starting it, talking to it, its limits of time and memory, and which image is which.
+Layer 3. The drawing process seen from the viewer: starting it, talking to it, its limits of time and memory, and which image is which.
+
+- Imports: `internal/logging`, `internal/picture/fetch`, `internal/picture/render`, `internal/text`, `internal/version`
+- Reaches outside the process with: `os/exec`
 
 ### `internal/tui/field`
 
@@ -155,9 +158,9 @@ Layer 5. Putting it together: the command line, and what each part is given.
 
 ### `main`
 
-Layer 6. Calls app.Run.
+Layer 6. Calls app.Run, or draws the pictures when it is the drawing process.
 
-- Imports: `internal/app`
+- Imports: `internal/app`, `internal/picture/render`
 
 ### What belongs to a few packages
 
