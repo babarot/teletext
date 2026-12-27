@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -26,13 +27,20 @@ func TestMain(m *testing.M) {
 	if viewer := os.Getenv(render.Env); viewer != "" {
 		kinds := render.Kinds()
 		kinds["endless"] = func(render.Request, []byte) (render.Picture, error) {
+			if err := os.WriteFile(filepath.Join(os.Getenv("HOME"), endlessBegan), nil, 0o600); err != nil {
+				return render.Picture{}, err
+			}
 			for { //nolint:staticcheck // it is to use all it can
 			}
 		}
 		kinds["hungry"] = func(render.Request, []byte) (render.Picture, error) {
-			all := []byte{1}
+			// Nothing is written into it. The race detector keeps several
+			// bytes for each one that is, which the process does not count as
+			// its own: a small machine would run out of memory first.
+			var all [][]byte
 			for {
-				all = append(all, all...)
+				all = append(all, make([]byte, 16<<20))
+				runtime.KeepAlive(all)
 				time.Sleep(time.Millisecond)
 			}
 		}
@@ -51,6 +59,14 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+const (
+	// patience is more than anything here takes, even on a busy machine and
+	// with the race detector. What is to take too long gets a limit of its own.
+	patience = 2 * time.Minute
+	// endlessBegan is the file that an endless drawing makes in its home.
+	endlessBegan = "endless-began"
+)
+
 func newDrawer(t *testing.T) *drawer {
 	t.Helper()
 	program, err := os.Executable()
@@ -60,7 +76,7 @@ func newDrawer(t *testing.T) *drawer {
 	home := t.TempDir() // made now, since a process can start after the test
 	d := &drawer{
 		command: func() *exec.Cmd { return newCommand(program, home) },
-		limit:   20 * time.Second, // more than anything here takes, even on a busy machine
+		limit:   patience,
 		grace:   5 * time.Second,
 		wait:    (*exec.Cmd).Wait,
 		log:     slog.New(slog.DiscardHandler),
@@ -91,6 +107,16 @@ func draws(t *testing.T, d *drawer) {
 	}
 }
 
+// drawsEndlessly waits until an endless drawing goes on.
+func drawsEndlessly(t *testing.T, d *drawer) {
+	t.Helper()
+	home, _ := strings.CutPrefix(d.command().Env[1], "HOME=")
+	waitFor(t, "the endless drawing begins", func() bool {
+		_, err := os.Stat(filepath.Join(home, endlessBegan))
+		return err == nil
+	})
+}
+
 // pid is the process that draws.
 func pid(t *testing.T, d *drawer) int {
 	t.Helper()
@@ -105,7 +131,7 @@ func gone(pid int) bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) 
 
 func waitFor(t *testing.T, what string, f func() bool) {
 	t.Helper()
-	for end := time.Now().Add(20 * time.Second); !f(); time.Sleep(2 * time.Millisecond) {
+	for end := time.Now().Add(patience); !f(); time.Sleep(2 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatalf("still not: %s", what)
 		}
@@ -136,7 +162,7 @@ func TestDrawsAfterEndless(t *testing.T) {
 	if !gone(first) {
 		t.Error("the process goes on")
 	}
-	d.limit = 20 * time.Second
+	d.limit = patience
 	draws(t, d)
 }
 
@@ -214,7 +240,7 @@ func TestKilledFromOutside(t *testing.T) {
 		_, err := d.draw(t.Context(), ask("endless"), nil)
 		result <- err
 	}()
-	time.Sleep(50 * time.Millisecond)
+	drawsEndlessly(t, d) // before, it would be a process with nothing to do
 	if err := syscall.Kill(first, syscall.SIGKILL); err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +279,7 @@ func TestClose(t *testing.T) {
 		_, err := d.draw(ctx, ask("endless"), nil)
 		result <- err
 	}()
-	time.Sleep(20 * time.Millisecond)
+	drawsEndlessly(t, d)
 	cancel()
 	d.close()
 	if err := <-result; !errors.Is(err, context.Canceled) {
@@ -276,7 +302,7 @@ func TestEndsWithTheViewer(t *testing.T) {
 	if err := render.WriteRequest(p.in, ask("endless"), nil); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(20 * time.Millisecond)
+	drawsEndlessly(t, d)
 	_ = p.in.Close()
 	waitFor(t, "the process ends", func() bool { return gone(first) })
 }
@@ -330,7 +356,7 @@ func TestStartThatHangs(t *testing.T) {
 	}
 	close(release)
 	waitFor(t, "those that started late end", func() bool { d.mu.Lock(); defer d.mu.Unlock(); return d.running == 0 })
-	d.limit = 20 * time.Second
+	d.limit = patience
 	draws(t, d)
 
 	// Closing does not wait for a start either

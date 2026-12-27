@@ -411,6 +411,7 @@ func TestProgram(t *testing.T) {
 	}
 	changed := make(chan struct{}, 9)
 	p := New(Options{Program: program, Home: t.TempDir(), Changed: func() { changed <- struct{}{} }, Log: slog.New(slog.DiscardHandler)})
+	p.drawer.limit = patience
 	defer p.Close()
 	w := need(render.Source{File: path})
 	p.Want([]Want{w})
