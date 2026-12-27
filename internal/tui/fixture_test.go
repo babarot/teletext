@@ -68,7 +68,7 @@ type world struct {
 	folder *folder // the files that are not open, or nil
 	disk   *disk   // where the document is
 	disks  []*disk // of all documents, that one the first
-	conf   chan config.File
+	conf   *configFile
 	colors *finder
 
 	// each is called after every message.
@@ -217,15 +217,83 @@ func (f *finder) Code(ctx context.Context, info, src string) (highlight.Code, er
 	return c, nil
 }
 
-type follower chan config.File
+// configFile is a config file that others write to and that settings are saved in.
+type configFile struct {
+	news chan config.File
 
-func (f follower) Next(ctx context.Context) (config.File, error) {
+	mu    sync.Mutex
+	is    config.File
+	wait  func() time.Duration // before each save
+	fails error                // of a save
+	saves int
+	clip  string // what was copied last
+}
+
+func newConfigFile() *configFile {
+	return &configFile{news: make(chan config.File, 1), is: config.File{Settings: config.Default()}, wait: at0}
+}
+
+func (c *configFile) Next(ctx context.Context) (config.File, error) {
 	select {
-	case c := <-f:
-		return c, nil
+	case f := <-c.news:
+		return f, nil
 	case <-ctx.Done():
 		return config.File{}, context.Cause(ctx)
 	}
+}
+
+func (c *configFile) Save(_ context.Context, changes []config.Change) (config.File, error) {
+	c.mu.Lock()
+	wait := c.wait
+	c.saves++
+	c.mu.Unlock()
+	time.Sleep(wait())
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.fails != nil {
+		return config.File{}, c.fails
+	}
+	for _, ch := range changes {
+		d, _ := config.Find(ch.Name)
+		if err := d.Set(&c.is.Settings, ch.Value); err != nil {
+			return config.File{}, err
+		}
+	}
+	c.is.Reading++
+	return c.is, nil
+}
+
+// write has the file say src. Whoever waits is told, unless there is news that
+// nobody took yet.
+func (c *configFile) write(src string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.news) > 0 {
+		return false
+	}
+	n := c.is.Reading + 1
+	c.is = config.Parse([]byte(src))
+	c.is.Reading = n
+	c.news <- c.is
+	return true
+}
+
+func (c *configFile) fail(err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.fails = err
+}
+
+func (c *configFile) waits(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.wait = func() time.Duration { return d }
+}
+
+func (c *configFile) saved() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.saves
 }
 
 // requested finds the question what a mode is.
@@ -291,7 +359,7 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
-		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: make(chan config.File), disk: newDisk(src),
+		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: newConfigFile(), disk: newDisk(src),
 			shows: tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10, CellHeight: 20}, easel: newEasel(),
 			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}, hushes: at0}
 		x.noisy.Store(true)
@@ -299,7 +367,7 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 		o := Options{
 			Sources: []Source{{Path: "/k/a.md", File: "/k/a.md", Name: text.Name("a.md"), Dir: "/docs", Read: x.disk.read, Look: x.disk.look}},
 			Live:    config.NewLive(config.Default()),
-			Config:  follower(x.conf),
+			Config:  x.conf,
 			Colors:  x.colors,
 			Pictures: func(changed func(render.Request)) Pictures {
 				x.easel.changed = changed
@@ -375,6 +443,10 @@ func (x *world) took(msg tea.Msg) {
 	}
 	v := reflect.ValueOf(msg)
 	switch v.Type() {
+	case reflect.TypeOf(tea.SetClipboard("")()):
+		x.conf.mu.Lock()
+		x.conf.clip = v.String()
+		x.conf.mu.Unlock()
 	case reflect.TypeOf(tea.RequestBackgroundColor()):
 		x.asked.Add(1)
 		if is := x.worn().back; is != nil {
@@ -563,7 +635,10 @@ func (x *world) clickOn(s string) {
 
 // sets has the config file say what src does.
 func (x *world) sets(src string) {
-	x.conf <- config.Parse([]byte(src))
+	x.t.Helper()
+	if !x.conf.write(src) {
+		x.t.Fatal("nobody follows the config file")
+	}
 	x.settle()
 }
 

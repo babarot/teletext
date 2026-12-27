@@ -17,6 +17,7 @@ type subject int
 
 const (
 	aboutConfig subject = iota
+	aboutSaving
 	aboutHeading
 	aboutFonts
 	aboutEditor

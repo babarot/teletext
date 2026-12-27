@@ -45,6 +45,10 @@ func panelParts() []panelPart {
 type panel struct {
 	m    *model
 	rows []panelRow
+	// reads tells that the rows are only to be read, as the settings could not be
+	// saved. chosen is the setting that was before.
+	reads  bool
+	chosen any
 }
 
 // panelRow is a setting, or something to read.
@@ -76,17 +80,18 @@ func (p *panel) ID(i int) any {
 }
 
 func (p *panel) Hints() []popup.Hint {
-	return []popup.Hint{{Key: "r", Says: text.Const("r"), Does: text.Const("revert")}}
+	if p.reads {
+		return byHandHints()
+	}
+	return []popup.Hint{{Key: "s", Says: text.Const("s"), Does: text.Const("save")}, {Key: "r", Says: text.Const("r"), Does: text.Const("revert")}}
 }
 
 func (p *panel) Note() text.Line {
-	n := 0
-	for _, r := range p.rows {
-		if r.unsaved {
-			n++
-		}
-	}
-	if n == 0 {
+	n := len(p.m.live.Unsaved())
+	switch s := p.m.saving; {
+	case s != nil && s.slow && !p.reads:
+		return text.Const("Saving…")
+	case n == 0:
 		return text.Line{}
 	}
 	return text.Concat(settingCount(n), text.Const(" not saved"))
@@ -119,6 +124,12 @@ func (p *panel) Press(target any) tea.Cmd {
 func (p *panel) Key(name string, i int) (tea.Cmd, bool) {
 	action, _ := p.m.settings.Keys.Lookup(name)
 	switch {
+	case p.reads && name == "y":
+		return p.copyLines(), true
+	case p.reads && action != keymap.Settings:
+		return nil, false
+	case name == "s":
+		return p.m.save(), true
 	case name == "r":
 		p.m.live.Revert()
 		return p.m.apply(), true
@@ -193,12 +204,30 @@ func panelItems() (items []*config.Setting, titles []string) {
 
 // update has the rows follow the settings, whatever changed them.
 func (p *panel) update() tea.Cmd {
-	m := p.m
-	p.rows = p.mistakes(m.over.box.Rect(m.popupScreen()).W - 2)
+	m, box := p.m, p.m.over.box
 	unsaved := map[string]bool{}
 	for _, c := range m.live.Unsaved() {
 		unsaved[c.Name] = true
 	}
+	if len(unsaved) == 0 {
+		m.refused = nil // there is nothing to put there any more
+	}
+	if is := m.refused != nil; is != p.reads {
+		if p.reads = is; !is {
+			box.Choice.Choose(p.chosen)
+		} else {
+			if i := box.Choice.Row(); i >= 0 && i < len(p.rows) {
+				p.chosen = p.ID(i)
+			}
+			box.Choice.First()
+		}
+	}
+	w := box.Rect(m.popupScreen()).W - 2
+	if p.reads {
+		p.rows = p.byHand(w)
+		return nil
+	}
+	p.rows = p.mistakes(w)
 	items, titles := panelItems()
 	for _, d := range items {
 		if d == nil {

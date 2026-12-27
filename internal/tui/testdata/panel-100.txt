@@ -31,7 +31,7 @@
     │   D --> E                             │  Release                                           │
                                             │   release.check                             ‹ on › │
     This is how the response time changed. I│                                                    │
-                                            │ r revert                                           │
+                                            │ s save   r revert                                  │
     Could not draw this image. Showing its s╰────────────────────────────────────────────────────╯
     │ ![How the response time changed](images/latency.svg)
 
@@ -75,7 +75,7 @@
     │   C --> E[Follow it]                  │  Release                                           │
     │   D --> E                             │   release.check                             ‹ on › │
                                             │ 1 setting not saved                                │
-    This is how the response time changed. I│ r revert                                           │
+    This is how the response time changed. I│ s save   r revert                                  │
                                             ╰────────────────────────────────────────────────────╯
     Could not draw this image. Showing its source
     │ ![How the response time changed](images/latency.svg)
@@ -124,7 +124,7 @@
     Could not draw this image. Showing its s│  Release                                           │
     │ ![How the response time changed](image│   release.check                             ‹ on › │
                                             │ 1 setting not saved                                │
-    The steps                               │ r revert                                           │
+    The steps                               │ s save   r revert                                  │
     ─────────                               ╰────────────────────────────────────────────────────╯
 
     1. Narrow down the time

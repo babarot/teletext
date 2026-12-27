@@ -32,6 +32,8 @@ type model struct {
 	// problems are the mistakes in the config file, as of a reading of it.
 	problems []config.Problem
 	reading  int
+	saving   *saving // or nil
+	refused  error   // why they cannot be saved, until that was read
 	actions  map[keymap.Action]func(*model) tea.Cmd
 
 	terminal terminal
@@ -167,6 +169,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onLent(msg)
 	case configMsg:
 		return m.onConfig(msg.file)
+	case savedMsg:
+		return m.onSaved(msg.of)
 	}
 	return nil
 }

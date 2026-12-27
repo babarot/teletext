@@ -182,12 +182,10 @@ var steps = []step{
 			}
 			fmt.Fprintf(&b, "%s = %v\n", d.Name, v)
 		}
-		select {
-		case s.conf <- config.Parse([]byte(b.String())):
-			return strings.ReplaceAll(b.String(), "\n", "; ")
-		default:
+		if !s.conf.write(b.String()) {
 			return "not looked for"
 		}
+		return strings.ReplaceAll(b.String(), "\n", "; ")
 	}},
 	{"cell", 2, false, func(s *sim) string {
 		high := 8 + 4*s.r.IntN(8)

@@ -12,7 +12,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/editor"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
@@ -464,7 +463,7 @@ func TestEditBetween(t *testing.T) {
 			x.easel.draw = func(render.Request) (picture.State, time.Duration) { return drawn(200, 100), time.Second }
 			x.editor.do = func() {
 				x.wears(day)
-				go func() { x.conf <- config.Parse([]byte("text.headings = \"hashes\"\n")) }()
+				x.conf.write("text.headings = \"hashes\"\n")
 				time.Sleep(10 * time.Second)
 				x.disk.write(now)
 				x.msgs <- tea.WindowSizeMsg{Width: 64, Height: 16}

@@ -1,0 +1,44 @@
+  ≡ Files 1    a.md
+
+  ▸ front matter title, owner, updated, tags
+
+  An example: finding a slow response
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  One day after lunch, people wrote that the
+  page with the orders was slow. This document
+  shows how to get from there to the cause with
+  kelp, in the order it was done. The numbers
+  and names are all made up for the explanation.
+
+  The first thing is to narrow down when it
+  became slow. A day of logs has about 1.2
+  million lines, and nobody finds anything by
+  reading from the top. kelp reads several files
+  in the order of time, so that records in files
+  of their own, such as web.log and db.log,
+╭─ Settings ──────────━━━━━────────────────── × ─╮
+│  Not saved: it cannot be written: it is in the │
+│  Nix store                                     │
+│  /nix/store/0123456789-home-manager-files/.con │
+│  fig/teletext/config.toml                      │
+│                                                │
+│  Put these in your Nix config:                 │
+│    [text]                                      │
+│    width = 80                                  │
+│                                                │
+│    [code]                                      │
+│    wrap = false                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│                                                │
+│ 2 settings not saved                           │
+│ y copy   Esc back                              │
+ Cannot write config.toml. Add the lines yourself

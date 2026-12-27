@@ -26,7 +26,7 @@ type Options struct {
 	// Live is the settings, with what the flags ask for being tried.
 	Live     *config.Live
 	Problems []config.Problem // the mistakes in the config file
-	Config   Follower         // tells when the config file changed, or nil
+	Config   Follower         // the config file, or nil
 	Colors   Highlighter
 	// Pictures starts what draws the pictures. It calls changed with each that
 	// was drawn or that failed, from any goroutine.
@@ -62,7 +62,11 @@ type Source struct {
 
 // Follower is a *config.Follower.
 type Follower interface {
+	// Next waits for the file to change, and gives it.
 	Next(ctx context.Context) (config.File, error)
+	// Save makes the changes in the file, and gives it as it is then. Nothing
+	// was changed when there is an error.
+	Save(ctx context.Context, changes []config.Change) (config.File, error)
 }
 
 // Highlighter is a *highlight.Highlighter.
@@ -84,7 +88,7 @@ func Run(ctx context.Context, o Options) error {
 	// What was sent to it last may have come after the renderer put it back
 	_, _ = io.WriteString(o.Out, quiet)
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
-		return nil // it was asked to end from outside
+		err = nil // it was asked to end from outside
 	}
-	return err
+	return errors.Join(err, m.finishSave())
 }
