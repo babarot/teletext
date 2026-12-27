@@ -1,0 +1,1113 @@
+{
+  "$id": "https://github.com/babarot/teletext/releases/latest/download/config.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "description": "The settings of teletext.",
+  "properties": {
+    "code": {
+      "additionalProperties": false,
+      "description": "How code blocks are drawn.",
+      "properties": {
+        "frame": {
+          "default": "bar",
+          "description": "What is around code: a bar at its left, a frame, a ground of its own, or nothing.",
+          "enum": [
+            "bar",
+            "box",
+            "fill",
+            "none"
+          ],
+          "type": "string"
+        },
+        "numbers": {
+          "default": false,
+          "description": "Number the lines of code.",
+          "type": "boolean"
+        },
+        "wrap": {
+          "default": true,
+          "description": "Wrap long lines of code. Without it they are cut, and scroll sideways.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "details": {
+      "additionalProperties": false,
+      "description": "Parts of a document that fold, which are <details> in HTML.",
+      "properties": {
+        "start": {
+          "default": "auto",
+          "description": "How they are at first: auto opens those that the document says are open.",
+          "enum": [
+            "auto",
+            "open",
+            "closed"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "end_space": {
+      "default": true,
+      "description": "Leave space below the end of a document, so that its last lines can be read higher up.",
+      "type": "boolean"
+    },
+    "files": {
+      "additionalProperties": false,
+      "description": "How several files are shown.",
+      "properties": {
+        "open_in": {
+          "default": "new_tab",
+          "description": "Where a file opens that is chosen in the tree or a list.",
+          "enum": [
+            "new_tab",
+            "same_tab"
+          ],
+          "type": "string"
+        },
+        "view": {
+          "default": "tabs",
+          "description": "How to go from file to file: tabs at the top, a tree at the left, or a tree that opens over the text.",
+          "enum": [
+            "tabs",
+            "sidebar",
+            "overlay"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "fonts": {
+      "additionalProperties": false,
+      "description": "The fonts of diagrams and math, by the name of their family.",
+      "properties": {
+        "japanese": {
+          "default": "",
+          "description": "The font of Japanese characters. Empty, teletext looks for one on this computer.",
+          "type": "string"
+        },
+        "latin": {
+          "default": "",
+          "description": "The font of Latin letters. Empty, it is the one that comes with teletext.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "front_matter": {
+      "default": "folded",
+      "description": "The YAML or TOML at the top of a document.",
+      "enum": [
+        "folded",
+        "shown",
+        "hidden"
+      ],
+      "type": "string"
+    },
+    "images": {
+      "additionalProperties": false,
+      "description": "Pictures, diagrams and math.",
+      "properties": {
+        "remote": {
+          "default": true,
+          "description": "Get pictures from the web.",
+          "type": "boolean"
+        },
+        "size": {
+          "default": "normal",
+          "description": "The size of diagrams and math, which goes with that of the terminal's font.",
+          "enum": [
+            "small",
+            "normal",
+            "large"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "keys": {
+      "additionalProperties": false,
+      "description": "The keys.",
+      "properties": {
+        "add_bookmark": {
+          "default": [
+            "m"
+          ],
+          "description": "Add a bookmark",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "back": {
+          "default": [
+            "H"
+          ],
+          "description": "Back",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "bookmarks": {
+          "default": [
+            "'"
+          ],
+          "description": "Bookmarks",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "close_others": {
+          "default": [],
+          "description": "Close the other tabs",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "close_tab": {
+          "default": [
+            "x"
+          ],
+          "description": "Close the tab",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "code_left": {
+          "default": [
+            "h",
+            "left"
+          ],
+          "description": "Scroll code left",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "code_right": {
+          "default": [
+            "l",
+            "right"
+          ],
+          "description": "Scroll code right",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "collapse_all": {
+          "default": [
+            "C"
+          ],
+          "description": "Collapse all details",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "commands": {
+          "default": [
+            ":"
+          ],
+          "description": "Find a command by name",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "copy": {
+          "default": [
+            "y"
+          ],
+          "description": "Copy the selected text",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "down": {
+          "default": [
+            "j",
+            "down"
+          ],
+          "description": "Down one line",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "edit": {
+          "default": [
+            "e"
+          ],
+          "description": "Open here in your editor",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "end": {
+          "default": [
+            "G",
+            "end"
+          ],
+          "description": "Go to the end",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "expand_all": {
+          "default": [
+            "O"
+          ],
+          "description": "Expand all details",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "file_tree": {
+          "default": [
+            "f"
+          ],
+          "description": "Browse files in a tree",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "find_file": {
+          "default": [
+            "P",
+            "ctrl+p"
+          ],
+          "description": "Find a file by name",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "forward": {
+          "default": [
+            "L"
+          ],
+          "description": "Forward",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "keys": {
+          "default": [
+            "?"
+          ],
+          "description": "Keys",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "move_tab_left": {
+          "default": [
+            "{"
+          ],
+          "description": "Move the tab left",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "move_tab_right": {
+          "default": [
+            "}"
+          ],
+          "description": "Move the tab right",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "narrower": {
+          "default": [
+            "<"
+          ],
+          "description": "Narrower text",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "next_heading": {
+          "default": [
+            "]"
+          ],
+          "description": "Next heading",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "next_link": {
+          "default": [
+            "n"
+          ],
+          "description": "Next link or toggle",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "next_tab": {
+          "default": [
+            "tab"
+          ],
+          "description": "Next tab",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "open_all": {
+          "default": [],
+          "description": "Open all other files",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "open_in_new_tab": {
+          "default": [
+            "t",
+            "ctrl+enter"
+          ],
+          "description": "Open the link in a new tab",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "outline": {
+          "default": [
+            "o"
+          ],
+          "description": "Outline",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "page_down": {
+          "default": [
+            "space",
+            "pgdown"
+          ],
+          "description": "Down one page",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "page_up": {
+          "default": [
+            "b",
+            "pgup"
+          ],
+          "description": "Up one page",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "prev_heading": {
+          "default": [
+            "["
+          ],
+          "description": "Previous heading",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "prev_link": {
+          "default": [
+            "p"
+          ],
+          "description": "Previous link or toggle",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "prev_tab": {
+          "default": [
+            "shift+tab"
+          ],
+          "description": "Previous tab",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "quit": {
+          "default": [
+            "q"
+          ],
+          "description": "Quit",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "search": {
+          "default": [
+            "/"
+          ],
+          "description": "Search in the document",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "settings": {
+          "default": [
+            ","
+          ],
+          "description": "Settings",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "sort_tabs": {
+          "default": [
+            "s"
+          ],
+          "description": "Switch the order of tabs",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "top": {
+          "default": [
+            "g",
+            "home"
+          ],
+          "description": "Go to the top",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "up": {
+          "default": [
+            "k",
+            "up"
+          ],
+          "description": "Up one line",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "whats_new": {
+          "default": [],
+          "description": "What's new",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
+        "wider": {
+          "default": [
+            ">"
+          ],
+          "description": "Wider text",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        }
+      },
+      "type": "object"
+    },
+    "open": {
+      "additionalProperties": false,
+      "description": "The commands that open a file or a URL.",
+      "properties": {
+        "editor": {
+          "default": "",
+          "description": "The command that opens a file at a line, such as code -g {file}:{line}. In quotes with other words, as in sh -c '…', they are \"$TELETEXT_FILE\" and \"$TELETEXT_LINE\". Empty, it is $VISUAL or $EDITOR.",
+          "type": "string"
+        },
+        "url": {
+          "default": "",
+          "description": "The command that opens a URL, in place of {url}. Empty, teletext chooses one.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "release": {
+      "additionalProperties": false,
+      "description": "New versions of teletext.",
+      "properties": {
+        "check": {
+          "default": true,
+          "description": "Ask GitHub once a day whether there is a new version.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "scrollbar": {
+      "default": "auto",
+      "description": "When to show the scrollbar: auto shows it while the text moves.",
+      "enum": [
+        "auto",
+        "always",
+        "never"
+      ],
+      "type": "string"
+    },
+    "search": {
+      "additionalProperties": false,
+      "description": "The search in a document.",
+      "properties": {
+        "migemo_dict": {
+          "default": "",
+          "description": "The dictionary for finding Japanese text by Latin letters, as a full path or one from ~/. Empty, there is no such search.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "table": {
+      "additionalProperties": false,
+      "description": "How tables are drawn.",
+      "properties": {
+        "frame": {
+          "default": "grid",
+          "description": "The lines of a table: all, only at its top, below its head and at its bottom, or none.",
+          "enum": [
+            "grid",
+            "lines",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "tabs": {
+      "additionalProperties": false,
+      "description": "The line of tabs.",
+      "properties": {
+        "show": {
+          "default": "always",
+          "description": "When to show the tabs: auto shows them when there are two or more.",
+          "enum": [
+            "always",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "sort": {
+          "default": "none",
+          "description": "The order of the tabs at first: as the files were given, or by name.",
+          "enum": [
+            "none",
+            "name"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "text": {
+      "additionalProperties": false,
+      "description": "How the text is laid out.",
+      "properties": {
+        "align": {
+          "default": "center",
+          "description": "Where the text is on a wider screen.",
+          "enum": [
+            "left",
+            "center"
+          ],
+          "type": "string"
+        },
+        "headings": {
+          "default": "underline",
+          "description": "How headings look: with a line below, on a ground of their own, with # before them, or only bold.",
+          "enum": [
+            "underline",
+            "band",
+            "hashes",
+            "plain"
+          ],
+          "type": "string"
+        },
+        "spacing": {
+          "default": "normal",
+          "description": "The blank lines between blocks: only above headings, one, or two.",
+          "enum": [
+            "compact",
+            "normal",
+            "relaxed"
+          ],
+          "type": "string"
+        },
+        "urls": {
+          "default": false,
+          "description": "Show the URL after a link.",
+          "type": "boolean"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 20,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "full"
+              ]
+            }
+          ],
+          "default": 100,
+          "description": "The columns of the text at most."
+        }
+      },
+      "type": "object"
+    },
+    "theme": {
+      "additionalProperties": false,
+      "description": "The colors.",
+      "properties": {
+        "dark": {
+          "anyOf": [
+            {
+              "enum": [
+                "terminal",
+                "github-dark",
+                "catppuccin-mocha",
+                "tokyonight",
+                "gruvbox-dark",
+                "nord"
+              ]
+            },
+            {
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          ],
+          "default": "terminal",
+          "description": "The theme on a dark background, or one of [themes]. terminal is the colors of the terminal itself.",
+          "type": "string"
+        },
+        "light": {
+          "anyOf": [
+            {
+              "enum": [
+                "terminal",
+                "github-light",
+                "catppuccin-latte",
+                "tokyonight-day",
+                "gruvbox-light"
+              ]
+            },
+            {
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          ],
+          "default": "terminal",
+          "description": "The theme on a light background, or one of [themes].",
+          "type": "string"
+        },
+        "mode": {
+          "default": "auto",
+          "description": "Which theme to use: auto follows the background of the terminal, dark and light keep to one.",
+          "enum": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "themes": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "description": "A built-in theme with other colors.",
+        "properties": {
+          "background": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "base": {
+            "default": "terminal",
+            "description": "The built-in theme that this one is made from.",
+            "enum": [
+              "terminal",
+              "github-dark",
+              "catppuccin-mocha",
+              "tokyonight",
+              "gruvbox-dark",
+              "nord",
+              "github-light",
+              "catppuccin-latte",
+              "tokyonight-day",
+              "gruvbox-light"
+            ],
+            "type": "string"
+          },
+          "button": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "button_bg": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "function": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "heading": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "keyword": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "line": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "link": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "muted": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "number": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "selected": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "selected_bg": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "string": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "tab": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "tab_active": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "tab_active_bg": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "tab_bg": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          },
+          "text": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "description": "Themes of your own, for theme.dark and theme.light to name.",
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "terminal",
+            "github-dark",
+            "catppuccin-mocha",
+            "tokyonight",
+            "gruvbox-dark",
+            "nord",
+            "github-light",
+            "catppuccin-latte",
+            "tokyonight-day",
+            "gruvbox-light"
+          ]
+        },
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
+      "type": "object"
+    }
+  },
+  "title": "teletext config.toml",
+  "type": "object"
+}

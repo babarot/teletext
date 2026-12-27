@@ -87,7 +87,10 @@ Layer 1. The actions and their keys.
 
 ### `internal/config`
 
-Layer 2, not written yet. The settings: their table, and the config file: its mistakes, saving to it and reading it again when it changed.
+Layer 2. The settings: their table, and the config file: its mistakes, saving to it and reading it again when it changed.
+
+- Imports: `internal/editor`, `internal/flock`, `internal/near`, `internal/tui/keymap`, `internal/tui/theme`
+- Outside modules: `github.com/pelletier/go-toml/v2`
 
 ### `internal/files`
 

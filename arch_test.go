@@ -144,10 +144,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/config",
-		layer:   2,
-		does:    "The settings: their table, and the config file: its mistakes, saving to it and reading it again when it changed",
-		planned: true,
+		path:     "internal/config",
+		layer:    2,
+		does:     "The settings: their table, and the config file: its mistakes, saving to it and reading it again when it changed",
+		local:    []string{"internal/editor", "internal/flock", "internal/near", "internal/tui/keymap", "internal/tui/theme"},
+		external: []string{"github.com/pelletier/go-toml/v2"},
 	},
 
 	{

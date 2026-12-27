@@ -24,6 +24,12 @@ archives:
       - LICENSE
       - THIRD_PARTY_LICENSES
 
+# This is what a new config file names as its schema. The checksums are of the
+# archives unless told of it
+checksum:
+  extra_files:
+    - glob: docs/config.schema.json
+
 changelog:
   use: github-native
 
@@ -35,6 +41,8 @@ release:
   use_existing_draft: true
   # A re-run after a failure partway through uploads to the same draft again
   replace_existing_artifacts: true
+  extra_files:
+    - glob: docs/config.schema.json
   footer: >-
     ### Installation
 
