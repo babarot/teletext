@@ -34,6 +34,7 @@ type Options struct {
 
 // Source is a document to show.
 type Source struct {
+	Path    string    // the whole path, or empty for what is no file
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
 	// Read gives all that is in it, and which version that is. It is called

@@ -21,7 +21,7 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 	// about is for what needs a document to do it to.
 	about := func(do func(m *model, d *document) tea.Cmd) func(*model) tea.Cmd {
 		return func(m *model) tea.Cmd {
-			if d := m.doc(); d.rows != nil {
+			if d := m.doc(); d.rows != nil && !d.coming {
 				return do(m, d)
 			}
 			return nil
@@ -35,22 +35,28 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 	}
 	page := func(m *model) int { return max(m.geometry().room-overlap, 1) }
 	return map[keymap.Action]func(*model) tea.Cmd{
-		keymap.Down:        quiet(func(m *model, d *document) { d.scroll(m, d.top+1) }),
-		keymap.Up:          quiet(func(m *model, d *document) { d.scroll(m, d.top-1) }),
-		keymap.PageDown:    quiet(func(m *model, d *document) { d.scroll(m, d.top+page(m)) }),
-		keymap.PageUp:      quiet(func(m *model, d *document) { d.scroll(m, d.top-page(m)) }),
-		keymap.Top:         quiet(func(m *model, d *document) { d.scroll(m, 0) }),
-		keymap.End:         quiet(func(m *model, d *document) { d.scroll(m, d.maxTop(m)) }),
-		keymap.NextHeading: quiet(func(m *model, d *document) { d.heading(m, 1) }),
-		keymap.PrevHeading: quiet(func(m *model, d *document) { d.heading(m, -1) }),
-		keymap.ExpandAll:   quiet(func(m *model, d *document) { d.fold(m, func() { d.foldAll(true) }) }),
-		keymap.CollapseAll: quiet(func(m *model, d *document) { d.fold(m, func() { d.foldAll(false) }) }),
-		keymap.CodeLeft:    about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, -1) }),
-		keymap.CodeRight:   about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, 1) }),
-		keymap.Narrower:    func(m *model) tea.Cmd { return m.stepWidth(-1) },
-		keymap.Wider:       func(m *model) tea.Cmd { return m.stepWidth(1) },
-		keymap.Quit:        quit,
-		keymap.Interrupt:   quit,
+		keymap.Down:         quiet(func(m *model, d *document) { d.scroll(m, d.top+1) }),
+		keymap.Up:           quiet(func(m *model, d *document) { d.scroll(m, d.top-1) }),
+		keymap.PageDown:     quiet(func(m *model, d *document) { d.scroll(m, d.top+page(m)) }),
+		keymap.PageUp:       quiet(func(m *model, d *document) { d.scroll(m, d.top-page(m)) }),
+		keymap.Top:          quiet(func(m *model, d *document) { d.scroll(m, 0) }),
+		keymap.End:          quiet(func(m *model, d *document) { d.scroll(m, d.maxTop(m)) }),
+		keymap.NextHeading:  quiet(func(m *model, d *document) { d.heading(m, 1) }),
+		keymap.PrevHeading:  quiet(func(m *model, d *document) { d.heading(m, -1) }),
+		keymap.ExpandAll:    quiet(func(m *model, d *document) { d.fold(m, func() { d.foldAll(true) }) }),
+		keymap.CollapseAll:  quiet(func(m *model, d *document) { d.fold(m, func() { d.foldAll(false) }) }),
+		keymap.CodeLeft:     about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, -1) }),
+		keymap.CodeRight:    about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, 1) }),
+		keymap.Narrower:     func(m *model) tea.Cmd { return m.stepWidth(-1) },
+		keymap.Wider:        func(m *model) tea.Cmd { return m.stepWidth(1) },
+		keymap.NextTab:      func(m *model) tea.Cmd { return m.stepTab(1) },
+		keymap.PrevTab:      func(m *model) tea.Cmd { return m.stepTab(-1) },
+		keymap.CloseTab:     func(m *model) tea.Cmd { return m.closeTab() },
+		keymap.SortTabs:     func(m *model) tea.Cmd { return m.sortTabs() },
+		keymap.MoveTabLeft:  func(m *model) tea.Cmd { return m.moveTab(-1) },
+		keymap.MoveTabRight: func(m *model) tea.Cmd { return m.moveTab(1) },
+		keymap.Quit:         quit,
+		keymap.Interrupt:    quit,
 	}
 }
 

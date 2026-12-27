@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"image/color"
 	"io/fs"
 
 	"github.com/babarot/teletext/internal/config"
@@ -22,7 +23,7 @@ const (
 
 // geometry is where the parts of the screen are.
 type geometry struct {
-	above  int // rows before the text
+	above  int // rows before the text, with that of the tabs
 	room   int // rows of the text
 	margin int // cells kept free on each side of it
 }
@@ -31,6 +32,9 @@ func (m *model) geometry() geometry {
 	g := geometry{above: 1, margin: 4}
 	if m.w < narrow {
 		g.margin = 2
+	}
+	if m.hasTabs() {
+		g.above++
 	}
 	g.room = max(m.h-g.above, 0)
 	return g
@@ -56,50 +60,67 @@ func (m *model) left(width int) int {
 
 // screen draws the screen as it is now, and changes nothing.
 func (m *model) screen() draw.View {
-	v := draw.View{Lines: make([]draw.Line, m.h)}
 	if m.terminal.waits {
-		for y := range v.Lines {
-			v.Lines[y] = draw.Blank(m.w, nil)
-		}
-		return v
+		return m.blank(nil)
 	}
-	ground, g := m.theme.Page.Ground, m.geometry()
+	v := m.blank(m.theme.Page.Ground)
+	if m.doc().coming {
+		m.drawComing(&v)
+	} else {
+		m.drawText(&v)
+		m.drawBar(&v)
+	}
+	m.drawTabs(&v)
+	m.drawMessage(&v)
+	return v
+}
+
+// blank is a screen without anything on it.
+func (m *model) blank(ground color.Color) draw.View {
+	v := draw.View{Lines: make([]draw.Line, m.h)}
 	for y := range v.Lines {
 		v.Lines[y] = draw.Blank(m.w, ground)
 	}
-	d := m.doc()
-	put := func(y, x int, l draw.Line) {
-		l = m.pen.Fit(l, min(l.Width(), max(m.w-barCells-x, 0)), ground)
-		v.Lines[y] = m.pen.Fit(draw.Join(draw.Blank(min(x, m.w), ground), l), m.w, ground)
-	}
+	return v
+}
+
+// drawText draws the rows of the document that are on the screen, or why there
+// are none.
+func (m *model) drawText(v *draw.View) {
+	ground, g, d := m.theme.Page.Ground, m.geometry(), m.doc()
 	switch {
 	case d.doc == nil && d.err != nil:
 		w := m.textWidth()
 		for i, l := range m.pen.WrapWords(WhyNot(d.src.Name, d.err), w) {
 			if i < g.room {
-				put(g.above+i, m.left(w), m.pen.Line(draw.Run{Text: l, Ink: m.theme.Error, Ground: ground}))
+				m.put(v, g.above+i, m.left(w), m.pen.Line(draw.Run{Text: l, Ink: m.theme.Error, Ground: ground}))
 			}
 		}
-	case d.rows == nil && m.slow && g.room > 0:
-		put(g.above, m.left(m.textWidth()), m.pen.Line(draw.Run{Text: text.Const("Loading…"), Ink: m.theme.Muted, Ground: ground}))
 	case d.rows != nil:
 		x, p := m.left(d.plan.width), m.painter()
 		for i, r := range d.rows.Rows(d.top, d.top+g.room) {
 			l := p.row(r)
-			put(g.above+i, x, l)
+			m.put(v, g.above+i, x, l)
 			if r.Fold != layout.NoFold {
 				v.Places = append(v.Places, draw.Place{X: x, Y: g.above + i, W: l.Width(), H: 1, Target: foldPlace{r.Block}})
 			}
 		}
 	}
-	m.drawBar(&v)
-	m.drawMessage(&v)
-	return v
+}
+
+// put has l be row y, from column x on.
+func (m *model) put(v *draw.View, y, x int, l draw.Line) {
+	ground := m.theme.Page.Ground
+	l = m.pen.Fit(l, min(l.Width(), max(m.w-barCells-x, 0)), ground)
+	v.Lines[y] = m.pen.Fit(draw.Join(draw.Blank(min(x, m.w), ground), l), m.w, ground)
 }
 
 // drawMessage lays what there is to say over the last row.
 func (m *model) drawMessage(v *draw.View) {
 	says, wrong := m.message.line()
+	if d := m.doc(); says.String() == "" && d.unsure && !d.coming {
+		says = text.Const("Showing the last version read, waiting for the file")
+	}
 	if says.String() == "" || m.h == 0 {
 		return
 	}

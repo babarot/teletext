@@ -115,6 +115,9 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 			}
 			s.Read = once(func() (string, error) { return src, err })
 		} else {
+			if s.Path, err = filepath.Abs(d.path); err != nil {
+				return nil, failure{err}
+			}
 			var again bool
 			if again, err = files.Check(d.path); again {
 				s.Read, s.Look = files.At(d.path).Read, files.At(d.path).Look

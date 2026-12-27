@@ -68,16 +68,18 @@ func (m *model) pressed(target any) tea.Cmd {
 		m.doc().foldOne(m, t.block)
 	case messagePlace:
 		m.message.clear()
+	case tabPlace:
+		return m.choose(t.of)
+	case arrowPlace:
+		m.moveRow(t.by)
 	}
 	return nil
 }
 
-// onWheel scrolls. Sideways, or with shift, it moves code that is not wrapped.
+// onWheel scrolls, or on the row of tabs, moves that. Sideways, or with shift, it
+// moves code that is not wrapped.
 func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 	d := m.doc()
-	if d.rows == nil {
-		return nil
-	}
 	rows, code := 0, 0
 	switch e.Button {
 	case tea.MouseWheelUp:
@@ -91,6 +93,13 @@ func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 	}
 	if e.Mod.Contains(tea.ModShift) && rows != 0 {
 		rows, code = 0, rows
+	}
+	if rows != 0 && e.Y == 0 && m.hasTabs() {
+		m.moveRow(rows)
+		return nil
+	}
+	if d.rows == nil || d.coming {
+		return nil
 	}
 	if code != 0 && !m.settings.Code.Wrap {
 		return m.moveCode(d, code)

@@ -1,4 +1,5 @@
 === page 1
+  a.md
 
   ▸ front matter title, tags
 
@@ -48,9 +49,10 @@
 
   │ func Hello(name string) string { return "h
   │ ello, " + name + "\t日本語の文字列" }
-  │
 === page 2
+  a.md
 
+  │ func Hello(name string) string { return "h │
   │ ello, " + name + "\t日本語の文字列" }      │
   │                                            │
   │ //     tab                                 │
@@ -66,8 +68,8 @@
   ├────────────┼──────────┼──────────────────┤ │
   │ 注文の一覧 │ 2,314 ms │  code and more   │ │
   │            │          │ text than there  │ │
-  │            │          │   is room for    │ │
-  ├────────────┼──────────┼──────────────────┤ │
+  │            │          │   is room for    │ ┃
+  ├────────────┼──────────┼──────────────────┤ ┃
   │ b          │        1 │       link       │ ┃
   └────────────┴──────────┴──────────────────┘ ┃
                                                ┃
@@ -83,9 +85,9 @@
   Details                                      ┃
   ───────                                      ┃
                                                ┃
-  ▸ Closed summary                             ┃
-                                               ┃
-  ▾ Open summary                               ┃
+  ▸ Closed summary                             │
+                                               │
+  ▾ Open summary                               │
   │                                            │
   │ Text in it.                                │
   │                                            │
@@ -98,11 +100,9 @@
                     centered                   │
                                                │
   Could not draw this image. Showing its       │
-  source                                       │
-  │ ![A picture](a.png)                        │
 === page 3
+  a.md
 
-                                               │
   Term                                         │
     What it means, in some more words than fit │
     on one row.                                │
@@ -133,7 +133,7 @@
                                                │
                                                │
                                                │
-                                               ┃
+                                               │
                                                ┃
                                                ┃
                                                ┃

@@ -18,7 +18,6 @@ type subject int
 const (
 	aboutConfig subject = iota
 	aboutHeading
-	aboutFiles
 	subjects
 )
 
@@ -67,9 +66,3 @@ func (m *model) say(l text.Line) tea.Cmd {
 // warn tells that something is wrong, or with an empty line that it no longer
 // is.
 func (m *model) warn(about subject, l text.Line) { m.message.warnings[about] = l }
-
-// notShown is for the files that were named and have no place to be shown in
-// before there are tabs.
-func notShown(n int) text.Line {
-	return text.Concat(text.Const("Showing the first of "), text.Int(n), text.Const(" files, tabs are not there yet"))
-}

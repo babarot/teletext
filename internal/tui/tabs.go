@@ -1,0 +1,307 @@
+package tui
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/files"
+	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
+)
+
+const (
+	// nameCells is the most that the name on a tab takes, and tabCells what a tab
+	// has around it: a cell on each side, and two for a mark.
+	nameCells = 28
+	tabCells  = 4
+	// arrowCells is the width of each arrow.
+	arrowCells = 4
+)
+
+// tabs is the row of tabs, one for each document.
+type tabs struct {
+	given []*document // in the order they were given, or moved to
+	sort  string      // the setting that the documents are in the order of
+	pen   draw.Pen    // that the names were measured with
+	first int         // the first tab that is seen
+	// free tells that the row was moved by itself, so that the chosen tab need
+	// not be seen.
+	free bool
+}
+
+// tab is what a document is called on its tab.
+type tab struct {
+	name  text.Line
+	cells int
+}
+
+// tabPlace is a tab, and arrowPlace what moves the row of them.
+type (
+	tabPlace   struct{ of *document }
+	arrowPlace struct{ by int }
+)
+
+// hasTabs reports whether the row is on the screen.
+func (m *model) hasTabs() bool { return m.settings.Tabs.Show == "always" || len(m.docs) > 1 }
+
+func (m *model) beginTabs() {
+	m.tabs.given, m.tabs.sort = slices.Clone(m.docs), "none"
+	m.arrange()
+	m.nameTabs()
+}
+
+// setTabs has the row be as the settings, the terminal and the screen ask for,
+// whatever changed them.
+func (m *model) setTabs() {
+	m.arrange()
+	if m.tabs.pen != m.pen {
+		m.nameTabs()
+	}
+	m.tabs.first, _ = m.seenTabs()
+}
+
+// arrange puts the documents in the order that the settings ask for.
+func (m *model) arrange() {
+	by := m.settings.Tabs.Sort
+	if by == m.tabs.sort {
+		return
+	}
+	m.tabs.sort, m.tabs.free = by, false
+	m.docs = slices.Clone(m.tabs.given)
+	if by == "name" {
+		slices.SortStableFunc(m.docs, func(a, b *document) int { return files.ByName(a.path(), b.path()) })
+	}
+}
+
+// path is where the document is, or the name of one that is no file.
+func (d *document) path() string {
+	if d.src.Path == "" {
+		return d.src.Name.String()
+	}
+	return d.src.Path
+}
+
+// nameTabs finds what each document is called: by the name of its file, and where
+// others have the same, by as many of its directories as tell it from them.
+func (m *model) nameTabs() {
+	m.tabs.pen = m.pen
+	names := map[*document]string{}
+	same := slices.Clone(m.docs)
+	for depth := 1; len(same) > 0; depth++ {
+		by := map[string][]*document{}
+		for _, d := range same {
+			names[d] = lastOf(d.src.Path, depth)
+			by[names[d]] = append(by[names[d]], d)
+		}
+		same = nil
+		for name, ds := range by {
+			for _, d := range ds {
+				if len(ds) > 1 && name != d.src.Path {
+					same = append(same, d)
+				}
+			}
+		}
+	}
+	for d, name := range names {
+		l := text.Name(name)
+		if d.src.Path == "" {
+			l = d.src.Name
+		}
+		if m.pen.Width(l) > nameCells {
+			l = text.Concat(l.Slice(0, m.pen.Part(l, 0, nameCells-1).End), text.Const("…"))
+		}
+		d.tab = tab{l, m.pen.Width(l)}
+	}
+}
+
+// lastOf is the last n names of a path, or all of it when it has no more.
+func lastOf(path string, n int) string {
+	at := len(path)
+	for range n {
+		if at = strings.LastIndexByte(path[:at], filepath.Separator); at < 0 {
+			return path
+		}
+	}
+	return path[at+1:]
+}
+
+// stepTab goes to the next document or the one before, around the ends.
+func (m *model) stepTab(by int) tea.Cmd {
+	n := len(m.docs)
+	return m.choose(m.docs[(m.tabAt()+by+n)%n])
+}
+
+// tabAt is where the document on the screen is among all.
+func (m *model) tabAt() int { return slices.Index(m.docs, m.shown) }
+
+// closeTab closes the document on the screen, and goes to the one after it or, at
+// the end, to the one before.
+func (m *model) closeTab() tea.Cmd {
+	if len(m.docs) == 1 {
+		return m.say(text.Const("Last tab. Press q to quit"))
+	}
+	d, at := m.shown, m.tabAt()
+	is := func(o *document) bool { return o == d }
+	m.docs = slices.DeleteFunc(m.docs, is)
+	m.tabs.given = slices.DeleteFunc(m.tabs.given, is)
+	m.nameTabs()
+	return m.choose(m.docs[min(at, len(m.docs)-1)])
+}
+
+// sortTabs goes from one order to the other.
+func (m *model) sortTabs() tea.Cmd {
+	to, says := "name", text.Const("Tabs sorted by name")
+	if m.settings.Tabs.Sort == "name" {
+		to, says = "none", text.Const("Tabs in the order given")
+	}
+	return tea.Batch(m.try("tabs.sort", to), m.say(says))
+}
+
+// moveTab moves the tab of the document on the screen. From then on the order is
+// the one that is seen.
+func (m *model) moveTab(by int) tea.Cmd {
+	at := m.tabAt()
+	to := at + by
+	if to < 0 || to >= len(m.docs) {
+		return nil
+	}
+	m.docs[at], m.docs[to] = m.docs[to], m.docs[at]
+	m.tabs.given, m.tabs.sort, m.tabs.free = slices.Clone(m.docs), "none", false
+	return m.try("tabs.sort", "none")
+}
+
+// moveRow moves the row, and leaves the document on the screen.
+func (m *model) moveRow(by int) {
+	m.tabs.first += by
+	m.tabs.free = true
+}
+
+// tabLead is what stands before the tabs.
+func (m *model) tabLead() draw.View {
+	return draw.View{Lines: []draw.Line{draw.Blank(1, m.theme.Page.Ground)}}
+}
+
+// tabRoom is how many cells there are for the tabs. The last one of the screen is
+// not for them.
+func (m *model) tabRoom() int { return max(m.w-m.tabLead().Lines[0].Width()-1, 0) }
+
+// seenTabs is which tabs are seen, from the first up to the end, and those are all
+// when there is room. One of them is there also when it has to be cut.
+func (m *model) seenTabs() (first, end int) {
+	n, room, all := len(m.docs), m.tabRoom(), 0
+	for _, d := range m.docs {
+		all += d.tab.cells + tabCells
+	}
+	if all <= room {
+		return 0, n
+	}
+	room = max(room-2*arrowCells, 0)
+	// from is the first of the tabs that end with the one at i, and fit
+	from := func(i int) int {
+		cells := m.docs[i].tab.cells + tabCells
+		for ; i > 0 && cells+m.docs[i-1].tab.cells+tabCells <= room; i-- {
+			cells += m.docs[i-1].tab.cells + tabCells
+		}
+		return i
+	}
+	first = min(max(m.tabs.first, 0), from(n-1))
+	if at := m.tabAt(); !m.tabs.free {
+		first = min(max(first, from(at)), at)
+	}
+	end = first + 1
+	for cells := m.docs[first].tab.cells + tabCells; end < n; end++ {
+		if cells += m.docs[end].tab.cells + tabCells; cells > room {
+			break
+		}
+	}
+	return first, end
+}
+
+// drawTabs draws the row of tabs.
+func (m *model) drawTabs(v *draw.View) {
+	if !m.hasTabs() || m.h == 0 {
+		return
+	}
+	lead := m.tabLead()
+	l, places := lead.Lines[0], lead.Places
+	add := func(labels ...draw.Label) {
+		more, at := m.pen.Labels(labels...)
+		for _, p := range at.Move(l.Width(), 0) {
+			if n := len(places); n > 0 && places[n-1].Target == p.Target {
+				places[n-1].W += p.W // the parts of one tab
+			} else {
+				places = append(places, p)
+			}
+		}
+		l = draw.Join(l, more)
+	}
+	first, end := m.seenTabs()
+	arrows := end-first < len(m.docs)
+	if arrows {
+		add(m.arrow(-1, first > 0)...)
+	}
+	ground := m.theme.Page.Ground
+	from := l.Width()
+	for _, d := range m.docs[first:end] {
+		add(m.tabLabels(d)...)
+	}
+	if arrows {
+		// The other arrow stands at the end, however many tabs there are
+		wide := max(m.tabRoom()-2*arrowCells, 0)
+		l = m.pen.Fit(l, from+wide, ground)
+		for i, p := range places {
+			places[i].W = min(p.W, from+wide-p.X)
+		}
+		add(m.arrow(1, end < len(m.docs))...)
+	}
+	v.Lines[0] = m.pen.Fit(l, m.w, ground)
+	for _, p := range places {
+		if p.W = min(p.W, m.w-p.X); p.W > 0 {
+			v.Places = append(v.Places, p)
+		}
+	}
+}
+
+// tabLabels are a tab: its name and the room for a mark, which is there without
+// one too, so that a mark moves nothing.
+func (m *model) tabLabels(d *document) []draw.Label {
+	page, fill := m.theme.Page.Ground, m.theme.Tab
+	if d == m.shown {
+		fill = m.theme.TabActive
+	} else if fill.Ground == nil {
+		fill.Ground = page
+	}
+	name := draw.Run{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown}
+	pad := draw.Run{Text: text.Const(" "), Ground: fill.Ground}
+	at := tabPlace{d}
+	return []draw.Label{
+		{Run: pad, Target: at}, {Run: name, Target: at}, {Run: pad, Target: at},
+		{Text: text.Const("  "), Ground: page},
+	}
+}
+
+// arrow is what moves the row to one side, with a sign that there is more there.
+func (m *model) arrow(by int, more bool) []draw.Label {
+	page, at := m.theme.Page.Ground, arrowPlace{by}
+	head, sign, ink := " ‹", "  ", m.theme.Faint
+	if by > 0 {
+		head = "› "
+	}
+	if more {
+		ink = m.theme.Accent
+		if sign = " …"; by > 0 {
+			sign = "… "
+		}
+	}
+	labels := []draw.Label{
+		{Text: text.Code(head), Ink: ink, Ground: page, Bold: more, Target: at},
+		{Text: text.Code(sign), Ink: m.theme.Muted, Ground: page, Target: at},
+	}
+	if by > 0 {
+		slices.Reverse(labels)
+	}
+	return labels
+}

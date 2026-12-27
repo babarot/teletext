@@ -95,7 +95,7 @@ func TestSixteen(t *testing.T) {
 }
 
 func TestFreshStart(t *testing.T) {
-	in(t, 100, 20, "a\n\n---\n\nb\n", nil, func(x *world) {
+	in(t, 100, 20, "a\n\n---\n\nb\n", shown, func(x *world) {
 		if n := x.m.theme.Name; n != "terminal" {
 			t.Errorf("the theme is %s", n)
 		}
@@ -103,11 +103,11 @@ func TestFreshStart(t *testing.T) {
 			t.Errorf("%v is not saved", c)
 		}
 		lines := x.lines()
-		if strings.TrimSpace(lines[0]+lines[19]) != "" {
+		if strings.TrimSpace(lines[0]) != "a.md" || strings.TrimSpace(lines[1]+lines[19]) != "" {
 			t.Errorf("something is said:\n%s", x.screen())
 		}
 		x.has(strings.Repeat("─", 92))
-		if g := grounds(x); len(g) != 1 || g[0] != nil {
+		if g := grounds(x); len(g) != 2 || g[0] != nil || g[1] != ansi.Blue { // and the chosen tab
 			t.Errorf("the screen is filled with %v", g)
 		}
 	})
@@ -302,9 +302,8 @@ func TestMessages(t *testing.T) {
 		o := s.options
 		o.Problems = make([]config.Problem, 3)
 		o.Sources[0].Heading = "b"
-		o.Sources = append(o.Sources, o.Sources[0], o.Sources[0])
 	}, func(x *world) {
-		x.has("config.toml has 3 mistakes (teletext config check lists them) · Heading not found: #b · Showing the first of 3 files, tabs are not there yet")
+		x.has("config.toml has 3 mistakes (teletext config check lists them) · Heading not found: #b")
 	})
 	// Why a document is not formatted is told above its text, and only there
 	in(t, 100, 10, strings.Repeat("a\n", 60_000), nil, func(x *world) {
@@ -430,7 +429,7 @@ func TestSyntax(t *testing.T) {
 		if n := keywords(); n < 9 {
 			t.Errorf("%d pieces are colored:\n%s", n, x.screen())
 		}
-		asked := x.colors.asked
+		asked := x.colors.asked.Load()
 		if asked > 25 {
 			t.Errorf("%d pieces were looked at for one screen", asked)
 		}
@@ -440,8 +439,8 @@ func TestSyntax(t *testing.T) {
 		if n := keywords(); n < 4 {
 			t.Errorf("%d pieces are colored after a change", n)
 		}
-		if x.colors.asked != asked {
-			t.Errorf("%d pieces more were looked at", x.colors.asked-asked)
+		if x.colors.asked.Load() != asked {
+			t.Errorf("%d pieces more were looked at", x.colors.asked.Load()-asked)
 		}
 	})
 }
@@ -467,7 +466,7 @@ func TestPanic(t *testing.T) {
 		for name, f := range map[string]func(){
 			"background": func() { x.m.background(func() tea.Msg { panic(errors.New(secret)) })() },
 			"view":       func() { x.m.h = -1; x.m.View() },
-			"update":     func() { x.m.docs[0].src.Name = text.Code(secret); x.m.shown = 7; x.m.Update(nil) },
+			"update":     func() { x.m.docs[0].src.Name = text.Code(secret); x.m.shown = nil; x.m.Update(nil) },
 		} {
 			func() {
 				defer func() {
@@ -482,6 +481,6 @@ func TestPanic(t *testing.T) {
 		if log := x.log.String(); strings.Count(log, `"msg":"panic"`) != 3 || strings.Contains(log, secret) {
 			t.Errorf("the log is %s", log)
 		}
-		x.m.h, x.m.shown = 10, 0
+		x.m.h, x.m.shown = 10, x.m.docs[0]
 	})
 }

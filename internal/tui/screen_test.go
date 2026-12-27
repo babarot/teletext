@@ -47,7 +47,7 @@ func TestScreens(t *testing.T) {
 	for _, size := range []struct{ w, h int }{{150, 44}, {76, 44}, {48, 50}} {
 		for name, path := range map[string]string{"walkthrough": walkthrough, "blocks": blocks} {
 			t.Run(fmt.Sprintf("%s-%d", name, size.w), func(t *testing.T) {
-				in(t, size.w, size.h, sample(t, path), nil, func(x *world) {
+				in(t, size.w, size.h, sample(t, path), shown, func(x *world) {
 					var b strings.Builder
 					for page := range 3 {
 						fmt.Fprintf(&b, "=== page %d\n%s", page+1, x.screen())

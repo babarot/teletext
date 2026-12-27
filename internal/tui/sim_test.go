@@ -22,6 +22,16 @@ type sim struct {
 	*world
 	r   *rand.Rand
 	did []string // what happened, for when it goes wrong
+	// memory is of the document on the screen, and of all by theirs.
+	*memory
+	of    map[*document]*memory
+	at    *document // that memory is of
+	edits int
+}
+
+// memory is what is known of one document.
+type memory struct {
+	file *disk
 	// key and off are the text that was the first on the screen when it was
 	// scrolled last, if it has to be there still.
 	reading bool
@@ -32,11 +42,32 @@ type sim struct {
 	doc     *doc.Doc // that key is of
 	plan    plan
 	folds   map[string]bool // whether each is open, by its summary
-	edits   int
 	// shapes tells of each version after how many changes of whole blocks it is.
 	// Between two of the same number lines were added, and no more.
 	shapes map[string]int
 	shape  int
+	// seen tells that it was on the screen, and since how many writes of its
+	// file it has been coming to it.
+	seen, coming bool
+	since        int64
+}
+
+// follow has the memory be that of the document on the screen.
+func (s *sim) follow() {
+	d := s.m.doc()
+	if s.at != d {
+		s.at, s.memory = d, s.of[d]
+		s.seen, s.coming = true, d.coming
+		s.since = s.file.look().Stamp.Time
+	}
+}
+
+// any is one of the files that are open, and most often that on the screen.
+func (s *sim) any() *memory {
+	if s.r.IntN(2) == 0 {
+		return s.memory
+	}
+	return s.of[s.m.docs[s.r.IntN(len(s.m.docs))]]
 }
 
 // step is something that can happen. To have more happen, add a line to steps.
@@ -61,7 +92,7 @@ var steps = []step{
 	{"scroll", 10, true, keyOf("j", "k", "space", "b", "g", "G", "]", "[")},
 	{"wheel", 6, true, func(s *sim) string {
 		b := []tea.MouseButton{tea.MouseWheelUp, tea.MouseWheelDown}[s.r.IntN(2)]
-		s.send(tea.MouseWheelMsg{Button: b})
+		s.send(tea.MouseWheelMsg{Y: s.m.h, Button: b})
 		return fmt.Sprint(b)
 	}},
 	{"take the bar", 4, true, func(s *sim) string {
@@ -77,6 +108,18 @@ var steps = []step{
 	{"let go", 3, false, func(s *sim) string {
 		s.send(tea.MouseReleaseMsg{X: s.r.IntN(s.m.w), Y: s.r.IntN(s.m.h), Button: tea.MouseLeft})
 		return ""
+	}},
+	{"tab", 8, false, keyOf("tab", "shift+tab")},
+	{"close tab", 1, false, keyOf("x")},
+	{"move tab", 2, false, keyOf("{", "}")},
+	{"sort tabs", 1, false, keyOf("s")},
+	{"wheel on tabs", 3, false, func(s *sim) string {
+		b := []tea.MouseButton{tea.MouseWheelUp, tea.MouseWheelDown}[s.r.IntN(2)]
+		if !s.m.hasTabs() {
+			return "there are none"
+		}
+		s.send(tea.MouseWheelMsg{Button: b})
+		return fmt.Sprint(b)
 	}},
 	{"code", 4, false, keyOf("h", "l")},
 	{"fold all", 2, false, keyOf("O", "C")},
@@ -106,7 +149,7 @@ var steps = []step{
 	{"setting", 5, false, func(s *sim) string {
 		var b strings.Builder
 		for _, d := range config.All() {
-			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar", strings.Split(d.Name, ".")[0]) {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar tabs", strings.Split(d.Name, ".")[0]) {
 				continue
 			}
 			var v any = 20 + s.r.IntN(120)
@@ -149,7 +192,8 @@ var steps = []step{
 		return ""
 	}},
 	{"edit", 8, false, func(s *sim) string {
-		parts := strings.Split(s.disk.says(), "\n\n")
+		of := s.any()
+		parts := strings.Split(of.file.says(), "\n\n")
 		s.edits++
 		i, words := s.r.IntN(len(parts)), fmt.Sprintf("Edit %d", s.edits)
 		what := ""
@@ -164,12 +208,13 @@ var steps = []step{
 			to := min(i+1+s.r.IntN(4), len(parts))
 			what, parts = fmt.Sprint("take away to ", to), slices.Delete(parts, i, to)
 		}
-		s.shape++
-		s.write(strings.Join(parts, "\n\n"))
+		of.shape++
+		of.write(strings.Join(parts, "\n\n"))
 		return fmt.Sprintf("%s at %d, %d", what, i, s.edits)
 	}},
 	{"add lines", 5, false, func(s *sim) string {
-		lines := strings.Split(s.disk.says(), "\n")
+		of := s.any()
+		lines := strings.Split(of.file.says(), "\n")
 		s.edits++
 		i := s.r.IntN(len(lines))
 		indent := lines[i][:len(lines[i])-len(strings.TrimLeft(lines[i], " "))]
@@ -181,13 +226,13 @@ var steps = []step{
 			at := s.r.IntN(len(lines))
 			lines = slices.Insert(lines, at, lines[at])
 		}
-		s.write(strings.Join(lines, "\n"))
+		of.write(strings.Join(lines, "\n"))
 		return fmt.Sprintf("%d at %d, %d", n, i, s.edits)
 	}},
-	{"save", 1, false, func(s *sim) string { s.disk.write(s.disk.says()); return "" }},
-	{"lose", 2, false, func(s *sim) string { s.disk.lose(errGone); return "" }},
-	{"close", 1, false, func(s *sim) string { s.disk.lose(errClosed); return "" }},
-	{"back", 5, false, func(s *sim) string { s.disk.back(); return "" }},
+	{"save", 1, false, func(s *sim) string { of := s.any(); of.file.write(of.file.says()); return "" }},
+	{"lose", 2, false, func(s *sim) string { s.any().file.lose(errGone); return "" }},
+	{"close", 1, false, func(s *sim) string { s.any().file.lose(errClosed); return "" }},
+	{"back", 5, false, func(s *sim) string { s.any().file.back(); return "" }},
 	{"time", 12, false, func(s *sim) string {
 		d := time.Duration(s.r.IntN(400)) * time.Millisecond
 		s.pass(d)
@@ -195,22 +240,75 @@ var steps = []step{
 	}},
 }
 
-func (s *sim) write(src string) {
-	s.shapes[src] = s.shape
-	s.disk.write(src)
+func (of *memory) write(src string) {
+	of.shapes[src] = of.shape
+	of.file.write(src)
 }
 
 // keyNow presses a key, and does not wait for what comes of it.
 func (s *sim) keyNow(name string) {
 	k := tea.Key{Code: []rune(name)[0], Text: name}
-	if name == "space" {
+	switch name {
+	case "space":
 		k = tea.Key{Code: tea.KeySpace, Text: " "}
+	case "tab":
+		k = tea.Key{Code: tea.KeyTab}
+	case "shift+tab":
+		k = tea.Key{Code: tea.KeyTab, Mod: tea.ModShift}
 	}
 	s.send(tea.KeyPressMsg(k))
 }
 
-// checks are what has to be true whatever happens. To have more looked at, add a
-// line.
+// tabChecks are what has to be true of the tabs, also while a document comes.
+var tabChecks = []struct {
+	name string
+	is   func(s *sim) string // tells what is wrong
+}{
+	{"each document has a tab", func(s *sim) string {
+		m := s.m
+		if len(m.docs) != len(m.tabs.given) || !slices.Contains(m.docs, m.shown) {
+			return fmt.Sprintf("%d of %d", len(m.docs), len(m.tabs.given))
+		}
+		for _, d := range m.docs {
+			if !slices.Contains(m.tabs.given, d) {
+				return "one was not given"
+			}
+		}
+		return ""
+	}},
+	{"the chosen tab is seen", func(s *sim) string {
+		if s.m.tabs.free || !s.m.hasTabs() || s.m.w < 14 || s.m.terminal.waits {
+			return ""
+		}
+		for _, p := range s.m.screen().Places {
+			if p.Target == (tabPlace{s.m.shown}) {
+				return ""
+			}
+		}
+		return "it is not"
+	}},
+	{"what is not shown is not read", func(s *sim) string {
+		for _, of := range s.of {
+			if of.file.mu.Lock(); !of.seen && of.file.reads+of.file.looks > 0 {
+				return "one was"
+			}
+			of.file.mu.Unlock()
+		}
+		return ""
+	}},
+	{"what comes is what is there", func(s *sim) string {
+		d := s.m.doc()
+		came := s.coming && !d.coming
+		s.coming = d.coming
+		if is := s.file.look(); came && !d.unsure && d.err == nil && is.Err == nil && is.Stamp.Time == s.since && d.doc.Source() != s.file.says() {
+			return "it is another version"
+		}
+		return ""
+	}},
+}
+
+// checks are what has to be true of the document on the screen whatever happens.
+// To have more looked at, add a line.
 var checks = []struct {
 	name string
 	is   func(s *sim) string // tells what is wrong
@@ -331,13 +429,15 @@ func (s *sim) turn() {
 }
 
 // anew is the screen of a model that begins as this one is now.
-func (s *sim) anew(src string) string {
+func (s *sim) anew() string {
 	var out string
 	d := s.m.doc()
 	m := *s.m
 	of := newDocument(d.src)
 	of.doc = d.doc
-	m.docs = []*document{of}
+	of.tab = d.tab
+	m.docs, m.shown = slices.Clone(m.docs), of
+	m.docs[s.m.tabAt()] = of
 	msg := of.layOut(&m)().(laidMsg) //nolint:errcheck // it gives no other
 	msg.rows.Adopt(d.rows.State())
 	msg.rows.Refresh()
@@ -362,13 +462,14 @@ func TestSimulation(t *testing.T) {
 	}
 	docs := []string{sample(t, walkthrough), sample(t, blocks), strings.Repeat(sample(t, blocks)+"\n\n", 5), "", "a\n"}
 	for seed := from; seed < from+seeds; seed++ {
-		t.Run(fmt.Sprint(seed), func(t *testing.T) { simulate(t, seed, docs[seed%len(docs)]) })
+		open := slices.Concat(docs[seed%len(docs):], docs)[:1+seed%6]
+		t.Run(fmt.Sprint(seed), func(t *testing.T) { simulate(t, seed, open) })
 	}
 }
 
-func simulate(t *testing.T, seed int, src string) {
+func simulate(t *testing.T, seed int, open []string) {
 	r := rand.New(rand.NewPCG(uint64(seed), 1)) //nolint:gosec // it is to be the same each time
-	s := &sim{r: r, shapes: map[string]int{}}
+	s := &sim{r: r, of: map[*document]*memory{}}
 	// Drawn here, as what goes on in the background would draw them in any order
 	some := func() func() time.Duration {
 		d := time.Duration(r.IntN(200)) * time.Millisecond
@@ -378,19 +479,34 @@ func simulate(t *testing.T, seed int, src string) {
 	if r.IntN(3) == 0 { // the file changes again before there are rows
 		layout = func() time.Duration { return 2 * time.Second }
 	}
-	begin(t, 40+r.IntN(100), 5+r.IntN(40), src, func(x setup) {
+	begin(t, 40+r.IntN(100), 5+r.IntN(40), open[0], func(x setup) {
+		for i, src := range open[1:] {
+			beside(fmt.Sprintf("/k/%d/%s.md", i%2, strings.Repeat("name", 1+i/2)), src)(x)
+		}
 		x.world.lag, x.world.colors.wait, x.world.layout = lag, find, layout
-		x.world.disk.wait = read
+		for _, d := range x.world.disks {
+			d.wait = read
+		}
 	}, func(x *world) {
 		s.world = x
+		for i, d := range x.m.docs {
+			s.of[d] = &memory{file: x.disks[i], shapes: map[string]int{}}
+		}
+		s.follow()
 		defer func() {
 			if x.t.Failed() {
 				x.t.Logf("seed %d:\n%s\n%s", seed, strings.Join(s.did[max(len(s.did)-25, 0):], "\n"), x.screen())
 			}
 		}()
 		x.each = func(tea.Msg) {
+			s.follow()
 			checkScreen(x)
-			if x.m.doc().rows == nil {
+			for _, c := range tabChecks {
+				if wrong := c.is(s); wrong != "" {
+					x.t.Fatalf("%s: %s", c.name, wrong)
+				}
+			}
+			if d := x.m.doc(); d.rows == nil || d.coming {
 				return
 			}
 			for _, c := range checks {
@@ -418,27 +534,31 @@ func simulate(t *testing.T, seed int, src string) {
 		}
 		// In the end the screen is that of the state, however it came about
 		x.pass(time.Minute)
-		if d, is := x.m.doc(), x.disk.look(); is.Err != nil {
-			if d.err != is.Err && d.doc != nil { //nolint:errorlint // it is the very one
-				x.t.Errorf("the file has %v, and the document %v", is.Err, d.err)
-			}
-			x.disk.back()
+		if d, is := x.m.doc(), s.file.look(); is.Err != nil && d.err != is.Err && d.doc != nil { //nolint:errorlint // it is the very one
+			x.t.Errorf("the file has %v, and the document %v", is.Err, d.err)
+		}
+		for _, d := range x.disks {
+			d.back()
+		}
+		for range x.m.docs {
 			x.pass(time.Minute)
-		}
-		if d := x.m.doc(); d.doc.Source() != x.disk.says() || d.err != nil {
-			x.t.Fatalf("the screen is not that of the file, with %v", d.err)
-		}
-		x.send(tea.MouseReleaseMsg{Button: tea.MouseLeft})
-		x.send(tea.FocusMsg{})
-		x.pass(time.Minute)
-		if x.m.bar.left != 0 {
-			x.t.Error("the scrollbar stays")
-		}
-		if is := x.m.terminal.known.Background; is != x.back {
-			x.t.Errorf("the colors go with %v on a terminal of %v", is, x.back)
-		}
-		if want := s.anew(src); x.styles() != want {
-			x.t.Errorf("drawn anew the screen is\n%s", want)
+			if d := x.m.doc(); d.coming || d.doc.Source() != s.file.says() || d.err != nil || d.unsure {
+				x.t.Fatalf("the screen is not that of the file, with %v", d.err)
+			}
+			x.send(tea.MouseReleaseMsg{Button: tea.MouseLeft})
+			x.send(tea.FocusMsg{})
+			x.pass(time.Minute)
+			if x.m.bar.left != 0 {
+				x.t.Error("the scrollbar stays")
+			}
+			if is := x.m.terminal.known.Background; is != x.back {
+				x.t.Errorf("the colors go with %v on a terminal of %v", is, x.back)
+			}
+			if want := s.anew(); x.styles() != want {
+				x.t.Errorf("drawn anew the screen is\n%s", want)
+			}
+			s.did = append(s.did, "the next in the end")
+			x.keys("tab")
 		}
 	})
 }

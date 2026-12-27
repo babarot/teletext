@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -47,7 +48,8 @@ type world struct {
 	// layout is how long it takes until rows are there.
 	layout func() time.Duration
 
-	disk   *disk // where the document is
+	disk   *disk   // where the document is
+	disks  []*disk // of all documents, that one the first
 	conf   chan config.File
 	colors *finder
 
@@ -70,7 +72,11 @@ type disk struct {
 	torn   bool
 	closed error // no read can open it, though it is there
 	reads  int
+	tries  int // with those that could not open it
+	looks  int
 	wait   func() time.Duration // before each read
+	hung   time.Time            // until when it tells nothing
+	busy   bool                 // it is written all the time
 }
 
 func newDisk(src string) *disk {
@@ -79,7 +85,15 @@ func newDisk(src string) *disk {
 
 func (d *disk) look() files.Found {
 	d.mu.Lock()
+	hung := time.Until(d.hung)
+	d.mu.Unlock()
+	time.Sleep(hung)
+	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.looks++
+	if d.busy {
+		d.is.Stamp.Time++
+	}
 	return d.is
 }
 
@@ -94,6 +108,7 @@ func (d *disk) read(ctx context.Context) (string, files.Stamp, error) {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.tries++
 	if d.closed != nil {
 		return "", files.Stamp{}, d.closed
 	}
@@ -122,6 +137,27 @@ func (d *disk) lose(err error) {
 	d.is.Err = err
 }
 
+// waits has each read take a while.
+func (d *disk) waits(t time.Duration) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.wait = func() time.Duration { return t }
+}
+
+// hangs has the disk not answer for a while.
+func (d *disk) hangs(t time.Duration) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.hung = time.Now().Add(t)
+}
+
+// writing has the file be written all the time, or no more.
+func (d *disk) writing(is bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.busy = is
+}
+
 // back has the file that was lost be there again as it was.
 func (d *disk) back() { d.lose(nil) }
 
@@ -135,11 +171,11 @@ func (d *disk) says() string {
 // the lines of a diff are told apart.
 type finder struct {
 	wait  func() time.Duration
-	asked int
+	asked atomic.Int32 // by several documents at once
 }
 
 func (f *finder) Code(ctx context.Context, info, src string) (highlight.Code, error) {
-	f.asked++
+	f.asked.Add(1)
 	select {
 	case <-time.After(f.wait()):
 	case <-ctx.Done():
@@ -194,12 +230,15 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: make(chan config.File), disk: newDisk(src),
 			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}}
 		o := Options{
-			Sources: []Source{{Name: text.Name("a.md"), Read: x.disk.read, Look: x.disk.look}},
+			Sources: []Source{{Path: "/k/a.md", Name: text.Name("a.md"), Read: x.disk.read, Look: x.disk.look}},
 			Live:    config.NewLive(config.Default()),
 			Config:  follower(x.conf),
 			Colors:  x.colors,
 			Log:     slog.New(slog.NewJSONHandler(&x.log, nil)),
 		}
+		x.disks = []*disk{x.disk}
+		// Most tests are of one document, and need no row that says so
+		trying(t, o.Live, "tabs.show", "auto")
 		if change != nil {
 			change(setup{x, &o})
 		}
@@ -322,6 +361,7 @@ func (x *world) keys(names ...string) {
 		"up": {Code: tea.KeyUp}, "down": {Code: tea.KeyDown}, "left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight},
 		"space": {Code: tea.KeySpace, Text: " "}, "pgdown": {Code: tea.KeyPgDown}, "pgup": {Code: tea.KeyPgUp},
 		"home": {Code: tea.KeyHome}, "end": {Code: tea.KeyEnd}, "ctrl+c": {Code: 'c', Mod: tea.ModCtrl}, "esc": {Code: tea.KeyEscape},
+		"tab": {Code: tea.KeyTab}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 	}
 	for _, n := range names {
 		k, ok := special[n]
@@ -473,6 +513,36 @@ func with(t testing.TB, pairs ...any) func(setup) {
 			trying(t, s.options.Live, pairs[i].(string), pairs[i+1]) //nolint:errcheck // a test says it rightly
 		}
 	}
+}
+
+// all does several of these.
+func all(changes ...func(setup)) func(setup) {
+	return func(s setup) {
+		for _, c := range changes {
+			c(s)
+		}
+	}
+}
+
+// shown has the row of tabs be there also for one.
+func shown(s setup) { trying(s.world.t, s.options.Live, "tabs.show", "always") }
+
+// beside has more files be open: a path, what is in it, and so on.
+func beside(pairs ...string) func(setup) {
+	return func(s setup) {
+		for i := 0; i < len(pairs); i += 2 {
+			d := newDisk(pairs[i+1])
+			s.world.disks = append(s.world.disks, d)
+			s.options.Sources = append(s.options.Sources, Source{
+				Path: pairs[i], Name: text.Name(filepath.Base(pairs[i])), Read: d.read, Look: d.look,
+			})
+		}
+	}
+}
+
+// once is for what has no other version.
+func once(src string) func(context.Context) (string, files.Stamp, error) {
+	return func(context.Context) (string, files.Stamp, error) { return src, files.Stamp{}, nil }
 }
 
 func sample(t testing.TB, path string) string {

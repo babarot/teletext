@@ -1,4 +1,5 @@
 === page 1
+  a.md
 
                          ▸ front matter title, owner, updated, tags
 
@@ -42,9 +43,10 @@
 
                          --since and --until set the range that is read.
 
-                         What to look at
 === page 2
+  a.md
 
+                         --since and --until set the range that is read.                                                                             │
                                                                                                                                                      │
                          What to look at                                                                                                             │
                                                                                                                                                      │
@@ -52,8 +54,8 @@
                          • Other work that started at the same time                                                                                  │
                            • Regular reports                                                                                                         │
                            • A new version being rolled out                                                                                          │
-                         • Pages that were not slow                                                                                                  │
-                                                                                                                                                     │
+                         • Pages that were not slow                                                                                                  ┃
+                                                                                                                                                     ┃
                          2. Choose one                                                                                                               ┃
                                                                                                                                                      ┃
                          1. Sort by response time, the longest first                                                                                 ┃
@@ -61,8 +63,8 @@
                          3. Write down the number of the request                                                                                     ┃
                                                                                                                                                      ┃
                          3. Follow it                                                                                                                ┃
-                                                                                                                                                     ┃
-                         Filter by the number of the request, and go to the next record with  n .                                                    ┃
+                                                                                                                                                     │
+                         Filter by the number of the request, and go to the next record with  n .                                                    │
                                                                                                                                                      │
                          Saving a filter                                                                                                             │
                          ───────────────                                                                                                             │
@@ -86,10 +88,11 @@
                          │ {                                                                                                                         │
                          │   "time": "13:12:04.218",                                                                                                 │
                          │   "path": "/orders",                                                                                                      │
-                         │   "duration_ms": 2314,                                                                                                    │
-                         │   "db_ms": 2190,                                                                                                          │
 === page 3
+  a.md
 
+                         │   "time": "13:12:04.218",                                                                                                 │
+                         │   "path": "/orders",                                                                                                      │
                          │   "duration_ms": 2314,                                                                                                    │
                          │   "db_ms": 2190,                                                                                                          │
                          │   "cache": false                                                                                                          │
@@ -104,18 +107,18 @@
                          │     }                                                                                                                     │
                          │     return s.query(ctx, "SELECT id, total, created_at FROM orders WHERE id = ANY($1) ORDER BY crea                        │
                          │ ted_at DESC", ids)                                                                                                        │
-                         │ }                                                                                                                         │
-                                                                                                                                                     │
-                         This is all that was changed.                                                                                               │
+                         │ }                                                                                                                         ┃
+                                                                                                                                                     ┃
+                         This is all that was changed.                                                                                               ┃
                                                                                                                                                      ┃
                          │ -    for _, id := range ids {                                                                                             ┃
                          │ -        orders = append(orders, s.Order(ctx, id))                                                                        ┃
                          │ -    }                                                                                                                    ┃
                          │ +    orders, err := s.Orders(ctx, ids)                                                                                    ┃
                                                                                                                                                      ┃
-                         What came of it                                                                                                             ┃
-                         ───────────────                                                                                                             ┃
-                                                                                                                                                     ┃
+                         What came of it                                                                                                             │
+                         ───────────────                                                                                                             │
+                                                                                                                                                     │
                          Before and after, compared under the same conditions.                                                                       │
                                                                                                                                                      │
                          ┌────────────────┬──────────┬────────┬────────┐                                                                             │
@@ -130,6 +133,3 @@
                                                                                                                                                      │
                          There were other candidates. What was found about them is worth keeping, so that the next one to                            │
                          look does not do it all again.                                                                                              │
-                                                                                                                                                     │
-                         ┌─────────────────┬────────────────────────────────────────────────────────────────────┬───────────┐                        │
-                         │ Candidate       │ What was looked at                                                 │ Result    │                        │

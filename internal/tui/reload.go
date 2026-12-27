@@ -21,6 +21,9 @@ type version struct {
 	moves *doc.Moves // from the one on the screen, or the one before it was empty
 	what  change
 	back  bool // the file had been gone
+	// stamp and err are what the document had with the version before.
+	stamp files.Stamp
+	err   error
 }
 
 // emptied is a document as it was when its file became empty. One who writes a
@@ -65,8 +68,12 @@ func (d *document) onFound(m *model, msg foundMsg) tea.Cmd {
 		return nil
 	}
 	d.looking = nil
-	if d.there = msg.found; d.there.Err != nil {
+	d.tried = false
+	switch d.there = msg.found; {
+	case d.there.Err != nil:
 		d.fails(m, d.there.Err)
+	case !d.due():
+		d.unsure = false
 	}
 	return d.catchUp(m)
 }
@@ -79,11 +86,12 @@ func (d *document) due() bool {
 // catchUp reads the document again if that is due. One that is not on the screen
 // stays as it is until it is, when this is to be called. The version before has
 // to be on the screen first, since what is read there is looked for in the next.
+// One that could not be read is not tried again until there is news of the file.
 func (d *document) catchUp(m *model) tea.Cmd {
 	switch {
-	case d.loading != nil:
+	case d.loading != nil || d.checking != nil:
 		return nil
-	case d == m.doc() && d.due() && d.next == nil:
+	case d == m.doc() && d.due() && d.next == nil && !d.tried:
 		return d.open(m)
 	case d.looking == nil:
 		return d.follow(m, d.there)
@@ -96,7 +104,7 @@ func (d *document) fails(m *model, err error) {
 	if d.err == nil || d.err.Error() != err.Error() {
 		m.log.Warn("cannot read a document", logging.KeyError, err)
 	}
-	d.err = err
+	d.err, d.unsure = err, false
 }
 
 // gone reports whether the file is not there any more.

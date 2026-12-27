@@ -17,6 +17,7 @@ import (
 // background for it.
 type document struct {
 	src Source
+	tab tab
 	doc *doc.Doc // what is on the screen, or nil until it was read
 	// err is why the file cannot be read now: it is not there (fs.ErrNotExist)
 	// or another reason. doc stays what it was.
@@ -33,6 +34,8 @@ type document struct {
 	top  int            // the first row on the screen
 	held *spot          // what is read there, while the rows change
 	code int            // by how much code is moved to the left
+
+	choosing
 
 	loading *job
 	laying  *laying
@@ -78,8 +81,9 @@ type syntaxMsg struct {
 
 func newDocument(s Source) *document { return &document{src: s, found: map[doc.Key]bool{}} }
 
-// open reads the document, for the first time or once more. Nothing but the end
-// of the program stops that: what comes from a pipe can be read once.
+// open reads the document, for the first time or once more. What comes from a
+// pipe can be read once, so nothing but the end of the program and of its tab
+// stops that.
 func (d *document) open(m *model) tea.Cmd {
 	if d.looking != nil {
 		d.looking.end()
@@ -114,27 +118,27 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 		// One look that finds no file is not enough to call it gone
 		if d.doc == nil || !errors.Is(msg.err, fs.ErrNotExist) {
 			d.fails(m, msg.err)
+			d.tried = true
+			return d.follow(m, files.Found{})
 		}
-		if d.rows == nil {
-			m.patient.stop()
-			m.slow = false
-		}
-		return d.follow(m, files.Found{})
+		return d.cannotTell(m)
 	case d.there.Stamp != (files.Stamp{}) && d.there.Stamp != msg.stamp:
-		return d.follow(m, files.Found{}) // it is still being written
+		return d.cannotTell(m) // it is still being written
 	}
-	back := d.gone()
+	back, was, err := d.gone(), d.stamp, d.err
 	d.err, d.stamp, d.there = nil, msg.stamp, files.Found{Stamp: msg.stamp}
 	look := d.follow(m, d.there)
 	switch {
 	case d.rows == nil:
-		d.doc = msg.doc
+		d.doc, d.unsure = msg.doc, false
 	case msg.next != nil:
 		d.next = msg.next
-		d.next.back = back
-	case back && d == m.doc():
-		return tea.Batch(look, m.say(text.Const("File is back, reloaded")))
+		d.next.back, d.next.stamp, d.next.err = back, was, err
 	default:
+		d.unsure = false
+		if back && d == m.doc() {
+			return tea.Batch(look, m.say(text.Const("File is back, reloaded")))
+		}
 		return look
 	}
 	return tea.Batch(look, d.layOut(m))
@@ -180,6 +184,7 @@ func (d *document) onLaid(m *model, msg laidMsg) tea.Cmd {
 	var says tea.Cmd
 	if msg.err == nil && msg.job.plan == m.plan() && msg.job.of == d.latest() {
 		says = d.show(m, msg.rows, msg.job.plan)
+		m.arrive() // before what is due by now
 	}
 	return tea.Batch(says, d.layOut(m), d.catchUp(m))
 }
@@ -191,8 +196,6 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	if d.rows == nil {
 		rows.Refresh()
 		d.rows, d.plan = rows, p
-		m.patient.stop()
-		m.slow = false
 		d.begin(m)
 		return nil
 	}
@@ -213,8 +216,11 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 		d.rows, d.plan = rows, p
 		d.code = rows.Shift(d.code)
 	})
-	if v != nil && d == m.doc() {
-		return d.tell(m, v)
+	if v != nil {
+		d.unsure = false
+		if d == m.doc() {
+			return d.tell(m, v)
+		}
 	}
 	return nil
 }
@@ -226,7 +232,10 @@ func (d *document) begin(m *model) {
 	}
 	p, ok := d.doc.Target(d.src.Heading)
 	if !ok {
-		m.warn(aboutHeading, text.Concat(text.Const("Heading not found: #"), text.Name(d.src.Heading)))
+		d.unfound = text.Concat(text.Const("Heading not found: #"), text.Name(d.src.Heading))
+		if d == m.doc() {
+			d.warn(m)
+		}
 		return
 	}
 	d.rows.Reveal(p)

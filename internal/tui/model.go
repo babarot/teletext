@@ -36,14 +36,14 @@ type model struct {
 	pen      draw.Pen
 
 	w, h  int
-	docs  []*document
-	shown int // the one of docs that is on the screen
+	docs  []*document // in the order of their tabs
+	shown *document   // the one of docs that is on the screen
+	kept  *kept       // the text that stays there until that of shown has come
+	tabs  tabs
 
 	message message
 	press   press
 	bar     bar
-	slow    bool // the document takes long to come
-	patient timer
 }
 
 func newModel(ctx context.Context, o Options) (*model, error) {
@@ -57,32 +57,30 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 	for _, s := range o.Sources {
 		m.docs = append(m.docs, newDocument(s))
 	}
+	m.shown = m.docs[0]
+	m.beginTabs()
 	m.warn(aboutConfig, mistakes(o.Problems))
-	if n := len(o.Sources); n > 1 {
-		m.warn(aboutFiles, notShown(n))
-	}
 	return m, nil
 }
 
 // doc is the document on the screen.
-func (m *model) doc() *document { return m.docs[m.shown] }
+func (m *model) doc() *document { return m.shown }
 
 func (m *model) Init() tea.Cmd {
 	return tea.Batch(
 		m.listen(),
 		m.firstAsk(),
 		m.follow(),
-		m.doc().open(m),
-		m.patient.after(patience, func() tea.Cmd {
-			m.slow = true
-			return nil
-		}),
+		m.doc().enter(m),
 	)
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
-	return m, tea.Batch(m.take(msg), m.showBar(), m.doc().findSyntax(m))
+	cmd := m.take(msg)
+	m.arrive()
+	m.setTabs()
+	return m, tea.Batch(cmd, m.showBar(), m.doc().findSyntax(m))
 }
 
 // take takes a message in.
@@ -113,6 +111,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return msg.of.onLoaded(m, msg)
 	case foundMsg:
 		return msg.of.onFound(m, msg)
+	case nowMsg:
+		return msg.of.onNow(m, msg)
 	case laidMsg:
 		return msg.of.onLaid(m, msg)
 	case syntaxMsg:

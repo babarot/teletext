@@ -280,7 +280,7 @@ func TestProgramFlags(t *testing.T) {
 	p := open(t, opening{args: []string{"-t", "github-light", "-w", "30", "letter.md", "other.md"}, files: map[string]string{
 		"letter.md": strings.Repeat("word ", 20), ".config/teletext/config.toml": "[theme]\nmode = \"dark\"\n",
 	}})
-	p.wants("word", "Showing the first of 2 files, tabs are not there yet")
+	p.wants("word", "other.md")
 	if s := p.screen(); strings.Contains(s, strings.Repeat("word ", 7)) {
 		t.Errorf("the text is wider than 30 columns:\n%s", s)
 	}
@@ -377,8 +377,39 @@ func TestProgramReload(t *testing.T) {
 	}
 }
 
+// TestProgramTabs has three files open, goes from one to another, and has one of
+// them written meanwhile. The next start has all of them again.
+func TestProgramTabs(t *testing.T) {
+	t.Parallel()
+	o := opening{args: []string{"letter.md", "two.md", "d/letter.md"}, files: map[string]string{
+		"letter.md": letter, "two.md": "The second.\n", "d/letter.md": "The third.\n",
+	}}
+	p := open(t, o)
+	home := filepath.Base(p.home)
+	row := func() string { return strings.SplitN(p.screen(), "\n", 2)[0] }
+	p.wants("Good morning.", "  two.md  ", "  d/letter.md", home+"/letter.md")
+	p.types("O\t")
+	p.wants("The second.")
+	p.types(fmt.Sprintf("\x1b[<0;%d;1M\x1b[<0;%[1]d;1m", strings.Index(row(), "d/letter.md")+3))
+	p.wants("The third.")
+	put(t, p.home, "letter.md", "A line.\n\n"+letter)
+	p.types("\t") // before it can have been noticed
+	p.wants("A line.", "Good evening.", "File changed, reloaded (lines 1-2)")
+	p.types("s")
+	p.wants("Tabs sorted by name")
+	p.types("x")
+	p.until("it is closed", func() bool { return !strings.Contains(row(), home+"/letter.md") })
+	p.types("q")
+	p.ends(0)
+
+	p = open(t, opening{args: o.args, home: p.home})
+	p.wants("A line.", "  two.md  ", "  d/letter.md", home+"/letter.md")
+	p.types("q")
+	p.ends(0)
+}
+
 // TestProgramTurns has the terminal turn light and dark again, and looks at every
-// cell of it.
+// cell below the tabs.
 func TestProgramTurns(t *testing.T) {
 	t.Parallel()
 	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{
@@ -388,7 +419,7 @@ func TestProgramTurns(t *testing.T) {
 		return func() bool {
 			p.mu.Lock()
 			defer p.mu.Unlock()
-			for y := range p.emu.Height() {
+			for y := 1; y < p.emu.Height(); y++ { // the first row has the chosen tab
 				for x := range p.emu.Width() {
 					c := p.emu.CellAt(x, y)
 					if c == nil || c.Style.Bg == nil {

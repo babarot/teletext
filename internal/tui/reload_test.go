@@ -2,7 +2,6 @@ package tui
 
 import (
 	"cmp"
-	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/files"
-	"github.com/babarot/teletext/internal/text"
 )
 
 // aSecond is how long it takes at most until a change is on the screen, when
@@ -239,7 +237,7 @@ func TestEmptied(t *testing.T) {
 			x.clickOn("▸ More")
 			x.keys("l", "l")
 			x.pass(2 * barTime)
-			was, asked := x.screen(), x.colors.asked
+			was, asked := x.screen(), x.colors.asked.Load()
 			x.changes("")
 			x.hasNot("Paragraph")
 			x.keys("j", "O", "h", "G")
@@ -251,8 +249,8 @@ func TestEmptied(t *testing.T) {
 			if x.pass(messageTime); x.screen() != was {
 				t.Errorf("the screen is\n%s\nand was\n%s", x.screen(), was)
 			}
-			if x.colors.asked != asked {
-				t.Errorf("%d pieces were looked at again", x.colors.asked-asked)
+			if x.colors.asked.Load() != asked {
+				t.Errorf("%d pieces were looked at again", x.colors.asked.Load()-asked)
 			}
 			// Later it is as ever
 			x.keys("j", "j")
@@ -289,17 +287,17 @@ func TestReloadAndColors(t *testing.T) {
 				x.t.Errorf("no %q in\n%s", want, s)
 			}
 		}
-		asked := x.colors.asked
+		asked := x.colors.asked.Load()
 		x.changes("New.\n\n" + src)
 		colored("{key|func} a")
 		colored("{key|func} b")
-		if x.colors.asked != asked {
-			t.Errorf("%d pieces were looked at again", x.colors.asked-asked)
+		if x.colors.asked.Load() != asked {
+			t.Errorf("%d pieces were looked at again", x.colors.asked.Load()-asked)
 		}
 		x.changes(strings.Replace(src, "func b", "return b", 1))
 		colored("{key|return} b")
-		if x.colors.asked != asked+1 {
-			t.Errorf("%d pieces were looked at again", x.colors.asked-asked)
+		if x.colors.asked.Load() != asked+1 {
+			t.Errorf("%d pieces were looked at again", x.colors.asked.Load()-asked)
 		}
 	})
 	// One that is on its way goes to where the code is now, or nowhere
@@ -626,69 +624,6 @@ func TestWidthsAndReload(t *testing.T) {
 			if k, _ := first(x); d.doc.Block(k).Text != words {
 				x.t.Fatalf("row %d is another text:\n%s", row, x.screen())
 			}
-		}
-	})
-}
-
-// TestInTheBack has a document that is not on the screen be read again when it
-// is, and not before.
-func TestInTheBack(t *testing.T) {
-	src := story(40)
-	in(t, 70, 16, src, func(s setup) {
-		other := func(context.Context) (string, files.Stamp, error) { return "The other.\n", files.Stamp{}, nil }
-		s.options.Sources = append(s.options.Sources, Source{Name: text.Const("b.md"), Read: other})
-	}, func(x *world) {
-		d, b := x.m.docs[0], x.m.docs[1]
-		for !strings.Contains(x.lines()[1], "Paragraph 9.") {
-			x.keys("j")
-		}
-		to := func(n int) {
-			x.m.shown = n
-			if d := x.m.doc(); d.doc == nil {
-				x.do(d.open(x.m))
-			} else {
-				x.do(tea.Batch(d.layOut(x.m), d.catchUp(x.m)))
-			}
-			x.settle()
-		}
-		to(1)
-		x.has("The other.")
-		for i := range 5 {
-			x.disk.write(fmt.Sprint("New ", i, ".\n\n", src))
-			x.pass(3 * time.Second)
-		}
-		if !d.due() || x.disk.reads != 1 || d.doc.Source() != src {
-			t.Errorf("due %v after %d reads", d.due(), x.disk.reads)
-		}
-		x.disk.lose(errGone)
-		if x.pass(aSecond); !d.gone() || d.due() {
-			t.Errorf("gone %v, due %v", d.gone(), d.due())
-		}
-		x.disk.back()
-		if x.pass(aSecond); !d.due() || x.disk.reads != 1 {
-			t.Errorf("back, and due %v after %d reads", d.due(), x.disk.reads)
-		}
-		x.has("The other.")
-		x.hasNot("File")
-		to(0)
-		if x.disk.reads != 2 || !strings.Contains(x.lines()[1], "Paragraph 9.") || d.due() {
-			t.Errorf("after %d reads:\n%s", x.disk.reads, x.screen())
-		}
-		// One that goes to the back while it is laid out keeps its own place
-		x.disk.write("Newest.\n\n" + src)
-		late := d.onFound(x.m, d.follow(x.m, files.Found{Stamp: d.stamp})().(foundMsg)) //nolint:errcheck // it gives no other
-		late = d.onLoaded(x.m, late().(loadedMsg))                                      //nolint:errcheck // it gives no other
-		x.m.message.clear()
-		to(1)
-		x.do(late)
-		x.pass(aSecond)
-		if b.top != 0 || b.held != nil || d.next != nil || !strings.HasPrefix(d.doc.Source(), "Newest.") {
-			t.Errorf("the other is at %d, held %v", b.top, b.held)
-		}
-		x.hasNot("File")
-		to(0)
-		if !strings.Contains(x.lines()[1], "Paragraph 9.") {
-			t.Errorf("another text is read:\n%s", x.screen())
 		}
 	})
 }
