@@ -21,10 +21,11 @@ func TestRun(t *testing.T) {
 		{"unknown flag", []string{"--nope"}, 2, "", "teletext: unknown flag: --nope\n"},
 		{"unknown letter", []string{"-x"}, 2, "", "teletext: unknown shorthand flag: 'x' in -x\n"},
 		{"argument", []string{"nope"}, 2, "", "teletext: unknown command \"nope\" for \"teletext\"\n"},
+		{"a file called help", []string{"help"}, 2, "", "teletext: unknown command \"help\" for \"teletext\"\n"},
 		{"escape sequence in a flag", []string{"--\x1b[31mred\nline"}, 2, "", "teletext: unknown flag: --[31mred line\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			code, stdout, stderr := run(tt.args...)
+			code, stdout, stderr := call(tt.args...)
 			if code != tt.code || stdout != tt.stdout || stderr != tt.stderr {
 				t.Errorf("got %d, %q, %q; want %d, %q, %q", code, stdout, stderr, tt.code, tt.stdout, tt.stderr)
 			}
@@ -33,15 +34,20 @@ func TestRun(t *testing.T) {
 }
 
 func TestHelp(t *testing.T) {
-	code, stdout, stderr := run("--help")
+	code, stdout, stderr := call("--help")
 	if code != 0 || stderr != "" {
 		t.Errorf("got %d and %q on stderr", code, stderr)
+	}
+	if strings.Contains(stdout, "\n  help ") || strings.Contains(stdout, "\n  --help ") {
+		t.Errorf("the help has a command for the help:\n%s", stdout)
 	}
 	for _, want := range []string{
 		"teletext reads Markdown in the terminal",
 		"teletext [flags]",
-		"-h, --help      help for teletext",
-		"-v, --version   print the version and revision",
+		"  config      check, show or edit the config file, and list the settings\n",
+		"      --config string   path to the config file\n                        (default \"~/.config/teletext/config.toml\")\n",
+		"-h, --help            help for teletext",
+		"-v, --version         print the version and revision",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("the help has no %q:\n%s", want, stdout)
@@ -53,15 +59,26 @@ func TestHelp(t *testing.T) {
 // text and not the output.
 func TestNoArguments(t *testing.T) {
 	for _, args := range [][]string{nil, {"--"}} {
-		code, stdout, stderr := run(args...)
+		code, stdout, stderr := call(args...)
 		if code != 2 || stdout != "" || !strings.HasPrefix(stderr, "Usage:\n  teletext [flags]\n") {
 			t.Errorf("with %q got %d, %q, %q", args, code, stdout, stderr)
 		}
 	}
 }
 
-func run(args ...string) (code int, stdout, stderr string) {
+// The shell is offered the commands, and nothing that cannot be typed.
+func TestCompletion(t *testing.T) {
+	code, stdout, _ := call("__complete", "")
+	if want := "--help\thelp for teletext\ncompletion\tGenerate the autocompletion script for the specified shell\nconfig\tcheck, show or edit the config file, and list the settings\n:4\n"; code != 0 || stdout != want {
+		t.Errorf("got %d, %q; want %q", code, stdout, want)
+	}
+	if code, stdout, _ := call("completion", "zsh"); code != 0 || !strings.HasPrefix(stdout, "#compdef teletext\n") {
+		t.Errorf("got %d, %.40q", code, stdout)
+	}
+}
+
+func call(args ...string) (code int, stdout, stderr string) {
 	var out, err bytes.Buffer
-	code = Run(args, &out, &err)
+	code = Run(args, nil, strings.NewReader(""), &out, &err)
 	return code, out.String(), err.String()
 }

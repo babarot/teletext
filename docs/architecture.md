@@ -144,8 +144,9 @@ Layer 4, not written yet. The program on the screen: the tabs, the keys and the 
 
 Layer 5. Putting it together: the command line, and what each part is given.
 
-- Imports: `internal/text`, `internal/version`
+- Imports: `internal/config`, `internal/editor`, `internal/run`, `internal/text`, `internal/version`, `internal/xdg`
 - Outside modules: `github.com/spf13/cobra`
+- Reaches outside the process with: `syscall`
 
 ### `main`
 

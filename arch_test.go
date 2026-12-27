@@ -239,8 +239,9 @@ var packages = []pkg{
 		path:     "internal/app",
 		layer:    5,
 		does:     "Putting it together: the command line, and what each part is given",
-		local:    []string{"internal/text", "internal/version"},
+		local:    []string{"internal/config", "internal/editor", "internal/run", "internal/text", "internal/version", "internal/xdg"},
 		external: []string{"github.com/spf13/cobra"},
+		std:      []string{"syscall"},
 	},
 
 	{
