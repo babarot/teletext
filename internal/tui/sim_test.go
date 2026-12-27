@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"image"
@@ -35,6 +36,7 @@ type sim struct {
 	all   []step
 	hush  atomic.Int64 // how long the terminal takes to be quiet
 	edits int
+	leads bool // the step can have the sample go to where a value shows
 }
 
 // memory is what is known of one document.
@@ -63,14 +65,17 @@ type memory struct {
 
 // follow has the memory be that of the document on the screen.
 func (s *sim) follow() {
-	for _, d := range s.m.docs {
+	for _, d := range s.m.all() {
 		if s.of[d] == nil {
 			f := s.folder.files[d.src.Path]
+			if d == s.m.aside {
+				f = newDisk(sampleText) // nobody reads or writes it
+			}
 			s.of[d] = &memory{file: f, shapes: map[string]int{}, before: f.asked()}
 		}
 	}
 	for d := range s.of {
-		if d != s.at && !slices.Contains(s.m.docs, d) {
+		if d != s.at && d != s.m.sample && !slices.Contains(s.m.docs, d) {
 			delete(s.of, d)
 		}
 	}
@@ -85,7 +90,7 @@ func (s *sim) follow() {
 // any is one of the files that are open, and most often that on the screen.
 func (s *sim) any() *memory {
 	if s.r.IntN(2) == 0 {
-		return s.memory
+		return s.of[s.m.shown] // the sample has no file
 	}
 	return s.of[s.m.docs[s.r.IntN(len(s.m.docs))]]
 }
@@ -186,6 +191,30 @@ var steps = []step{
 			return "not looked for"
 		}
 		return strings.ReplaceAll(b.String(), "\n", "; ")
+	}},
+	{"panel", 5, false, keyOf(",")},
+	{"in the panel", 16, false, func(s *sim) string {
+		if !s.m.trying() {
+			return "there is none"
+		}
+		keys := []string{"down", "down", "up", "pgdown", "g", "l", "l", "l", "h", "enter", "r", "s", "s", "y", "esc"}
+		return keyOf(keys...)(s)
+	}},
+	{"sample", 5, false, func(s *sim) string {
+		if !s.m.trying() {
+			return "there is no panel"
+		}
+		return keyOf("p")(s)
+	}},
+	{"the config file", 3, false, func(s *sim) string {
+		wait := []time.Duration{0, 100 * time.Millisecond, 3 * time.Second, 15 * time.Second}[s.r.IntN(4)]
+		s.conf.waits(wait)
+		var err error
+		if s.r.IntN(2) == 0 {
+			err = errors.New("no")
+		}
+		s.conf.fail(err)
+		return fmt.Sprint(wait, " ", err)
 	}},
 	{"cell", 2, false, func(s *sim) string {
 		high := 8 + 4*s.r.IntN(8)
@@ -362,8 +391,8 @@ var tabChecks = []struct {
 		return "it is not"
 	}},
 	{"what is not shown is not read", func(s *sim) string {
-		for _, of := range s.of {
-			if !of.seen && of.file.asked() > of.before {
+		for d, of := range s.of {
+			if d != s.m.sample && !of.seen && of.file.asked() > of.before {
 				return "one was"
 			}
 		}
@@ -428,6 +457,9 @@ var checks = []struct {
 	{"what is read stays", func(s *sim) string {
 		d := s.m.doc()
 		s.turn()
+		if s.leads && s.of[s.m.sample] != nil {
+			s.of[s.m.sample].reading = false
+		}
 		if s.look(false); !s.reading || d.top == 0 || d.top == d.maxTop(s.m) || atSummary(d) {
 			return ""
 		}
@@ -591,6 +623,10 @@ func (s *sim) anew() string {
 	return out
 }
 
+// besidePanel are the steps that the panel of the settings does not get, and
+// that leave the sample where it is.
+var besidePanel = []string{"size", "setting", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "edit", "add lines", "save", "lose", "close", "back", "time"}
+
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
 func TestSimulation(t *testing.T) {
@@ -695,6 +731,7 @@ func simulate(t *testing.T, seed int, open []string) {
 			i := slices.IndexFunc(steps, func(st step) bool { n -= st.weight; return n < 0 })
 			st := steps[i]
 			s.look(st.scrolls)
+			s.leads = !slices.Contains(besidePanel, st.name)
 			s.did = append(s.did, st.name)
 			if did := st.do(s); did != "" {
 				s.did[len(s.did)-1] += ": " + did
@@ -716,8 +753,14 @@ func simulate(t *testing.T, seed int, open []string) {
 			d.back()
 		}
 		x.keys("esc", "esc") // out of a question, and of the list
-		if x.m.over != nil {
-			x.t.Fatal("the list stays")
+		if x.m.over != nil || x.m.aside != nil || x.m.saving != nil {
+			x.t.Fatal("the list, the sample or a save stays")
+		}
+		tried := x.m.live.Unsaved()
+		for _, d := range config.All() {
+			if v := d.Get(x.m.settings); v != d.Get(x.conf.is.Settings) && !slices.Contains(tried, config.Change{Name: d.Name, Value: v}) {
+				x.t.Errorf("%s is %v, and neither tried nor that of the file", d.Name, v)
+			}
 		}
 		x.m.tree.focus = false
 		for range x.m.docs {
