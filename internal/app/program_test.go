@@ -1,0 +1,382 @@
+package app
+
+import (
+	"bytes"
+	"fmt"
+	"image/color"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	vt "charm.land/cvt"
+	"github.com/charmbracelet/x/term"
+	"github.com/creack/pty"
+)
+
+// stuckAfter is how long the program gets for a thing before it counts as stuck.
+// A machine that runs many tests at once can be slow.
+const stuckAfter = time.Minute
+
+// build builds teletext once for all tests.
+var build = sync.OnceValues(func() (string, error) {
+	dir, err := os.MkdirTemp("", "teletext-test-*")
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "teletext")
+	if out, err := exec.Command("go", "build", "-o", path, "../..").CombinedOutput(); err != nil { //nolint:gosec // a path of its own
+		return "", fmt.Errorf("go build: %w\n%s", err, out)
+	}
+	return path, nil
+})
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if path, err := build(); err == nil {
+		_ = os.RemoveAll(filepath.Dir(path))
+	}
+	os.Exit(code)
+}
+
+// program is teletext, running in a terminal of its own.
+type program struct {
+	t      testing.TB
+	cmd    *exec.Cmd
+	pty    *os.File
+	before *term.State // of the terminal
+	home   string
+
+	mu  sync.Mutex
+	emu *vt.Emulator
+	out bytes.Buffer // all it wrote
+}
+
+// opening is how teletext is started.
+type opening struct {
+	args  []string
+	stdin io.Reader // the terminal, when nil
+	files map[string]string
+	home  string // that of another run, or a new one
+}
+
+func open(t testing.TB, o opening) *program {
+	t.Helper()
+	path, err := build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.home == "" {
+		o.home = t.TempDir()
+	}
+	for name, content := range o.files {
+		put(t, o.home, name, content)
+	}
+	p := &program{t: t, home: o.home, emu: vt.NewEmulator(100, 30)}
+	p.emu.SetDefaultBackgroundColor(color.RGBA{0x10, 0x10, 0x10, 0xff})
+	master, slave, err := pty.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.pty = master
+	if err := pty.Setsize(master, &pty.Winsize{Cols: 100, Rows: 30}); err != nil {
+		t.Fatal(err)
+	}
+	if p.before, err = term.GetState(slave.Fd()); err != nil {
+		t.Fatal(err)
+	}
+	p.cmd = exec.Command(path, o.args...) //nolint:gosec // it was just built
+	p.cmd.Dir = o.home
+	p.cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + o.home, "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8", "TEA_TRACE=" + filepath.Join(o.home, "trace")}
+	p.cmd.Stdin, p.cmd.Stdout, p.cmd.Stderr = slave, slave, slave
+	p.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 1}
+	if o.stdin != nil {
+		p.cmd.Stdin = o.stdin
+	}
+	if err := p.cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	var pipes sync.WaitGroup
+	pipes.Go(func() { _, _ = io.Copy(master, p.emu) }) // what the terminal answers
+	pipes.Go(func() {
+		b := make([]byte, 32<<10)
+		for {
+			n, err := master.Read(b)
+			p.mu.Lock()
+			_, _ = p.emu.Write(b[:n])
+			p.out.Write(b[:n])
+			p.mu.Unlock()
+			if err != nil {
+				return
+			}
+		}
+	})
+	t.Cleanup(func() {
+		if p.cmd.ProcessState == nil {
+			_ = p.cmd.Process.Kill()
+			_ = p.cmd.Wait()
+		}
+		// Held open until here, to look at how the terminal was left
+		_ = slave.Close()
+		_ = master.Close()
+		if in, ok := p.emu.InputPipe().(io.Closer); ok {
+			_ = in.Close() // ends the copy of its answers
+		}
+		pipes.Wait()
+	})
+	return p
+}
+
+func (p *program) screen() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.emu.String()
+}
+
+func (p *program) written() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.out.String()
+}
+
+// until waits for something to be so.
+func (p *program) until(what string, is func() bool) {
+	p.t.Helper()
+	for end := time.Now().Add(stuckAfter); !is(); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			p.t.Fatalf("not so: %s\n%s", what, p.screen())
+		}
+	}
+}
+
+func (p *program) wants(texts ...string) {
+	p.t.Helper()
+	for _, s := range texts {
+		p.until(fmt.Sprintf("%q is on the screen", s), func() bool { return strings.Contains(p.screen(), s) })
+	}
+}
+
+func (p *program) types(s string) {
+	p.t.Helper()
+	if _, err := io.WriteString(p.pty, s); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+// code waits for the program to end by itself, and is how it did.
+func (p *program) code() int {
+	p.t.Helper()
+	stuck := time.AfterFunc(stuckAfter, func() { _ = p.cmd.Process.Kill() })
+	defer stuck.Stop()
+	_ = p.cmd.Wait()
+	return p.cmd.ProcessState.ExitCode()
+}
+
+var modes = regexp.MustCompile(`\x1b\[\?([0-9;]+)([hl])`)
+
+// modesLeft tells which modes of the terminal are not as they were before.
+func (p *program) modesLeft() []string {
+	on := map[string]bool{}
+	for _, m := range modes.FindAllStringSubmatch(p.written(), -1) {
+		for mode := range strings.SplitSeq(m[1], ";") {
+			on[mode] = m[2] == "h"
+		}
+	}
+	const cursor, wrap, altScreen, mouse = "25", "7", "1049", "1002"
+	var wrong []string
+	for mode, is := range on {
+		if is != (mode == cursor || mode == wrap) { // the two a shell has on
+			wrong = append(wrong, fmt.Sprintf("mode %s was left %v", mode, is))
+		}
+	}
+	for _, mode := range []string{cursor, altScreen, mouse} {
+		if _, ok := on[mode]; !ok {
+			wrong = append(wrong, fmt.Sprintf("mode %s was never set", mode))
+		}
+	}
+	return wrong
+}
+
+// ends waits for the program to end with a code, and looks at how it left the
+// terminal.
+func (p *program) ends(code int) {
+	p.t.Helper()
+	if got := p.code(); got != code {
+		p.t.Errorf("it ended with %d, want %d:\n%s", got, code, p.screen())
+	}
+	// The last of what it wrote can take a moment to arrive
+	p.until("the terminal has its modes back", func() bool { return len(p.modesLeft()) == 0 })
+	after, err := term.GetState(p.pty.Fd())
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	if !reflect.DeepEqual(after, p.before) {
+		p.t.Errorf("the terminal was %+v and is %+v", p.before, after)
+	}
+}
+
+func (p *program) log() string {
+	p.t.Helper()
+	b, err := os.ReadFile(filepath.Join(p.home, ".local", "state", "teletext", "logs", "teletext.log"))
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return string(b)
+}
+
+const letter = "# Greetings\n\nGood morning.\n\n## Later\n\n<details><summary>More</summary>\n\nGood evening.\n\n</details>\n"
+
+// TestProgram opens a file, reads in it, changes the settings meanwhile, and
+// starts again after the end.
+func TestProgram(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{"letter.md": letter}})
+	p.wants("Greetings", "Good morning.", "▸ More")
+	p.types("O")
+	p.wants("▾ More", "Good evening.")
+	p.types("<")
+	p.wants("Text width: 80")
+	if err := pty.Setsize(p.pty, &pty.Winsize{Cols: 40, Rows: 20}); err != nil {
+		t.Fatal(err)
+	}
+	p.until("the line is shorter", func() bool { return !strings.Contains(p.screen(), strings.Repeat("━", 40)) })
+	put(t, p.home, ".config/teletext/config.toml", "[text]\nheadings = \"hashes\"\n")
+	p.wants("# Greetings", "## Later", "Good evening.")
+	put(t, p.home, ".config/teletext/config.toml", "[text]\nheadings = 1\n")
+	p.wants("config.toml has 1 mistake")
+	p.types("q")
+	p.ends(0)
+
+	if _, err := os.Stat(filepath.Join(p.home, "trace")); err == nil {
+		t.Error("what was drawn is in a file")
+	}
+	log := p.log()
+	for _, s := range []string{`"msg":"start"`, `"msg":"end"`} {
+		if !strings.Contains(log, s) {
+			t.Errorf("no %s in the log:\n%s", s, log)
+		}
+	}
+	for _, s := range []string{"Greetings", "Good", "More"} {
+		if strings.Contains(log, s) {
+			t.Errorf("%q is in the log:\n%s", s, log)
+		}
+	}
+
+	p = open(t, opening{args: []string{"letter.md#later"}, home: p.home})
+	p.wants("Later", "▸ More", "config.toml has 1 mistake") // it starts all the same
+	p.types("q")
+	p.ends(0)
+}
+
+func TestProgramFlags(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{args: []string{"-t", "github-light", "-w", "30", "letter.md", "other.md"}, files: map[string]string{
+		"letter.md": strings.Repeat("word ", 20), ".config/teletext/config.toml": "[theme]\nmode = \"dark\"\n",
+	}})
+	p.wants("word", "Showing the first of 2 files, tabs are not there yet")
+	if s := p.screen(); strings.Contains(s, strings.Repeat("word ", 7)) {
+		t.Errorf("the text is wider than 30 columns:\n%s", s)
+	}
+	if !strings.Contains(p.written(), "48;2;255;255;255") {
+		t.Error("the screen is not white")
+	}
+	p.types("\x03")
+	p.ends(0)
+}
+
+// TestProgramStdin reads what is piped in, and the keys from the terminal.
+func TestProgramStdin(t *testing.T) {
+	t.Parallel()
+	r, w := io.Pipe()
+	p := open(t, opening{stdin: r})
+	if _, err := io.WriteString(w, letter); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if p.written() != "" {
+		t.Errorf("it drew before all was read: %q", p.written())
+	}
+	_ = w.Close()
+	p.wants("Greetings", "▸ More")
+	p.types("O")
+	p.wants("Good evening.")
+	p.types("q")
+	p.ends(0)
+
+	p = open(t, opening{stdin: strings.NewReader("piped\n"), args: []string{"-"}})
+	p.wants("piped")
+	p.types("q")
+	p.ends(0)
+}
+
+// TestProgramPipe opens a pipe that has a name, as <(command) gives one.
+func TestProgramPipe(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	path := filepath.Join(home, "pipe")
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p := open(t, opening{args: []string{"pipe"}, home: home})
+	p.wants("Loading…")
+	if err := os.WriteFile(path, []byte(letter), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p.wants("Greetings")
+	p.types("q")
+	p.ends(0)
+
+	// Nobody writes to this one, and it ends all the same
+	p = open(t, opening{args: []string{"pipe"}, home: home})
+	p.wants("Loading…")
+	p.types("q")
+	p.ends(0)
+}
+
+// TestProgramEnds ends it in every way there is from outside.
+func TestProgramEnds(t *testing.T) {
+	t.Parallel()
+	for name, s := range map[string]os.Signal{"interrupt": os.Interrupt, "terminate": syscall.SIGTERM, "hangup": syscall.SIGHUP} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{"letter.md": letter}})
+			p.wants("Good morning.")
+			if err := p.cmd.Process.Signal(s); err != nil {
+				t.Fatal(err)
+			}
+			p.ends(0)
+		})
+	}
+}
+
+// TestProgramDoesNotStart has what is wrong printed where it can be read, and
+// not on a screen that closes again.
+func TestProgramDoesNotStart(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		args []string
+		code int
+		want string
+	}{
+		{nil, 2, "Usage:"},
+		{[]string{"-"}, 2, "teletext: - stands for the standard input, and that is the terminal"},
+		{[]string{"nope.md"}, 1, "teletext: File not found: nope.md"},
+		{[]string{"-t", "nope", "nope.md"}, 2, `teletext: --theme: no theme is called "nope"`},
+	} {
+		p := open(t, opening{args: tt.args})
+		if got := p.code(); got != tt.code {
+			t.Errorf("%q ended with %d, want %d", tt.args, got, tt.code)
+		}
+		p.wants(tt.want)
+		if strings.Contains(p.written(), "\x1b") {
+			t.Errorf("%q opened the screen: %q", tt.args, p.written())
+		}
+	}
+}

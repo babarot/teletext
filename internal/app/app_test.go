@@ -20,8 +20,18 @@ func TestRun(t *testing.T) {
 		{"version by its letter", []string{"-v"}, 0, line, ""},
 		{"unknown flag", []string{"--nope"}, 2, "", "teletext: unknown flag: --nope\n"},
 		{"unknown letter", []string{"-x"}, 2, "", "teletext: unknown shorthand flag: 'x' in -x\n"},
-		{"argument", []string{"nope"}, 2, "", "teletext: unknown command \"nope\" for \"teletext\"\n"},
-		{"a file called help", []string{"help"}, 2, "", "teletext: unknown command \"help\" for \"teletext\"\n"},
+		{"no file", []string{"nope.md#a"}, 1, "", "teletext: File not found: nope.md\n"},
+		{"no files", []string{"help", "\x1b[31mb", "."}, 1, "", "teletext: File not found: help\nteletext: File not found: \"\\x1b[31mb\"\nteletext: Cannot read .: it is a directory\n"},
+		{"stdin twice", []string{"-", "-"}, 2, "", "teletext: - stands for the standard input, and can be given once\n"},
+		{"no screen", []string{"nope.md", "app.go"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
+		{"stdin and no screen", nil, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
+		{"stdin by its name", []string{"-"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
+		{"narrow", []string{"-w", "19", "app.go"}, 2, "", "teletext: invalid argument \"19\" for \"-w, --width\" flag: must be a whole number, 20 or more, or full\n"},
+		{"no width", []string{"--width", "wide", "app.go"}, 2, "", "teletext: invalid argument \"wide\" for \"-w, --width\" flag: must be a whole number, 20 or more, or full\n"},
+		{"width", []string{"--width", "full", "app.go"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
+		{"wrong theme before a missing file", []string{"-t", "nrod", "nope.md"}, 2, "", "teletext: --theme: no theme is called \"nrod\", did you mean nord?\n"},
+		{"empty theme", []string{"--theme=", "app.go"}, 2, "", "teletext: --theme: no name is given\n"},
+		{"no config", []string{"--config", "nope.toml", "app.go"}, 1, "", "teletext: --config: \"nope.toml\" is not there\n"},
 		{"escape sequence in a flag", []string{"--\x1b[31mred\nline"}, 2, "", "teletext: unknown flag: --[31mred line\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,11 +53,12 @@ func TestHelp(t *testing.T) {
 	}
 	for _, want := range []string{
 		"teletext reads Markdown in the terminal",
-		"teletext [flags]",
+		"Usage:\n  teletext [flags] <file>[#heading]...\n  <command> | teletext [flags]\n",
 		"  config      check, show or edit the config file, and list the settings\n",
 		"      --config string   path to the config file\n                        (default \"~/.config/teletext/config.toml\")\n",
 		"-h, --help            help for teletext",
 		"-v, --version         print the version and revision",
+		"-w, --width int       widest the text may be, in columns, or full (default 100)",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("the help has no %q:\n%s", want, stdout)
@@ -59,8 +70,10 @@ func TestHelp(t *testing.T) {
 // text and not the output.
 func TestNoArguments(t *testing.T) {
 	for _, args := range [][]string{nil, {"--"}} {
-		code, stdout, stderr := call(args...)
-		if code != 2 || stdout != "" || !strings.HasPrefix(stderr, "Usage:\n  teletext [flags]\n") {
+		var out, wrong strings.Builder
+		code := Run(args, []string{"HOME=" + t.TempDir()}, nil, &out, &wrong)
+		stdout, stderr := out.String(), wrong.String()
+		if code != 2 || stdout != "" || !strings.HasPrefix(stderr, "Usage:\n  teletext [flags] <file>[#heading]...\n") {
 			t.Errorf("with %q got %d, %q, %q", args, code, stdout, stderr)
 		}
 	}
@@ -79,6 +92,6 @@ func TestCompletion(t *testing.T) {
 
 func call(args ...string) (code int, stdout, stderr string) {
 	var out, err bytes.Buffer
-	code = Run(args, nil, strings.NewReader(""), &out, &err)
+	code = Run(args, []string{"HOME=/nonexistent"}, strings.NewReader(""), &out, &err)
 	return code, out.String(), err.String()
 }

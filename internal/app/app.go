@@ -3,9 +3,11 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -32,6 +34,11 @@ var errNoCommand = errors.New("no command")
 // done. Every other error is one of the command line.
 type failure struct{ error } // nil when all is said already
 
+// several are errors that get a line each.
+type several []error
+
+func (s several) Error() string { return errors.Join(s...).Error() }
+
 // Run runs teletext with args, the command line without the program's name,
 // in the environment env, and returns the exit code.
 func Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -40,7 +47,7 @@ func Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr io.Writer) 
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(stdout)
 	root.SetErr(stderr)
-	cmd, err := root.ExecuteC()
+	cmd, err := root.ExecuteContextC(context.Background())
 	code := exitUsage
 	if f, ok := errors.AsType[failure](err); ok {
 		if err, code = f.error, exitError; err == nil {
@@ -53,27 +60,43 @@ func Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr io.Writer) 
 	case errors.Is(err, errNothingToRead), errors.Is(err, errNoCommand):
 		fmt.Fprint(stderr, cmd.UsageString())
 	default:
-		// The message can have an argument in it, whatever that holds
-		fmt.Fprintf(stderr, "teletext: %s\n", text.Clean(err.Error()).Line())
+		all := several{err}
+		_ = errors.As(err, &all)
+		for _, err := range all {
+			// The message can have an argument in it, whatever that holds
+			fmt.Fprintf(stderr, "teletext: %s\n", text.Clean(err.Error()).Line())
+		}
 	}
 	return code
 }
 
 func newRootCommand(env xdg.Env, stdin io.Reader) *cobra.Command {
+	var v view
 	root := &cobra.Command{
 		// The name stays the same when it is run by another, such as a link
-		Use: "teletext",
+		Use: "teletext [flags] <file>[#heading]...",
 		Long: `teletext reads Markdown in the terminal, one tab per file, with Mermaid
 diagrams, math and images drawn in place.`,
+		Example: `  tt README.md                  open a file
+  tt README.md docs/*.md        open several, each in a tab
+  tt README.md#install          open at a heading
+  gh pr view 12 --json body -q .body | tt
+                                read standard input
+  tt --theme nord README.md     use another theme this time`,
 		Version:       version.String(),
-		Args:          cobra.NoArgs,
+		Args:          cobra.ArbitraryArgs,
 		SilenceErrors: true,
 		SilenceUsage:  true,
-		RunE:          func(*cobra.Command, []string) error { return errNothingToRead },
+		RunE:          func(cmd *cobra.Command, args []string) error { return start(cmd, args, v, env, stdin) },
 	}
 	root.SetVersionTemplate("teletext {{.Version}}\n")
+	root.Flags().StringVarP(&v.theme, "theme", "t", "", "a built-in theme, or one from the config file, in\nplace of the one in the settings")
+	root.Flags().VarP(&v.width, "width", "w", "widest the text may be, in columns, or full (default 100)")
 	root.Flags().BoolP("version", "v", false, "print the version and revision")
 	root.PersistentFlags().String(configFlag, "", "path to the config file\n(default \"~/.config/teletext/config.toml\")")
+	// The commands are listed below that, and one can pipe into it instead
+	root.SetUsageTemplate(strings.Replace(root.UsageTemplate(), "{{.CommandPath}} [command]{{end}}",
+		"{{if .HasParent}}{{.CommandPath}} [command]{{else}}<command> | {{.CommandPath}} [flags]{{end}}{{end}}", 1))
 	root.AddCommand(newConfigCommand(env, stdin))
 	// --help says what the command help would, and a file can be called help.
 	// Nothing that begins with - is taken for a command, and the completion can

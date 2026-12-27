@@ -75,7 +75,7 @@ func (m *model) screen() draw.View {
 	switch {
 	case d.err != nil:
 		w := m.textWidth()
-		for i, l := range m.pen.WrapWords(whyNot(d.src.Name, d.err), w) {
+		for i, l := range m.pen.WrapWords(WhyNot(d.src.Name, d.err), w) {
 			if i < g.room {
 				put(g.above+i, m.left(w), m.pen.Line(draw.Run{Text: l, Ink: m.theme.Error, Ground: ground}))
 			}
@@ -113,8 +113,8 @@ func (m *model) drawMessage(v *draw.View) {
 	v.Places = append(v.Places, draw.Place{X: x, Y: y, W: l.Width(), H: 1, Target: messagePlace{}})
 }
 
-// whyNot tells why a document cannot be shown.
-func whyNot(name text.Line, err error) text.Line {
+// WhyNot tells why a document cannot be shown.
+func WhyNot(name text.Line, err error) text.Line {
 	if errors.Is(err, fs.ErrNotExist) {
 		return text.Concat(text.Const("File not found: "), name)
 	}
