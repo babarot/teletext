@@ -166,10 +166,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/layout",
-		layer:   2,
-		does:    "The rows of a document at a width, as text that says what it is, with no colors and no terminal",
-		planned: true,
+		path:  "internal/layout",
+		layer: 2,
+		does:  "The rows of a document at a width, as text that says what it is, with no colors and no terminal",
+		local: []string{"internal/doc", "internal/highlight", "internal/text"},
 	},
 
 	{

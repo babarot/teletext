@@ -107,7 +107,9 @@ Layer 2, not written yet. The files beside those that are open: their list, tree
 
 ### `internal/layout`
 
-Layer 2, not written yet. The rows of a document at a width, as text that says what it is, with no colors and no terminal.
+Layer 2. The rows of a document at a width, as text that says what it is, with no colors and no terminal.
+
+- Imports: `internal/doc`, `internal/highlight`, `internal/text`
 
 ### `internal/picture/fetch`
 
