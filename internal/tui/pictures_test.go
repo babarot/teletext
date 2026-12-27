@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
@@ -417,6 +418,94 @@ func TestPicturesUnderTheBox(t *testing.T) {
 		if over() != 1 {
 			t.Errorf("there is no label:\n%s", x.screen())
 		}
+	})
+}
+
+// TestPicturesReadAgain has another image take the place of one, and the document
+// be saved as it was.
+func TestPicturesReadAgain(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 20, "![](a.png)\n", drawsAll(drawn(200, 100), 0), func(x *world) {
+		x.pass(time.Second)
+		was := x.easel.wanted()[0]
+		x.easel.draw = func(render.Request) (picture.State, time.Duration) { return drawn(100, 100), 0 }
+		x.disk.write(x.disk.says())
+		x.pass(10 * time.Second)
+		is := x.easel.wanted()[0]
+		if is.Source.Reading == was.Source.Reading {
+			t.Error("the image is not read again")
+		}
+		x.sees(image.Rect(2, 1, 12, 6))
+	})
+}
+
+// TestPicturesReadAgainInAFold has an image be gone that is in two folds, where
+// it is as wide. Nothing is drawn any more when the second is opened.
+func TestPicturesReadAgainInAFold(t *testing.T) {
+	t.Parallel()
+	fold := "<details open><summary>%s</summary>\n\n![](a.png)\n\n</details>\n\n"
+	in(t, 60, 40, fmt.Sprintf(fold+fold, "First", "Second"), drawsAll(drawn(200, 100), 0), func(x *world) {
+		x.pass(time.Second)
+		if n := len(x.covered()); n != 2 {
+			t.Fatalf("there are %d images:\n%s", n, x.screen())
+		}
+		x.clickOn("Second")
+		if n := len(x.covered()); n != 1 {
+			t.Fatalf("there are %d images with one closed:\n%s", n, x.screen())
+		}
+		x.easel.draw = func(render.Request) (picture.State, time.Duration) { return failed(text.Const("It is gone")), 0 }
+		x.disk.write(x.disk.says())
+		x.pass(10 * time.Second)
+		x.clickOn("Second")
+		x.pass(10 * time.Second)
+		if n := strings.Count(x.screen(), "It is gone"); n != 2 {
+			t.Errorf("%d of them say so:\n%s", n, x.screen())
+		}
+	})
+}
+
+// TestReadingOfWhatIsShown gives up new versions one after the other. The rows on
+// the screen hold on to the number of theirs.
+func TestReadingOfWhatIsShown(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 20, "![](a.png)\n", drawsAll(drawn(200, 100), 0), func(x *world) {
+		d := x.m.doc()
+		was := d.source(x.m, d.doc).reading
+		for range 3 {
+			if d.source(x.m, &doc.Doc{}).reading == was {
+				t.Error("another version has the same number")
+			}
+			if d.source(x.m, d.doc).reading != was {
+				t.Fatal("the version on the screen has another number")
+			}
+		}
+		next := &doc.Doc{}
+		is := d.source(x.m, next).reading
+		d.doc = next
+		d.source(x.m, &doc.Doc{})
+		if d.source(x.m, next).reading != is {
+			t.Error("the next one has another number once it is on the screen")
+		}
+	})
+}
+
+// TestPicturesBeforeTheColors has the terminal tell that it shows no images while
+// its colors are still waited for, and rows are there.
+func TestPicturesBeforeTheColors(t *testing.T) {
+	t.Parallel()
+	begin(t, 60, 20, diagram, func(s setup) {
+		s.world.shows.Protocol = tea.ImageProtocolAuto // it is told below
+		s.world.back = nil
+	}, func(x *world) {
+		x.pass(50 * time.Millisecond)
+		d := x.m.doc()
+		if !x.m.terminal.waits || d.rows == nil {
+			t.Fatalf("waits %v, with rows %v", x.m.terminal.waits, d.rows != nil)
+		}
+		x.send(tea.ImageSupportMsg{Protocol: tea.ImageProtocolHalfBlocks, CellWidth: 10, CellHeight: 20})
+		x.pass(time.Minute)
+		x.has("This terminal cannot show images", "flowchart LR")
+		x.hasNot("Drawing…")
 	})
 }
 

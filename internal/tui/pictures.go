@@ -54,7 +54,7 @@ type pictures struct {
 
 	arrived  arrivals
 	pace     pace
-	readings int // the number of the last one
+	readings int64 // the number of the last one
 	last     asked
 	near     []nearby
 	missing  render.Missing // the fonts that were told of
@@ -235,31 +235,46 @@ func (m *model) relook() {
 type inView struct {
 	refs     map[render.Request][]layout.Ref // the places that each is for
 	requests map[layout.Ref]render.Request   // and the other way around
-	// rows was asked with look last.
-	rows *layout.Layout
-	look *look
+	look     *look                           // that the rows were asked with last
 	// files tells apart the readings of the files that a version of the
 	// document names. There are two versions while one takes the place of the
 	// other.
 	files [2]struct {
 		of     *doc.Doc
-		number int
+		number *atomic.Int64 // it is used in the background as well
 	}
 }
 
 // reading is the number for a version of the document. No other version has the
 // same, nor has another document: what was drawn is there for all of them, and
 // one that is read later may find another file.
-func (v *inView) reading(p *pictures, of *doc.Doc) int {
-	for _, f := range v.files {
+func (d *document) reading(p *pictures, of *doc.Doc) *atomic.Int64 {
+	files := &d.pics.files
+	for _, f := range files {
 		if f.of == of {
 			return f.number
 		}
 	}
+	at := 0
+	if files[at].of == d.doc { // it stays, however many new ones are given up
+		at = 1
+	}
+	files[at].of, files[at].number = of, new(atomic.Int64)
+	files[at].number.Store(p.nextReading())
+	return files[at].number
+}
+
+func (p *pictures) nextReading() int64 {
 	p.readings++
-	v.files[1] = v.files[0]
-	v.files[0].of, v.files[0].number = of, p.readings
 	return p.readings
+}
+
+// readAgain has the images be read again, for a document that was, and that says
+// the same as before.
+func (d *document) readAgain(m *model) {
+	d.reading(m.pictures, d.doc).Store(m.pictures.nextReading())
+	m.pictures.last = asked{}
+	d.keepPlace(m, func() { d.rows.Refresh() }) // those in a fold too, which nobody would tell later
 }
 
 // source makes requests of the pictures of one version of a document. Nothing in
@@ -268,11 +283,11 @@ type source struct {
 	pictures *pictures
 	of       *doc.Doc
 	dir      string
-	reading  int
+	reading  *atomic.Int64
 }
 
 func (d *document) source(m *model, of *doc.Doc) source {
-	return source{m.pictures, of, d.src.Dir, d.pics.reading(m.pictures, of)}
+	return source{m.pictures, of, d.src.Dir, d.reading(m.pictures, of)}
 }
 
 // request is what to ask for a picture, or without ok how it is shown when there
@@ -372,7 +387,7 @@ func (s source) find(src string) (render.Source, bool) {
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(s.dir, path)
 	}
-	return render.Source{File: filepath.Clean(path), Reading: s.reading}, true
+	return render.Source{File: filepath.Clean(path), Reading: int(s.reading.Load())}, true
 }
 
 // drawn is what there is of a picture, for the layout.
@@ -444,10 +459,10 @@ func (m *model) askPictures() {
 func (m *model) askOnce(d *document) bool {
 	p := m.pictures
 	l := p.look.Load()
-	if d.pics.look != l && d.pics.rows == d.rows && d.rows != nil {
+	if d.pics.look != l && d.rows != nil { // rows that were just made can be of the look before
 		d.keepPlace(m, func() { d.rows.Refresh() })
+		d.pics.look = l
 	}
-	d.pics.rows, d.pics.look = d.rows, l
 
 	room := m.geometry().room
 	now := asked{of: d, docs: len(m.docs), rows: d.rows, look: l, part: d.top / max(room/2, 1)}

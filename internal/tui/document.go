@@ -143,6 +143,7 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 		d.next.back, d.next.stamp, d.next.err = back, was, err
 	default:
 		d.unsure = false
+		d.readAgain(m)
 		if back && d == m.doc() {
 			return tea.Batch(look, m.say(text.Const("File is back, reloaded")))
 		}
