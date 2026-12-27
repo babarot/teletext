@@ -253,42 +253,49 @@ func (f *fonts) width(text string, bold bool) float64 {
 }
 
 func (f *fonts) advance(g glyph) float64 {
-	q := svg.FontQuery{Weight: 400, Stretch: svg.FontStretchNormal}
-	if g.bold {
-		q.Weight = 700
+	face := f.face(g)
+	if face == nil {
+		return 1
 	}
+	id, _ := face.NominalGlyph(g.char)
+	return float64(face.HorizontalAdvance(id)) / float64(face.Upem())
+}
+
+// face is the font that has a character, and nil when none does.
+func (f *fonts) face(g glyph) *font.Face {
+	f.start()
+	weight := uint16(400)
+	if g.bold {
+		weight = 700
+	}
+	q := svg.FontQuery{Weight: weight, Stretch: svg.FontStretchNormal}
 	first, known := f.query(f.main, q)
 	for _, family := range []string{f.main, f.japan} {
 		if key, ok := f.query(family, q); ok {
-			if w, ok := f.advanceIn(key, g.char); ok {
-				return w
+			if _, ok := f.db.NominalGlyph(key, g.char); ok {
+				return f.open(key, weight)
 			}
 		}
 	}
-	if known {
-		key, ok := f.db.SelectFallback(g.char, nil, []svg.FontKey{first})
-		if !ok && f.all() {
-			key, ok = f.db.SelectFallback(g.char, nil, []svg.FontKey{first})
-		}
-		if ok {
-			if w, ok := f.advanceIn(key, g.char); ok {
-				return w
-			}
-		}
+	if !known {
+		return nil
 	}
-	return 1
+	key, ok := f.db.SelectFallback(g.char, nil, []svg.FontKey{first})
+	if !ok && f.all() {
+		key, ok = f.db.SelectFallback(g.char, nil, []svg.FontKey{first})
+	}
+	if !ok {
+		return nil
+	}
+	return f.open(key, weight)
 }
 
-func (f *fonts) advanceIn(key svg.FontKey, c rune) (float64, bool) {
-	id, ok := f.db.NominalGlyph(key, c)
+func (f *fonts) open(key svg.FontKey, weight uint16) *font.Face {
+	face, ok := f.db.NewFace(key, []svg.FontVariation{{Tag: [4]byte{'w', 'g', 'h', 't'}, Value: float32(weight)}})
 	if !ok {
-		return 0, false
+		return nil
 	}
-	face, ok := f.db.NewFace(key, nil)
-	if !ok {
-		return 0, false
-	}
-	return float64(face.HorizontalAdvance(font.GID(id))) / float64(face.Upem()), true
+	return face
 }
 
 // Load gives a font that was chosen.

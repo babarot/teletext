@@ -28,6 +28,11 @@ const (
 const (
 	KindImage   = "image"   // a PNG, JPEG, GIF, WebP or SVG image
 	KindMermaid = "mermaid" // a diagram, from its text
+	// KindMath is a formula of its own, in TeX, and KindInlineMath one in a
+	// sentence, which is given as high as a line, or not at all when it cannot
+	// be read then.
+	KindMath       = "math"
+	KindInlineMath = "inline-math"
 )
 
 // Request asks for a picture. Everything the pixels depend on is in it, or in
@@ -45,11 +50,15 @@ type Request struct {
 	Max image.Point `json:"max"`
 	// Fonts are the fonts for the text in it.
 	Fonts Fonts `json:"fonts"`
-	// Colors are those of a diagram. An image has its own.
+	// Colors are those of a diagram or a formula. An image has its own.
 	Colors Colors `json:"colors"`
+	// Cell is the size of a character of the terminal, for KindInlineMath. It
+	// takes the place of Scale.
+	Cell image.Point `json:"cell"`
 }
 
-// Colors are what a diagram is drawn with, on a ground that is left clear.
+// Colors are what diagrams are drawn with, on a ground that is left clear. A
+// formula has that of the text.
 type Colors struct {
 	Back       color.RGBA `json:"back"` // the ground it will be on
 	Text       color.RGBA `json:"text"`
@@ -112,9 +121,12 @@ type Draw func(r Request, source []byte) (Picture, error)
 func Kinds() map[string]Draw {
 	fonts := newFonts()
 	images := &images{fonts: fonts}
+	formulas := &formulas{fonts: fonts}
 	return map[string]Draw{
-		KindImage:   images.draw,
-		KindMermaid: (&mermaid{images: images}).draw,
+		KindImage:      images.draw,
+		KindMermaid:    (&mermaid{images: images}).draw,
+		KindMath:       formulas.display,
+		KindInlineMath: formulas.inline,
 	}
 }
 

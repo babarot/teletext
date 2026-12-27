@@ -117,7 +117,7 @@ Layer 2. Getting images from the web, from public addresses only.
 
 ### `internal/picture/render`
 
-Layer 2. What the drawing process does: images, SVG and diagrams made into pixels.
+Layer 2. What the drawing process does: images, SVG, diagrams and formulas made into pixels.
 
 - Imports: `internal/version`
 - Outside modules: `github.com/dop251/goja`, `github.com/xo/okage`, `golang.org/x/image`

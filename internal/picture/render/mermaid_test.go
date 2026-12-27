@@ -166,11 +166,7 @@ func TestColors(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 			continue
 		}
-		drawn := false
-		for i := 3; i < len(p.Image.Pix); i += 4 {
-			drawn = drawn || p.Image.Pix[i] > 0
-		}
-		if !drawn {
+		if blank(p) {
 			t.Errorf("%s: nothing was drawn", name)
 		}
 		v, err := m.vm.RunString("(s => pele.render(s).svg)")

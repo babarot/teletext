@@ -318,6 +318,32 @@ func TestCloseDuringChanged(t *testing.T) {
 	p.Want([]Want{need(box(2, 2, ""))}) // does nothing
 }
 
+// One formula can be in a sentence and by itself. While one is drawn again,
+// the other must not be shown in its place.
+func TestOldOfTheSameKind(t *testing.T) {
+	t.Parallel()
+	p := pictures(t)
+	ask := func(kind string, height int) Want {
+		w := need(render.Source{Data: "x"})
+		w.Kind, w.Cell = kind, image.Pt(height/2, height)
+		return w
+	}
+	alone, inline := ask(render.KindMath, 20), ask(render.KindInlineMath, 20)
+	p.Want([]Want{alone, inline})
+	p.store(p.wants[0], drawnAt(30, 40), nil)
+	p.store(p.wants[1], drawnAt(10, 20), nil)
+	alone, inline = ask(render.KindMath, 40), ask(render.KindInlineMath, 40)
+	p.Want([]Want{alone, inline})
+	for _, tt := range []struct {
+		w    Want
+		size image.Point
+	}{{alone, image.Pt(30, 40)}, {inline, image.Pt(10, 20)}} {
+		if s := p.Get(tt.w.Request); !s.Old || s.Size != tt.size {
+			t.Errorf("%s: %+v is shown, want the old one of %v", tt.w.Kind, s, tt.size)
+		}
+	}
+}
+
 // Every field of a request is in its key, those added later too.
 func TestKey(t *testing.T) {
 	t.Parallel()
@@ -398,5 +424,12 @@ func TestProgram(t *testing.T) {
 	<-changed
 	if s := p.Get(w.Request); s.Failed || s.Picture == nil || s.Size.X < 100 {
 		t.Errorf("a diagram: got %+v", s)
+	}
+	w = need(render.Source{Data: `\frac{a}{b}`})
+	w.Kind = render.KindMath
+	p.Want([]Want{w})
+	<-changed
+	if s := p.Get(w.Request); s.Failed || s.Picture == nil || s.Size.Y < 30 {
+		t.Errorf("a formula: got %+v", s)
 	}
 }

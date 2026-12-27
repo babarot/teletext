@@ -83,7 +83,7 @@ type Pictures struct {
 	mu      sync.Mutex
 	wants   []want // in the order to draw them
 	drawn   map[key]*result
-	old     map[render.Source]*render.Picture
+	old     map[subject]*render.Picture
 	sources map[string]*download // by URL
 }
 
@@ -100,7 +100,7 @@ type result struct {
 	pic    *render.Picture // nil when it failed or was let go
 	size   image.Point
 	bytes  int
-	origin render.Source
+	origin subject
 	failed bool
 	reason text.Line
 }
@@ -138,7 +138,7 @@ func newPictures(o Options, d *drawer) *Pictures {
 		cancel:  cancel,
 		wake:    make(chan struct{}, 1),
 		drawn:   map[key]*result{},
-		old:     map[render.Source]*render.Picture{},
+		old:     map[subject]*render.Picture{},
 		sources: map[string]*download{},
 	}
 }
@@ -177,11 +177,11 @@ func (p *Pictures) Want(pictures []Want) {
 		return
 	}
 	p.wants = wants
-	keys, sources, urls := map[key]bool{}, map[render.Source]bool{}, map[string]bool{}
+	keys, sources, urls := map[key]bool{}, map[subject]bool{}, map[string]bool{}
 	for _, w := range wants {
-		keys[w.key], sources[origin(w.Source)], urls[w.Source.URL] = true, true, true
+		keys[w.key], sources[origin(w.Request)], urls[w.Source.URL] = true, true, true
 		if r := p.drawn[w.key]; r != nil && r.pic != nil {
-			delete(p.old, origin(w.Source))
+			delete(p.old, origin(w.Request))
 		}
 	}
 	for k, r := range p.drawn {
@@ -220,7 +220,7 @@ func (p *Pictures) Get(r render.Request) State {
 		s.Size, s.Picture = d.size, d.pic
 	}
 	if s.Picture == nil {
-		if old := p.old[origin(r.Source)]; old != nil {
+		if old := p.old[origin(r)]; old != nil {
 			s.Picture, s.Old = old, true
 			if d == nil {
 				s.Size = old.Size
@@ -264,7 +264,7 @@ func (p *Pictures) run() {
 
 // store keeps what came of w.
 func (p *Pictures) store(w want, pic render.Picture, err error) {
-	r := &result{origin: origin(w.Source)}
+	r := &result{origin: origin(w.Request)}
 	if err != nil {
 		r.failed, r.reason = true, reason(err)
 	} else {
@@ -277,7 +277,7 @@ func (p *Pictures) store(w want, pic render.Picture, err error) {
 	case same(func(o want) bool { return o.key == w.key }):
 		p.drawn[w.key] = r
 		delete(p.old, r.origin)
-	case r.pic != nil && same(func(o want) bool { return origin(o.Source) == r.origin }):
+	case r.pic != nil && same(func(o want) bool { return origin(o.Request) == r.origin }):
 		p.old[r.origin] = r.pic // drawn for a size that changed meanwhile
 	}
 	p.settle()
@@ -318,7 +318,7 @@ func (p *Pictures) missing() []want {
 // always does. r is nil for one that was not drawn yet. p.mu is held.
 func (p *Pictures) walk(f func(w want, r *result, fits bool)) {
 	seen, sum, first := map[key]bool{}, 0, true
-	olds := map[render.Source]bool{}
+	olds := map[subject]bool{}
 	for _, w := range p.wants {
 		if seen[w.key] {
 			continue
@@ -329,8 +329,8 @@ func (p *Pictures) walk(f func(w want, r *result, fits bool)) {
 			size = r.bytes
 		}
 		// An old one takes room until it is let go
-		if old := p.old[origin(w.Source)]; old != nil && !olds[origin(w.Source)] {
-			olds[origin(w.Source)] = true
+		if old := p.old[origin(w.Request)]; old != nil && !olds[origin(w.Request)] {
+			olds[origin(w.Request)] = true
 			size += len(old.Image.Pix)
 		}
 		fits := first || sum+size <= p.keep
@@ -351,7 +351,7 @@ func (p *Pictures) settle() {
 		if fits {
 			return
 		}
-		delete(p.old, origin(w.Source))
+		delete(p.old, origin(w.Request))
 		if r != nil {
 			r.pic = nil
 		}
@@ -412,10 +412,18 @@ func (p *Pictures) get(url string) {
 	}()
 }
 
-// origin is what stays the same of a source when it is read again.
-func origin(s render.Source) render.Source {
-	s.Reading = 0
-	return s
+// subject is what a picture is of, however large and in whatever colors. The
+// kind is a part of it: one formula can be in a sentence and by itself.
+type subject struct {
+	kind   string
+	source render.Source
+}
+
+// origin is the subject of r, which stays the same when its source is read
+// again.
+func origin(r render.Request) subject {
+	r.Source.Reading = 0
+	return subject{r.Kind, r.Source}
 }
 
 func keyOf(r render.Request) key {

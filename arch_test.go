@@ -182,7 +182,7 @@ var packages = []pkg{
 	{
 		path:     "internal/picture/render",
 		layer:    2,
-		does:     "What the drawing process does: images, SVG and diagrams made into pixels",
+		does:     "What the drawing process does: images, SVG, diagrams and formulas made into pixels",
 		local:    []string{"internal/version"},
 		external: []string{"github.com/dop251/goja", "github.com/xo/okage", "golang.org/x/image"},
 	},
