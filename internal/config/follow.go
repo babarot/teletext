@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -104,6 +105,25 @@ func (f *Follower) Read() File {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.take(f.look())
+}
+
+// Path is where the file is, or would be.
+func (f *Follower) Path() string { return f.path }
+
+// Make has a file be there for an editor, as Init does. The error tells why none
+// can be edited there.
+func (f *Follower) Make() error {
+	if _, err := Init(f.path); err != nil {
+		return err
+	}
+	is, err := os.Stat(f.path)
+	switch {
+	case err != nil:
+		return reason(err)
+	case !is.Mode().IsRegular():
+		return errors.New("it is not a regular file") // to open a pipe would wait
+	}
+	return nil
 }
 
 func (f *Follower) look() (version, File) {

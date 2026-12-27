@@ -90,7 +90,7 @@ func (p *panel) Hints() []popup.Hint {
 	}
 	return []popup.Hint{
 		{Key: "s", Says: text.Const("s"), Does: text.Const("save")}, {Key: "r", Says: text.Const("r"), Does: text.Const("revert")},
-		{Key: "p", Says: text.Const("p"), Does: other},
+		{Key: "p", Says: text.Const("p"), Does: other}, {Key: "e", Says: text.Const("e"), Does: text.Const("edit file")},
 	}
 }
 
@@ -141,6 +141,8 @@ func (p *panel) Key(name string, i int) (tea.Cmd, bool) {
 	case name == "r":
 		p.m.live.Revert()
 		return p.m.apply(), true
+	case name == "e":
+		return p.m.editConfig(), true
 	case name == "p" && i >= 0:
 		setting, _ := p.ID(i).(string)
 		p.toggleSample(setting)

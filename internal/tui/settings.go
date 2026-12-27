@@ -66,6 +66,9 @@ func (p plan) options() layout.Options {
 // configMsg tells that the config file changed.
 type configMsg struct{ file config.File }
 
+// rereadMsg is the file once its editor has ended.
+type rereadMsg struct{ file config.File }
+
 // follow waits for the next change of the config file.
 func (m *model) follow() tea.Cmd {
 	if m.config == nil {
@@ -85,7 +88,7 @@ func (m *model) onConfig(f config.File) tea.Cmd {
 	if m.learn(f) {
 		m.warn(aboutConfig, mistakes(f.Problems))
 	}
-	return tea.Batch(m.apply(), m.follow())
+	return m.apply()
 }
 
 // learn takes in what is wrong in the config file, and reports false when a later

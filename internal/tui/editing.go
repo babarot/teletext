@@ -63,6 +63,9 @@ type errand struct {
 	// ready looks in the background whether it can be opened, and gives nothing
 	// if so.
 	ready func(ctx context.Context) refusal
+	// make has the file be there, once it is known what opens it. It is nil for
+	// one that is not to be made.
+	make func() refusal
 	// still tells the same right before the editor gets the terminal, by what
 	// became known since. It must not wait.
 	still func() refusal
@@ -155,6 +158,11 @@ func (m *model) openEditor(e errand) tea.Cmd {
 			}
 			defer leave()
 			opening, err := is.editor.Open(j.ctx, e.path, e.line)
+			if err == nil && e.make != nil && j.ctx.Err() == nil {
+				if r := e.make(); r.is() {
+					return openingMsg{job: j, refusal: r}
+				}
+			}
 			return openingMsg{job: j, opening: opening, err: err}
 		}),
 		is.late.after(openTime, func() tea.Cmd {

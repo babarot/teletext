@@ -70,6 +70,11 @@ type Follower interface {
 	// Save makes the changes in the file, and gives it as it is then. Nothing
 	// was changed when there is an error.
 	Save(ctx context.Context, changes []config.Change) (config.File, error)
+	// Path is where the file is, Make has one be there, and Read gives it as it
+	// is now. Next does not tell of that again.
+	Path() string
+	Make() error
+	Read() config.File
 }
 
 // Highlighter is a *highlight.Highlighter.

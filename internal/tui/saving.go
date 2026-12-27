@@ -56,6 +56,10 @@ func (m *model) save() tea.Cmd {
 		}
 		return nil
 	}
+	if m.rereads > 0 {
+		// What was tried would take the place of what was just written there
+		return m.say(text.Const("Not saved, config.toml is still being read"))
+	}
 	if m.config == nil || len(m.live.Unsaved()) == 0 {
 		return m.say(text.Const("Nothing to save"))
 	}

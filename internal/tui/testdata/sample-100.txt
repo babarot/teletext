@@ -31,7 +31,7 @@
     ├───────┼───────┤                       │  Release                                           │
     │ Width │   345 │                       │   release.check                             ‹ on › │
     └───────┴───────┘                       │                                                    │
-                                            │ s save   r revert   p document                     │
+                                            │ s save   r revert   p document   e edit file       │
     Code                                    ╰────────────────────────────────────────────────────╯
     ────
 
@@ -75,7 +75,7 @@
                                             │  Release                                           │
     ────────────────────────────────────────│   release.check                             ‹ on › │
                                             │                                                    │
-    End                                     │ s save   r revert   p document                     │
+    End                                     │ s save   r revert   p document   e edit file       │
     ───                                     ╰────────────────────────────────────────────────────╯
 
     Only the notes come after this.

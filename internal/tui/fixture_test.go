@@ -227,6 +227,11 @@ type configFile struct {
 	fails error                // of a save
 	saves int
 	clip  string // what was copied last
+
+	makes  int   // how often one was to be there for an editor
+	unmade error // why none is
+	// making and reading are how long the two take. They are set before.
+	making, reading time.Duration
 }
 
 func newConfigFile() *configFile {
@@ -271,11 +276,41 @@ func (c *configFile) write(src string) bool {
 	if len(c.news) > 0 {
 		return false
 	}
+	c.turn(src)
+	c.news <- c.is
+	return true
+}
+
+// writeUnseen is write, too short before to be looked at yet.
+func (c *configFile) writeUnseen(src string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.turn(src)
+}
+
+func (c *configFile) turn(src string) {
 	n := c.is.Reading + 1
 	c.is = config.Parse([]byte(src))
 	c.is.Reading = n
-	c.news <- c.is
-	return true
+}
+
+func (c *configFile) Path() string { return "/c/config.toml" }
+
+func (c *configFile) Make() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.makes++
+	c.mu.Unlock()
+	time.Sleep(c.making)
+	c.mu.Lock()
+	return c.unmade
+}
+
+func (c *configFile) Read() config.File {
+	time.Sleep(c.reading)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.is
 }
 
 func (c *configFile) fail(err error) {

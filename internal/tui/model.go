@@ -33,6 +33,7 @@ type model struct {
 	problems []config.Problem
 	reading  int
 	saving   *saving // or nil
+	rereads  int     // how often the config file is being read after an editor
 	refused  error   // why they cannot be saved, until that was read
 	actions  map[keymap.Action]func(*model) tea.Cmd
 
@@ -177,7 +178,9 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 	case lentMsg:
 		return m.onLent(msg)
 	case configMsg:
-		return m.onConfig(msg.file)
+		return tea.Batch(m.onConfig(msg.file), m.follow())
+	case rereadMsg:
+		return m.onReread(msg.file)
 	case savedMsg:
 		return m.onSaved(msg.of)
 	}

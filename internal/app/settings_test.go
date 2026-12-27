@@ -90,3 +90,54 @@ func TestProgramEndsWhileSaving(t *testing.T) {
 		}
 	}
 }
+
+// TestProgramEditsSettings makes the config file for an editor, and has what is
+// written there be on the screen at once.
+func TestProgramEditsSettings(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{
+		args: []string{"letter.md"}, files: map[string]string{"letter.md": letter},
+		editor: "echo \"$1 $2\" >> opened\ncat \"$2\" > found\necho " + begun + "; read a\n" +
+			"printf 'text.headings = \"hashes\"\\ntext.widht = 1\\n' > \"$2\"\n",
+	})
+	path := filepath.Join(p.home, ".config", "teletext", "config.toml")
+	p.wants("Greetings")
+	p.types(",")
+	p.wants("e edit file")
+	p.types("e")
+	p.wants(begun)
+	p.types("\n")
+	p.wants("─ Settings ─", "# Greetings", "• line 2: text.widht")
+	p.until("keys count again", func() bool {
+		p.types("e")
+		time.Sleep(100 * time.Millisecond)
+		return strings.Count(p.written(), begun) == 2
+	})
+	p.types("\n")
+	p.until("the panel is closed", func() bool { // what is typed too soon is for the editor
+		p.types("\x1b")
+		time.Sleep(100 * time.Millisecond)
+		return strings.Contains(p.screen(), "Greetings") && !strings.Contains(p.screen(), "─ Settings ─")
+	})
+	p.types("q")
+	p.ends(0)
+	b, err := os.ReadFile(filepath.Join(p.home, "opened"))
+	if want := "+1 " + path + "\n+2 " + path + "\n"; err != nil || string(b) != want {
+		t.Errorf("opened are\n%s, %v, and not\n%s", b, err, want)
+	}
+}
+
+// TestProgramCannotEditSettings tells why, and makes nothing.
+func TestProgramCannotEditSettings(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{"letter.md": letter, ".config": "a file"}, editor: "echo " + begun + "\n"})
+	p.wants("Greetings")
+	p.types(",e")
+	p.wants("Cannot edit config.toml: not a directory")
+	if strings.Contains(p.written(), begun) {
+		t.Error("the editor is open")
+	}
+	p.types("q")
+	p.types("q")
+	p.ends(0)
+}

@@ -40,7 +40,7 @@
 │   code.numbers                         ‹ off › │
 │   code.wrap                             ‹ on › │
 │                                                │
-│ s save   r revert   p document                 │
+│ s save   r revert   p document   e edit file   │
 ╰────────────────────────────────────────────────╯
   ≡ Files 1    a.md
 
@@ -84,5 +84,5 @@
 │   table.frame                         ‹ grid › │
 │   images.size                       ‹ normal › │
 │                                                │
-│ s save   r revert   p document                 │
+│ s save   r revert   p document   e edit file   │
 ╰────────────────────────────────────────────────╯

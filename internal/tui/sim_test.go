@@ -206,6 +206,21 @@ var steps = []step{
 		}
 		return keyOf("p")(s)
 	}},
+	{"edit the settings", 4, false, func(s *sim) string {
+		if !s.m.trying() || s.m.inEditor() {
+			return "it cannot be"
+		}
+		now := []string{"", "text.width = 60\n", "text.widht = 60\n"}[s.r.IntN(3)]
+		s.editor.ends = []error{nil, Exited(1), errClosed}[s.r.IntN(3)]
+		s.editor.do = func() {
+			time.Sleep(time.Second)
+			if now != "" {
+				s.conf.write(now)
+			}
+		}
+		s.keyNow("e")
+		return now
+	}},
 	{"the config file", 3, false, func(s *sim) string {
 		wait := []time.Duration{0, 100 * time.Millisecond, 3 * time.Second, 15 * time.Second}[s.r.IntN(4)]
 		s.conf.waits(wait)
@@ -625,7 +640,7 @@ func (s *sim) anew() string {
 
 // besidePanel are the steps that the panel of the settings does not get, and
 // that leave the sample where it is.
-var besidePanel = []string{"size", "setting", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "edit", "add lines", "save", "lose", "close", "back", "time"}
+var besidePanel = []string{"size", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "edit", "add lines", "save", "lose", "close", "back", "time"}
 
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
