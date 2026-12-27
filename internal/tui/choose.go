@@ -62,10 +62,16 @@ type nowMsg struct {
 // choose has d be the document on the screen. Nothing else changes which one is.
 func (m *model) choose(d *document) tea.Cmd {
 	m.tabs.free = false
-	was := m.shown
-	if d == was {
+	if d == m.shown {
 		return nil
 	}
+	return m.bring(d, func() { m.shown = d })
+}
+
+// bring has d take the place of the document on the screen, which goes to the
+// back. That it is d that is shown is what change does.
+func (m *model) bring(d *document, change func()) tea.Cmd {
+	was := m.doc()
 	m.keep()
 	var left tea.Cmd
 	if slices.Contains(m.docs, was) {
@@ -73,7 +79,7 @@ func (m *model) choose(d *document) tea.Cmd {
 	} else {
 		was.drop()
 	}
-	m.shown = d
+	change()
 	m.reveal()
 	// None of this is about the next one
 	m.press = press{}
@@ -89,7 +95,7 @@ func (m *model) choose(d *document) tea.Cmd {
 // keep takes the text off the screen that is to stay until that of the next
 // document is there.
 func (m *model) keep() {
-	if m.shown.coming || m.terminal.waits {
+	if m.doc().coming || m.terminal.waits {
 		return // what is on the screen is no text of it
 	}
 	v, g := m.blank(m.theme.Page.Ground), m.geometry()
@@ -200,7 +206,7 @@ func (d *document) cannotTell(m *model) tea.Cmd {
 
 // arrive shows the document that was chosen, if all that it needs is there.
 func (m *model) arrive() {
-	d := m.shown
+	d := m.doc()
 	if !d.coming {
 		return
 	}
@@ -216,7 +222,7 @@ func (m *model) arrive() {
 }
 
 func (m *model) show() {
-	m.shown.hasCome()
+	m.doc().hasCome()
 	m.kept = nil
 }
 

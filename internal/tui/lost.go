@@ -49,7 +49,7 @@ func (d *document) lostIt() bool { return d.doc != nil && d.err != nil }
 // showLost begins with the box when there is news to tell, and has nothing be
 // told when there is none any more.
 func (m *model) showLost() tea.Cmd {
-	d := m.shown
+	d := m.doc()
 	if d.coming || !d.lostIt() {
 		m.lost.of = nil
 		m.lost.over.stop()
@@ -87,7 +87,7 @@ func (m *model) pressLost(what lostPart) tea.Cmd {
 // drawLost draws the box over the text or, also where there is no room for that,
 // the label above it.
 func (m *model) drawLost(v *draw.View) {
-	if m.lost.of != m.shown {
+	if m.lost.of != m.doc() {
 		return
 	}
 	part, x, y := m.lostLabel(), 0, 0
@@ -115,7 +115,7 @@ func (m *model) drawLost(v *draw.View) {
 
 func (m *model) lostLabel() draw.View {
 	says := text.Const("Unreadable")
-	if m.shown.gone() {
+	if m.doc().gone() {
 		says = text.Const("Deleted")
 	}
 	l, at := m.pen.Labels(draw.Button(says, m.theme.Alarm, lostPlace{lostLabel}))
@@ -127,7 +127,7 @@ func (m *model) lostBox() draw.View {
 	red := t.RGB(t.Error)
 	ground := theme.Mix(t.RGB(t.Popup.Ground), red, 0.06)
 	says, more := text.Const("File deleted"), text.Const("Showing the last version read")
-	if !m.shown.gone() {
+	if !m.doc().gone() {
 		says, more = text.Const("Cannot read the file"), text.Clean(m.lost.why).Line()
 	}
 	var places draw.Places
