@@ -223,8 +223,15 @@ func (l *Layout) Refresh(refs ...Ref) bool {
 		any = l.refresh(x, spans[x]) || any
 	}
 	l.scratch, l.rows = nil, nil
+	if any {
+		l.turns++
+	}
 	return any
 }
+
+// Changes counts how often Refresh changed something. As long as it is the same,
+// so are the Texts.
+func (l *Layout) Changes() int { return l.turns }
 
 func (l *Layout) refresh(x *box, spans []int) bool {
 	was := x.size()

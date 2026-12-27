@@ -30,6 +30,7 @@ type geometry struct {
 	x, w   int // the columns of the document, with its tabs and the scrollbar
 	above  int // rows before the text, with that of the tabs
 	room   int // rows of the text
+	below  int // rows after it, the first of them that of a search
 	margin int // cells kept free on each side of it
 }
 
@@ -45,8 +46,11 @@ func (m *model) geometry() geometry {
 	if m.hasTabs() {
 		g.above++
 	}
-	g.room = max(m.h-g.above, 0)
-	if m.pictures.look.Load().protocol == tea.ImageProtocolSixel {
+	if m.search != nil {
+		g.below++
+	}
+	g.room = max(m.h-g.above-g.below, 0)
+	if g.below == 0 && m.pictures.look.Load().protocol == tea.ImageProtocolSixel {
 		g.room = max(g.room-1, 0) // no image is drawn on the last row
 	}
 	return g
@@ -84,6 +88,7 @@ func (m *model) screen() draw.View {
 		m.drawBar(&v)
 		m.drawLost(&v)
 	}
+	m.drawSearch(&v)
 	m.drawTabs(&v)
 	m.drawSide(&v)
 	if m.over != nil {
@@ -116,6 +121,7 @@ func (m *model) drawText(v *draw.View) {
 		}
 	case d.rows != nil:
 		x, p, on := m.left(d.plan.width), m.painter(), map[layout.Ref]bool{}
+		p.found = m.matches()
 		for i, r := range d.rows.Rows(d.top, d.top+g.room) {
 			l := p.row(r)
 			m.put(v, g.above+i, x, l)
@@ -135,20 +141,23 @@ func (m *model) put(v *draw.View, y, x int, l draw.Line) {
 	v.Lines[y] = m.pen.Fit(draw.Join(draw.Blank(min(x, m.w), ground), l), m.w, ground)
 }
 
-// drawMessage lays what there is to say over the last row.
+// drawMessage lays what there is to say over the last row, or that above the
+// search.
 func (m *model) drawMessage(v *draw.View) {
 	says, wrong := m.message.line()
 	if d := m.doc(); says.String() == "" && d.unsure && !d.coming {
 		says = text.Const("Showing the last version read, waiting for the file")
 	}
-	if says.String() == "" || m.h == 0 {
+	g := m.geometry()
+	y := m.h - 1 - g.below
+	if says.String() == "" || y < 0 {
 		return
 	}
 	run := draw.Run{Text: text.Concat(text.Const(" "), says, text.Const(" ")), Ink: m.theme.Button.Text, Ground: m.theme.Button.Ground}
 	if wrong {
 		run.Ink = m.theme.Error
 	}
-	l, y, g := m.pen.Line(run), m.h-1, m.geometry()
+	l := m.pen.Line(run)
 	l = m.pen.Fit(l, min(l.Width(), g.w), run.Ground)
 	x := min(max(m.left(m.textWidth())-1, g.x), m.w-l.Width())
 	v.Lines[y] = m.pen.Over(v.Lines[y], x, l)

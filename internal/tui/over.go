@@ -48,6 +48,7 @@ type outside struct{}
 // openPopup shows a screen, in the place of one that is there. Nothing else does.
 func (m *model) openPopup(k popupKind) tea.Cmd {
 	m.closePopup()
+	m.endSearch()
 	m.press = press{}
 	m.dropBar()
 	m.over = &over{k, popup.New(m.newPopup(k))}

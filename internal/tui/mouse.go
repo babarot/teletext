@@ -96,6 +96,8 @@ func (m *model) pressed(target any, x int) tea.Cmd {
 		m.message.clear()
 	case tabPlace:
 		return m.choose(t.of)
+	case searchPlace:
+		m.pressSearch(t.does)
 	case lostPlace:
 		return m.pressLost(t.does)
 	case arrowPlace:

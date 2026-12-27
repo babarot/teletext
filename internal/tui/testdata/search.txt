@@ -1,0 +1,96 @@
+40
+  ≡ Files 2    a.md    b.md
+
+  設定
+  ━━━━
+
+  設定する settei
+
+  more
+
+ / settei   設定          3/3  ‹  ›   ×
+
+  ≡ Files 2    a.md    b.md
+
+  設定
+  ━━━━
+
+  設定する settei
+
+  more
+  A message
+ / settei   設定          3/3  ‹  ›   ×
+
+ / g long long long         0  ‹  ›   × 
+60
+  ≡ Files 2    a.md    b.md
+
+  設定
+  ━━━━
+
+  設定する settei
+
+  more
+
+ / settei   設定                         3/3  ‹  ›   ×
+
+  ≡ Files 2    a.md    b.md
+
+  設定
+  ━━━━
+
+  設定する settei
+
+  more
+  A message
+ / settei   設定                         3/3  ‹  ›   ×
+
+ / g long long long long long long         0  ‹  ›   ×      
+100
+  ≡ Files 2    a.md    b.md
+
+    設定
+    ━━━━
+
+    設定する settei
+
+    more
+
+ / settei   設定                                                               3/3  ‹  ›   ×
+
+  ≡ Files 2    a.md    b.md
+
+    設定
+    ━━━━
+
+    設定する settei
+
+    more
+    A message
+ / settei   設定                                                               3/3  ‹  ›   ×
+
+ / long long long long long long long long long long long long long long         0  ‹  ›   ×        
+150
+  ≡ Files 2    a.md    b.md
+
+                         設定
+                         ━━━━
+
+                         設定する settei
+
+                         more
+
+ / settei   設定                                                                                                                 3/3  ‹  ›   ×
+
+  ≡ Files 2    a.md    b.md
+
+                         設定
+                         ━━━━
+
+                         設定する settei
+
+                         more
+                         A message
+ / settei   設定                                                                                                                 3/3  ‹  ›   ×
+
+ / long long long long long long long long long long long long long long long long long long long long long long long long         0  ‹  ›   ×        

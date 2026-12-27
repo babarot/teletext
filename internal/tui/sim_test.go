@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -19,6 +20,8 @@ import (
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/match"
+	"github.com/babarot/teletext/internal/migemo"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
@@ -36,7 +39,8 @@ type sim struct {
 	all   []step
 	hush  atomic.Int64 // how long the terminal takes to be quiet
 	edits int
-	leads bool // the step can have the sample go to where a value shows
+	leads bool   // the step can have the sample go to where a value shows
+	match string // the one that a search has gone to
 }
 
 // memory is what is known of one document.
@@ -257,6 +261,17 @@ var steps = []step{
 		}
 		return keyOf("n", "e", "m", "1", ".")(s)
 	}},
+	{"search", 5, true, keyOf("/")},
+	{"in a search", 14, true, func(s *sim) string {
+		if s.m.search == nil {
+			return "there is none"
+		}
+		if s.r.IntN(8) == 0 {
+			s.send(tea.PasteMsg{Content: []string{"kanji", "Heading\x1b[2J", "日本", strings.Repeat("no such words ", 9)}[s.r.IntN(4)]})
+			return "paste"
+		}
+		return keyOf("a", "e", " ", "1", "t", "h", "backspace", "left", "enter", "enter", "n", "n", "n", "p", "esc")(s)
+	}},
 	{"edge", 2, false, func(s *sim) string {
 		x := s.m.geometry().x
 		if x == 0 || s.m.over != nil {
@@ -469,9 +484,13 @@ var checks = []struct {
 		s.folds, s.plan = folds, d.plan
 		return ""
 	}},
+	{"a search tells what is there", func(s *sim) string { return s.searched() }},
 	{"what is read stays", func(s *sim) string {
 		d := s.m.doc()
 		s.turn()
+		if is := s.goneTo(); is != s.match { // which it does once it is found
+			s.match, s.reading, s.held = is, false, nil
+		}
 		if s.leads && s.of[s.m.sample] != nil {
 			s.of[s.m.sample].reading = false
 		}
@@ -490,6 +509,55 @@ var checks = []struct {
 		}
 		return ""
 	}},
+}
+
+// goneTo tells the match that a search is at.
+func (s *sim) goneTo() string {
+	is := s.m.search
+	if is == nil || is.found == nil || is.at < 0 {
+		return ""
+	}
+	return fmt.Sprintf("%q %v", is.query, is.found.hits[is.at])
+}
+
+// searched tells what is wrong with the search.
+func (s *sim) searched() string {
+	is, d := s.m.search, s.m.doc()
+	if is == nil {
+		return ""
+	}
+	if s.m.over != nil {
+		return "it goes on below a popup"
+	}
+	if f := is.found; f != nil && f.of == is.of && is.job == nil {
+		if f.of.doc != d.doc || f.of.rows != d.rows || f.of.query != is.query {
+			return "nobody looks for what is written now"
+		}
+		if (is.at < 0) != (len(f.hits) == 0) || is.at >= len(f.hits) {
+			return fmt.Sprintf("it is at %d of %d", is.at, len(f.hits))
+		}
+		for i, h := range f.hits {
+			got := f.texts[h.text].Block.Text[h.from:h.to]
+			if d.doc.Block(f.texts[h.text].Block.Key) != f.texts[h.text].Block {
+				return "a match is in another version"
+			}
+			if !strings.EqualFold(got, is.query) && len(match.All(got, is.query, 1)) == 0 && !slices.Contains([]string{"漢字", "日本"}, got) {
+				return fmt.Sprintf("%q is a match of %q", got, is.query)
+			}
+			if i > 0 && f.hits[i-1].text == h.text && f.hits[i-1].to > h.from {
+				return "two matches share a part"
+			}
+		}
+	}
+	for y, l := range s.m.screen().Lines {
+		if strings.HasPrefix(ansi.Cut(l.Plain(), s.m.geometry().x, s.m.w), " / ") && y == s.m.h-1 {
+			return ""
+		}
+	}
+	if g := s.m.geometry(); g.w < 4 || s.m.h <= g.above || s.m.terminal.waits {
+		return ""
+	}
+	return "its line is not there"
 }
 
 // images tells what is wrong with the images on the screen.
@@ -711,6 +779,11 @@ func simulate(t *testing.T, seed int, open []string) {
 			d.wait = read
 		}
 		x.world.shows.Protocol, x.world.easel.draw = shows, drawAny
+		trying(t, x.options.Live, "search.migemo_dict", "/dict")
+		x.options.Romaji = func(context.Context, string) (*migemo.Dict, error) {
+			time.Sleep(read())
+			return migemo.Parse(kana)
+		}
 	}, func(x *world) {
 		s.world, s.all = x, steps
 		x.hushes = func() time.Duration { return time.Duration(s.hush.Load()) }

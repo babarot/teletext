@@ -230,6 +230,9 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 			state = d.fill(v, state)
 			state = state.Moved(d.doc, v.moves)
 			d.turn(v)
+			if m.search != nil && d == m.doc() {
+				m.search.moved(v)
+			}
 		}
 		rows.Adopt(state)
 		rows.Refresh()

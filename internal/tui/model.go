@@ -62,6 +62,7 @@ type model struct {
 	over  *over       // the popup, or nil
 
 	romaji  romaji
+	search  *search // or nil
 	message message
 	editing editing
 	mark    mark
@@ -116,7 +117,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.setTabs()
 	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, sample, lists, m.showLost(), m.showBar(), m.doc().findSyntax(m))
+	cmd = tea.Batch(cmd, sample, lists, m.seek(), m.showLost(), m.showBar(), m.doc().findSyntax(m))
 	if _, ok := msg.(drawnMsg); ok {
 		m.pictures.pace.update(began)
 	}
@@ -152,6 +153,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 	case tea.PasteMsg:
 		if m.over != nil {
 			m.over.box.Insert(msg.Content)
+		} else if m.search != nil && m.search.typing {
+			m.keySearch("", msg.Content)
 		}
 	case listedMsg:
 		return m.onListed(msg)
@@ -173,6 +176,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		m.onImages(msg)
 	case drawnMsg:
 		return m.onDrawn(msg)
+	case soughtMsg:
+		m.onSought(msg)
 	case romajiMsg:
 		m.onRomaji(msg)
 	case openingMsg:
@@ -210,7 +215,7 @@ func (m *model) onMode(msg tea.ModeReportMsg) tea.Cmd {
 // writing reports whether something can be written now.
 func (m *model) writing() bool {
 	if m.over == nil {
-		return false
+		return m.search != nil && m.search.typing
 	}
 	w, ok := m.over.box.Popup().(popup.Writer)
 	if ok {
@@ -226,6 +231,8 @@ func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
 	case action == keymap.Interrupt:
 	case m.over != nil:
 		return m.keyPopup(msg.String(), msg.Text)
+	case m.search != nil && m.search.typing:
+		return m.keySearch(msg.String(), msg.Text)
 	case m.tree.focus:
 		if cmd, done := m.keyTree(action, msg.String()); done {
 			return cmd
@@ -235,6 +242,14 @@ func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
 		return do(m)
 	}
 	return nil
+}
+
+// cursor is where the terminal's cursor is to be, when something can be written.
+func (m *model) cursor() (x, y int, ok bool) {
+	if m.over != nil {
+		return m.over.box.Cursor(m.popupScreen())
+	}
+	return m.searchCursor()
 }
 
 func (m *model) View() tea.View {
@@ -249,10 +264,8 @@ func (m *model) View() tea.View {
 		b.WriteString(l.String())
 	}
 	v := tea.NewView(b.String())
-	if m.over != nil && !m.terminal.waits {
-		if x, y, ok := m.over.box.Cursor(m.popupScreen()); ok {
-			v.Cursor = tea.NewCursor(x, y)
-		}
+	if x, y, ok := m.cursor(); ok && !m.terminal.waits {
+		v.Cursor = tea.NewCursor(x, y)
 	}
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion

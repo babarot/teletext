@@ -230,6 +230,7 @@ type Layout struct {
 	colors map[doc.Key]highlight.Code
 	shift  int
 	reach  int // how far shift can go
+	turns  int // how often Refresh changed something
 
 	scratch []piece
 	rows    []row

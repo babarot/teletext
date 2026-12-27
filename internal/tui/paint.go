@@ -15,6 +15,7 @@ type painter struct {
 	theme  *theme.Theme
 	inks   [layout.Caution + 1]color.Color
 	ground [layout.HeadingBand + 1]color.Color
+	found  painted
 }
 
 func (m *model) painter() painter {
@@ -46,9 +47,9 @@ func (m *model) painter() painter {
 }
 
 func (p painter) row(r layout.Row) draw.Line {
-	runs := make([]draw.Run, len(r.Segs))
-	for i, s := range r.Segs {
-		runs[i] = draw.Run{Text: s.Text, Style: p.style(s)}
+	runs := make([]draw.Run, 0, len(r.Segs))
+	for _, s := range r.Segs {
+		runs = p.found.add(runs, p.pen, r.Block, s, p.style(s))
 	}
 	return p.pen.Line(runs...)
 }

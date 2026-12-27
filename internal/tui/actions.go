@@ -47,6 +47,10 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.CollapseAll:  quiet(func(m *model, d *document) { d.fold(m, func() { d.foldAll(false) }) }),
 		keymap.CodeLeft:     about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, -1) }),
 		keymap.CodeRight:    about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, 1) }),
+		keymap.Search:       quiet(func(m *model, d *document) { m.beginSearch(d) }),
+		keymap.NextLink:     quiet(func(m *model, _ *document) { m.stepLink(1) }),
+		keymap.PrevLink:     quiet(func(m *model, _ *document) { m.stepLink(-1) }),
+		keymap.Escape:       quiet(func(m *model, _ *document) { m.endSearch() }),
 		keymap.Edit:         func(m *model) tea.Cmd { return m.editHere() },
 		keymap.Narrower:     func(m *model) tea.Cmd { return m.stepWidth(-1) },
 		keymap.Wider:        func(m *model) tea.Cmd { return m.stepWidth(1) },
@@ -63,6 +67,13 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.Settings:     func(m *model) tea.Cmd { return m.openPopup(settingsPopup) },
 		keymap.Quit:         quit,
 		keymap.Interrupt:    quit,
+	}
+}
+
+// stepLink goes to the next match while there is a search.
+func (m *model) stepLink(by int) {
+	if m.search != nil {
+		m.stepSearch(by)
 	}
 }
 

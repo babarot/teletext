@@ -72,6 +72,7 @@ func (m *model) choose(d *document) tea.Cmd {
 // back. That it is d that is shown is what change does.
 func (m *model) bring(d *document, change func()) tea.Cmd {
 	was := m.doc()
+	m.endSearch()
 	m.keep()
 	var left tea.Cmd
 	if was == m.sample || slices.Contains(m.docs, was) {

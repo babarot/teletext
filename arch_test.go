@@ -245,7 +245,7 @@ var packages = []pkg{
 		local: []string{
 			"internal/config", "internal/doc", "internal/editor", "internal/files", "internal/formula", "internal/highlight", "internal/layout",
 			"internal/logging", "internal/match", "internal/migemo", "internal/picture", "internal/picture/render", "internal/text", "internal/tui/draw",
-			"internal/tui/keymap", "internal/tui/popup", "internal/tui/theme",
+			"internal/tui/field", "internal/tui/keymap", "internal/tui/popup", "internal/tui/theme",
 		},
 		external: []string{"charm.land/bubbletea/v2", "github.com/charmbracelet/ultraviolet", "github.com/charmbracelet/x/ansi"},
 	},
