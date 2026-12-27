@@ -21,8 +21,9 @@ import (
 )
 
 const (
-	// page is how far the keys for a page go.
-	page = 10
+	// page is how far the keys for a page go in a list, and overlap how many rows
+	// of what is only read are on the next page too.
+	page, overlap = 10, 2
 	// inputLimit is the most that can be written, in bytes.
 	inputLimit = 1000
 	// inputLead is the cells before what is written, and handleCells the width of
@@ -92,6 +93,9 @@ type (
 	Noter interface{ Note() text.Line }
 	// Backer goes a step back at esc, and reports whether there was one.
 	Backer interface{ Back() bool }
+	// Packed has so many rows that they stand close on a narrow screen too. The
+	// others have space between them there, for a finger to find one.
+	Packed interface{ Packed() }
 	// Placer is not in the middle of the screen.
 	Placer interface{ Spot() Spot }
 )
@@ -158,12 +162,15 @@ func (b *Box) Rect(s Screen) Rect {
 	if p, ok := b.of.(Placer); ok {
 		spot = p.Spot()
 	}
-	return place(s, spot, b.of.Widest(), min(b.of.Need(), Every)+b.around(), b.full || b.writing)
+	return place(s, spot, b.of.Widest(), min(b.of.Need(), Every)+b.around(s), b.full || b.writing)
 }
 
 // around is how many rows it has besides those of the list.
-func (b *Box) around() int {
-	n := frameRows + hintRows
+func (b *Box) around(s Screen) int { return b.fixed() + b.hintRows(s) }
+
+// fixed is how many of them do not depend on the screen.
+func (b *Box) fixed() int {
+	n := frameRows
 	if _, _, ok := b.input(); ok {
 		n += inputRows
 	}
@@ -173,13 +180,35 @@ func (b *Box) around() int {
 	return n
 }
 
-func (b *Box) room(r Rect) int { return max(r.H-b.around(), 0) }
+// hintRows is how many rows the hints take. On a narrow screen that is as many as
+// they need, but no more than half of what there is for the list and them.
+func (b *Box) hintRows(s Screen) int {
+	if !s.narrow() {
+		return 1
+	}
+	r := place(s, Middle, 0, 0, b.full || b.writing)
+	return min(max(len(b.flow(s, r.W-frameRows)), 1), max((r.H-b.fixed())/2, 1))
+}
+
+// high is how many rows of the screen a row of the list takes.
+func (b *Box) high(s Screen) int {
+	if _, ok := b.of.(Packed); ok || !s.narrow() {
+		return 1
+	}
+	return 2
+}
+
+// room is how many rows of the list there is room for in it.
+func (b *Box) room(s Screen, r Rect) int {
+	n := max(r.H-b.around(s), 0)
+	return max(n/b.high(s), min(n, 1))
+}
 
 // Keep has it follow what is shown in it and the screen, after any change of
 // them.
 func (b *Box) Keep(s Screen) {
 	r := b.Rect(s)
-	b.Choice.Keep(b.of, b.room(r))
+	b.Choice.Keep(b.of, b.room(s, r))
 	if b.field != nil {
 		_, count, _ := b.input()
 		b.field.Set(s.Pen, r.W-frameRows-inputLead-s.Pen.Width(count)-2)
@@ -206,29 +235,34 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 		add(b.drawInput(s, in), ground)
 		add(draw.Line{}, ground) // the rule goes over it
 	}
-	room := b.room(r)
+	room, high := b.room(s, r), b.high(s)
+	listed := len(inside) + max(r.H-b.around(s), 0)
 	top := b.Choice.Sight.Top
 	for i := top; i < min(top+room, b.of.Len()); i++ {
 		l := Look{W: in, On: i == b.Choice.Row(), Fill: t.Popup}
 		if l.On {
 			l.Fill = t.Selected
 		}
+		cells := min(high, listed-len(inside))
 		if !b.of.Head(i) {
-			press(1, At{part: row, of: b.of.ID(i)})
+			press(cells, At{part: row, of: b.of.ID(i)})
 		}
 		d := b.of.Row(i, l)
 		for _, p := range d.Places.Move(1, 1+len(inside)) {
 			if p.W = min(p.W, 1+in-p.X); p.W > 0 {
-				p.Target = At{part: inRow, of: p.Target}
+				p.H, p.Target = cells, At{part: inRow, of: p.Target}
 				places = append(places, p)
 			}
 		}
 		add(d.Lines[0], l.Fill.Ground)
+		for range cells - 1 {
+			add(draw.Line{}, l.Fill.Ground)
+		}
 	}
 	if writes && b.of.Len() == 0 && room > 0 {
 		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
 	}
-	rest := r.H - frameRows - hintRows
+	rest := r.H - frameRows - b.hintRows(s)
 	noter, notes := b.of.(Noter)
 	if notes = notes && len(inside) < rest; notes {
 		rest -= noteRows
@@ -241,7 +275,9 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	}
 	hints, at := b.drawHints(s, in)
 	places = append(places, at.Move(1, 1+len(inside))...)
-	add(hints, ground)
+	for _, l := range hints {
+		add(l, ground)
+	}
 
 	edge := draw.Style{Ink: t.Frame, Ground: ground}
 	lines, _ := s.Pen.Frame(draw.Frame{Edge: edge}, r.W, r.H, inside)
@@ -254,12 +290,13 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	if s.narrow() {
 		places = append(places, b.drawHandle(s, r, edge, &lines[0])...)
 	}
-	if bar := b.Choice.Sight.Bar(b.of.Len(), room); bar.Shown() {
+	bar := b.Choice.Sight.Bar(b.of.Len(), room)
+	if bar.Top, bar.Room, bar.Total = bar.Top*high, bar.Room*high, bar.Total*high; bar.Shown() {
 		first := 1
 		if writes {
 			first += inputRows
 		}
-		for y := range min(room, len(lines)-first) {
+		for y := range min(bar.Room, len(lines)-first) {
 			if bar.Thumb(y) {
 				mark := s.Pen.Line(draw.Run{Text: text.Const("┃"), Ink: t.Muted, Ground: ground})
 				lines[first+y] = s.Pen.Over(lines[first+y], r.W-1, mark)
@@ -294,29 +331,60 @@ func (b *Box) drawInput(s Screen, w int) draw.Line {
 	return draw.Join(s.Pen.Fit(l, w-n.Width(), t.Popup.Ground), n)
 }
 
-// drawHints draws as many of the hints as there is room for.
-func (b *Box) drawHints(s Screen, w int) (draw.Line, draw.Places) {
+// before is what stands before the first hint of a row, and between two.
+func before(first bool) text.Line {
+	if first {
+		return text.Const(" ")
+	}
+	return text.Const("   ")
+}
+
+// flow has as many of the hints on each row as there is room for.
+func (b *Box) flow(s Screen, w int) [][]Hint {
+	var rows [][]Hint
+	used := w
+	for _, h := range b.of.Hints() {
+		is := s.Pen.Width(h.Says) + 1 + s.Pen.Width(h.Does)
+		if used += s.Pen.Width(before(false)) + is; used >= w {
+			rows, used = append(rows, nil), s.Pen.Width(before(true))+is
+		}
+		rows[len(rows)-1] = append(rows[len(rows)-1], h)
+	}
+	return rows
+}
+
+// drawHints draws the hints, in the rows that there are for them.
+func (b *Box) drawHints(s Screen, w int) ([]draw.Line, draw.Places) {
 	t := s.Theme
 	style := draw.Style{Ink: t.Popup.Text, Ground: t.Popup.Ground, Bold: true}
 	muted := draw.Style{Ink: t.Muted, Ground: t.Popup.Ground}
-	var labels []draw.Label
-	used, before := 0, text.Const(" ")
 	var chosen any
 	if i := b.Choice.Row(); i >= 0 && i < b.of.Len() {
 		chosen = b.of.ID(i)
 	}
-	for _, h := range b.of.Hints() {
-		if used += s.Pen.Width(before) + s.Pen.Width(h.Says) + 1 + s.Pen.Width(h.Does); used >= w {
+	lines := make([]draw.Line, b.hintRows(s))
+	var places draw.Places
+	for y, hints := range b.flow(s, w) {
+		if y == len(lines) {
 			break
 		}
-		at := At{part: hint, of: h.Key, as: h.As, row: chosen}
-		labels = append(labels,
-			draw.Label{Text: before, Style: muted},
-			draw.Label{Text: h.Says, Style: style, Target: at},
-			draw.Label{Text: text.Concat(text.Const(" "), h.Does), Style: muted, Target: at})
-		before = text.Const("   ")
+		var labels []draw.Label
+		for i, h := range hints {
+			at := At{part: hint, of: h.Key, as: h.As, row: chosen}
+			labels = append(labels,
+				draw.Label{Text: before(i == 0), Style: muted},
+				draw.Label{Text: h.Says, Style: style, Target: at},
+				draw.Label{Text: text.Concat(text.Const(" "), h.Does), Style: muted, Target: at})
+		}
+		l, at := s.Pen.Labels(labels...)
+		lines[y] = l
+		for _, p := range at.Move(0, y) {
+			if p.W = min(p.W, w-p.X); p.W > 0 {
+				places = append(places, p)
+			}
+		}
 	}
-	return s.Pen.Labels(labels...)
+	return lines, places
 }
 
 // drawHandle draws what the upper edge of a sheet has to be pressed, and gives
@@ -386,6 +454,10 @@ func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
 		}
 	}
 	const far = 1 << 30
+	page := page
+	if at < 0 {
+		page = max(b.room(s, b.Rect(s))-overlap, 1)
+	}
 	switch name {
 	case "up", "ctrl+p", "shift+tab":
 		b.Choice.Move(b.of, -1)
@@ -442,7 +514,7 @@ func (b *Box) Press(s Screen, a At, x int) (cmd tea.Cmd, closes bool) {
 	case all:
 	case row:
 		b.Choice.Choose(a.of)
-		b.Choice.Keep(b.of, b.room(b.Rect(s)))
+		b.Choice.Keep(b.of, b.room(s, b.Rect(s)))
 		if p, ok := b.of.(RowPresser); ok {
 			if i := b.Choice.Row(); i >= 0 {
 				cmd = p.PressRow(i)

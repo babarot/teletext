@@ -12,6 +12,13 @@ type Rows interface {
 	ID(i int) any
 }
 
+// Nearer is for rows that are only read, and that are others on a screen of
+// another width.
+type Nearer interface {
+	// Near is the row of an id that ID gave before, or the one closest to it.
+	Near(id any) int
+}
+
 // Choice is which row of a list is chosen, and which are in sight. It stays with
 // what is chosen while the rows around it change. The zero value has the first
 // row that can be.
@@ -20,6 +27,10 @@ type Choice struct {
 	row int // where that is, as of the last Keep
 	// Sight is what is in sight.
 	Sight draw.Sight
+	// first is the row that was the first in sight when the rows were moved last,
+	// and kept where Keep has put it since. Only for a Nearer.
+	first any
+	kept  int
 }
 
 // Row is the row that is chosen, or -1 when there is none.
@@ -51,6 +62,10 @@ func (c *Choice) Keep(rows Rows, room int) {
 		}
 		c.set(rows, at)
 	}
+	if near, ok := rows.(Nearer); ok && c.row < 0 {
+		c.stay(rows, near, room)
+		return
+	}
 	head := c.row
 	switch {
 	case head > 0 && nearest(rows, 0) == head:
@@ -59,6 +74,20 @@ func (c *Choice) Keep(rows Rows, room int) {
 		head--
 	}
 	c.Sight.Keep(n, room, head, c.row)
+}
+
+// stay has the same be the first in sight, whatever rows there are.
+func (c *Choice) stay(rows Rows, near Nearer, room int) {
+	n := rows.Len()
+	last := max(n-max(room, 1), 0)
+	switch {
+	case n == 0:
+		return
+	case c.first == nil || c.Sight.Top != c.kept: // it was moved
+		c.first = rows.ID(min(max(c.Sight.Top, 0), last))
+	}
+	c.Sight.Top = min(max(near.Near(c.first), 0), last)
+	c.kept = c.Sight.Top
 }
 
 func (c *Choice) set(rows Rows, at int) {

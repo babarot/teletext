@@ -66,6 +66,9 @@ type stepPlace struct {
 	by   int
 }
 
+// Packed has the settings stand close, as there are many.
+func (p *panel) Packed() {}
+
 func (p *panel) Spot() popup.Spot { return popup.RightEdge }
 func (p *panel) Title() text.Line { return text.Const("Settings") }
 func (p *panel) Widest() int      { return panelCells }

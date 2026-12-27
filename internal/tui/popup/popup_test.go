@@ -186,7 +186,8 @@ func TestDraw(t *testing.T) {
 
 
 `},
-		{"a sheet", 30, 14, &filter{list: &list{names: names, need: 5}}, `
+		{"a sheet", 30, 16, &filter{list: &list{names: names, need: 5}}, `
+
 
 
 
@@ -196,8 +197,9 @@ func TestDraw(t *testing.T) {
 │ ›  Filter              3/9 │
 ├────────────────────────────┤
 │# Some more                 ┃
-│one more                    ┃
-│two more                    │
+│                            ┃
+│one more                    │
+│                            │
 │ ⏎ open   ^O open all       │
 ╰────────────────────────────╯
 `},
@@ -426,7 +428,7 @@ func TestRead(t *testing.T) {
 	}
 	first("# 0.")
 	for _, step := range []struct{ key, first string }{
-		{"down", "# 1."}, {"j", "# 2."}, {"up", "# 1."}, {"pgdown", "# 11."}, {"G", "# 23."}, {"down", "# 23."}, {"g", "# 0."}, {"up", "# 0."}, {"enter", "# 0."},
+		{"down", "# 1."}, {"j", "# 2."}, {"up", "# 1."}, {"pgdown", "# 6."}, {"space", "# 11."}, {"b", "# 6."}, {"G", "# 23."}, {"down", "# 23."}, {"g", "# 0."}, {"up", "# 0."}, {"enter", "# 0."},
 	} {
 		b.Key(s, step.key, "")
 		first(step.first)
@@ -460,4 +462,123 @@ func TestPressRow(t *testing.T) {
 	if _, closes := b.Press(s, At{part: row, of: "name 2"}, 30); closes || b.Choice.Row() != 2 || fmt.Sprint(n.did) != "[press name 2]" {
 		t.Errorf("row %d is chosen, and it did %v", b.Choice.Row(), n.did)
 	}
+}
+
+// packed is one whose rows stand close on every screen.
+type packed struct{ *list }
+
+func (packed) Packed() {}
+
+// TestSpace has the rows of a sheet stand apart, where a finger finds them, and
+// has what is between them be pressed as well.
+func TestSpace(t *testing.T) {
+	names := append([]string{"# Some"}, many(5)...)
+	l := &list{names: names, need: 6}
+	b, s := New(l), screen(t, 40, 30)
+	v := drawn(b, s)
+	r := b.Rect(s)
+	for i, n := range names {
+		if y := r.Y + 1 + 2*i; !strings.Contains(v.Lines[y].Plain(), n) || strings.Trim(v.Lines[y+1].Plain(), "│┃ ") != "" {
+			t.Fatalf("%s is not on row %d with nothing below it:\n%s", n, y, seen(v))
+		}
+	}
+	for y, want := range map[int]any{3: "name 0", 4: "name 0", 5: "name 1", 6: "name 1"} {
+		if a, _ := v.Places.At(r.X+20, r.Y+y).Target.(At); a.part != row || a.of != want {
+			t.Errorf("on row %d of it is %+v, want %v", y, a, want)
+		}
+	}
+	if a, _ := v.Places.At(r.X+9, r.Y+4).Target.(At); a.of != "more of name 0" {
+		t.Errorf("below what is in a row is %+v", a)
+	}
+	b.Key(s, "down", "")
+	v = drawn(b, s)
+	if on := v.Lines[r.Y+6].Runs()[1].Ground; on != s.Theme.Selected.Ground {
+		t.Errorf("the space of the chosen row has the ground %v", on)
+	}
+	v = drawn(New(packed{l}), s)
+	for i, n := range names {
+		if !strings.Contains(v.Lines[r.Y+1+i].Plain(), n) {
+			t.Errorf("the rows are not close:\n%s", seen(v))
+		}
+	}
+	// The last one can be gone to and is seen
+	l.names = many(40)
+	b = New(l)
+	drawn(b, s)
+	b.Key(s, "G", "")
+	if got := seen(drawn(b, s)); !strings.Contains(got, "name 39") {
+		t.Errorf("the last one is not in sight:\n%s", got)
+	}
+}
+
+// hinted has more hints than there is room for on a line.
+type hinted struct{ *list }
+
+func (hinted) Hints() []Hint {
+	var out []Hint
+	for _, k := range []string{"s", "r", "p", "e"} {
+		out = append(out, Hint{Key: k, Says: text.Code(k), Does: text.Const("something")})
+	}
+	return out
+}
+
+// TestHints has all hints be there on a narrow screen, as there is no other way
+// to do with a finger what they are for.
+func TestHints(t *testing.T) {
+	for w := 16; w < Narrow; w++ {
+		s := screen(t, w, 40)
+		v := drawn(New(hinted{&list{names: many(9), need: 9}}), s)
+		is := map[any]bool{}
+		for _, p := range v.Places {
+			if a, _ := p.Target.(At); a.part == hint {
+				is[a.of] = true
+			}
+		}
+		if len(is) != 4 || !strings.Contains(seen(v), "name 0") {
+			t.Fatalf("on %d columns there are %v:\n%s", w, is, seen(v))
+		}
+	}
+	// They leave room for the rows
+	if v := drawn(New(hinted{&list{names: many(9), need: 9}}), screen(t, 16, 10)); !strings.Contains(seen(v), "name 0") {
+		t.Errorf("no row is seen:\n%s", seen(v))
+	}
+}
+
+// read is one that is only read, and that has other rows on another screen.
+type read struct{ *list }
+
+func (r read) Near(id any) int {
+	name, _ := id.(string)
+	return max(slices.Index(r.names, name), 0)
+}
+
+// TestNear has the first row in sight stay when the rows around it change, and
+// be there again when they are as they were.
+func TestNear(t *testing.T) {
+	var short, long []string
+	for i := range 30 {
+		short = append(short, fmt.Sprintf("# %d.", i))
+		long = append(long, fmt.Sprintf("# %d.", i), fmt.Sprintf("# more of %d", i))
+	}
+	l := read{&list{names: short, need: 30}}
+	b, s := New(l), screen(t, 80, 12)
+	first := func(what, want string) {
+		t.Helper()
+		if got := strings.Split(seen(drawn(b, s)), "\n")[2]; !strings.Contains(got, want) {
+			t.Errorf("%s: the first is %q, want %q", what, got, want)
+		}
+	}
+	first("at first", "# 0.")
+	b.Wheel(7)
+	first("scrolled", "# 7.")
+	l.names = long
+	first("with more rows", "# 7.")
+	l.names = short[:9]
+	drawn(b, s)
+	l.names = short
+	first("after there were too few", "# 7.")
+	b.Wheel(1)
+	first("scrolled again", "# 8.")
+	l.names = long
+	first("with more rows again", "# 8.")
 }
