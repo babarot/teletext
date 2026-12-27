@@ -1,4 +1,5 @@
-// Package files reads the files that are open and tells when they changed.
+// Package files reads the files that are open, tells when they changed, and puts
+// them in order.
 //
 // It looks at them again and again. What the system offers to be told of a
 // change differs from one system to the next, and is silent about some disks.

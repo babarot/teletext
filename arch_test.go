@@ -162,7 +162,7 @@ var packages = []pkg{
 	{
 		path:  "internal/files",
 		layer: 2,
-		does:  "The files that are open: reading them, and telling when they changed",
+		does:  "The files that are open: reading them, telling when they changed, and their order by name",
 		std:   []string{"syscall"},
 	},
 
