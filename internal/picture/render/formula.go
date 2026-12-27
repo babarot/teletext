@@ -37,6 +37,12 @@ const (
 	// minShrink is how much smaller a formula may be made to fit in a line,
 	// before it is too small to read.
 	minShrink = 0.6
+
+	// spaces defines the names of spaces that the library does not know, with
+	// those it does. It goes before each formula, so that one that defines such
+	// a name itself has its own. Each stands for one argument, as \enspace in
+	// braces.
+	spaces = `\def\space{\ }\def\nobreakspace{\ }\def\thinspace{\,}\def\medspace{\:}\def\>{\:}\def\thickspace{\;}\def\enspace{{\mkern9mu}}`
 )
 
 // formulas draws math.
@@ -55,7 +61,7 @@ func (d *formulas) lay(r Request, source []byte, em float64, style texmath.Style
 		return formula{}, err
 	}
 	face := font.NewFace(stix)
-	tree, err := texmath.Parse(string(source))
+	tree, err := texmath.Parse(spaces + string(source))
 	if err != nil {
 		return formula{}, formulaFailure(err)
 	}

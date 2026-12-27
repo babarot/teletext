@@ -207,6 +207,48 @@ func TestJapaneseKeepsArguments(t *testing.T) {
 	}
 }
 
+// TestSpaces checks the names of spaces that the library does not know, by
+// comparing with the same formula written with those it does.
+func TestSpaces(t *testing.T) {
+	t.Parallel()
+	d := newFormulas(t)
+	for _, tt := range []struct{ source, same string }{
+		{`a\space b`, `a\ b`},
+		{`a\nobreakspace b`, `a\ b`},
+		{`a\thinspace b`, `a\,b`},
+		{`a\medspace b`, `a\:b`},
+		{`a\>b`, `a\:b`},
+		{`a\thickspace b`, `a\;b`},
+		{`a\enspace b`, `a\hspace{0.5em}b`},
+		// Each is one argument, as it was
+		{`\frac\space xy`, `\frac{\ }xy`},
+		{`\frac\enspace xy`, `\frac{\hspace{0.5em}}xy`},
+		{`x^\enspace y`, `x^{\hspace{0.5em}}y`},
+		// Text stays text
+		{`\text{space a > b\space c}`, `\text{space a > b\ c}`},
+		{`a>b`, `a \gt b`},
+		// What the formula calls so itself comes first
+		{`\newcommand{\space}{x}a\space b`, `axb`},
+		{`\def\enspace{x}a\enspace b`, `axb`},
+	} {
+		got, err := d.display(askFormula(KindMath), []byte(tt.source))
+		if err != nil {
+			t.Errorf("%s: %v", tt.source, err)
+			continue
+		}
+		want, err := d.display(askFormula(KindMath), []byte(tt.same))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Size != want.Size || !slices.Equal(got.Image.Pix, want.Image.Pix) {
+			t.Errorf("%s of %v is not drawn as %s of %v", tt.source, got.Size, tt.same, want.Size)
+		}
+	}
+	if _, err := d.display(askFormula(KindMath), []byte(`a\spaces b`)); !errors.Is(err, unknownCommand) {
+		t.Errorf("another name that begins so: %v", err)
+	}
+}
+
 func FuzzFormula(f *testing.F) {
 	for _, s := range []string{`\frac漢字x`, `\sqrt[3]{x}`, `\begin{array}{c|c} a & b \\ \hline c & d \end{array}`, `\scalebox{100}{x}`, `\rule{1em}{2em}`} {
 		f.Add(s)
