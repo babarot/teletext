@@ -44,10 +44,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/highlight",
-		layer:   0,
-		does:    "What the parts of source code are: keywords, comments and so on, whatever their colors",
-		planned: true,
+		path:     "internal/highlight",
+		layer:    0,
+		does:     "What the parts of source code are: keywords, comments and so on, whatever their colors",
+		external: []string{"github.com/alecthomas/chroma"},
 	},
 
 	{

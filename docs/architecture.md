@@ -20,7 +20,9 @@ Layer 0. The lock of a file, for what several teletext must not do at the same m
 
 ### `internal/highlight`
 
-Layer 0, not written yet. What the parts of source code are: keywords, comments and so on, whatever their colors.
+Layer 0. What the parts of source code are: keywords, comments and so on, whatever their colors.
+
+- Outside modules: `github.com/alecthomas/chroma`
 
 ### `internal/logging`
 
