@@ -1,0 +1,274 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/doc"
+)
+
+// sim is a world in which anything happens at any time.
+type sim struct {
+	*world
+	r   *rand.Rand
+	did []string // what happened, for when it goes wrong
+	// key and off are the text that was the first on the screen when it was
+	// scrolled last, if it has to be there still.
+	reading bool
+	key     doc.Key
+	off     int
+	held    *spot
+}
+
+// step is something that can happen. To have more happen, add a line to steps.
+type step struct {
+	name   string
+	weight int
+	// scrolls tells that it may move the text, so that something else is read.
+	scrolls bool
+	do      func(s *sim) string // tells what it did
+}
+
+// keyOf presses one of the keys.
+func keyOf(names ...string) func(s *sim) string {
+	return func(s *sim) string {
+		k := names[s.r.IntN(len(names))]
+		s.keyNow(k)
+		return k
+	}
+}
+
+var steps = []step{
+	{"scroll", 10, true, keyOf("j", "k", "space", "b", "g", "G", "]", "[")},
+	{"wheel", 6, true, func(s *sim) string {
+		b := []tea.MouseButton{tea.MouseWheelUp, tea.MouseWheelDown}[s.r.IntN(2)]
+		s.send(tea.MouseWheelMsg{Button: b})
+		return fmt.Sprint(b)
+	}},
+	{"code", 4, false, keyOf("h", "l")},
+	{"fold all", 2, false, keyOf("O", "C")},
+	{"width", 3, false, keyOf("<", ">")},
+	{"size", 6, false, func(s *sim) string {
+		w, h := 1+s.r.IntN(130), 1+s.r.IntN(50)
+		s.send(tea.WindowSizeMsg{Width: w, Height: h})
+		return fmt.Sprintf("%dx%d", w, h)
+	}},
+	{"press", 8, false, func(s *sim) string {
+		x, y := s.r.IntN(s.m.w), s.r.IntN(s.m.h)
+		if places := s.m.screen().Places; len(places) > 0 && s.r.IntN(4) > 0 {
+			p := places[s.r.IntN(len(places))]
+			x, y = p.X, p.Y
+		}
+		s.send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+		if s.r.IntN(6) == 0 {
+			s.send(tea.MouseMotionMsg{X: x + 1, Y: y, Button: tea.MouseLeft})
+		}
+		s.send(tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft})
+		return fmt.Sprintf("%d,%d", x, y)
+	}},
+	{"setting", 5, false, func(s *sim) string {
+		var b strings.Builder
+		for _, d := range config.All() {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space", strings.Split(d.Name, ".")[0]) {
+				continue
+			}
+			var v any = 20 + s.r.IntN(120)
+			if d.Name != "text.width" {
+				c := d.Choices(config.Default())
+				v = c[s.r.IntN(len(c))]
+			}
+			if t, ok := v.(string); ok {
+				v = strconv.Quote(t)
+			}
+			fmt.Fprintf(&b, "%s = %v\n", d.Name, v)
+		}
+		select {
+		case s.conf <- config.Parse([]byte(b.String())):
+			return strings.ReplaceAll(b.String(), "\n", "; ")
+		default:
+			return "not looked for"
+		}
+	}},
+	{"answer", 1, false, func(s *sim) string {
+		s.send(tea.ForegroundColorMsg{Color: s.fore})
+		s.send(tea.BackgroundColorMsg{Color: s.back})
+		return ""
+	}},
+	{"emoji", 1, false, func(s *sim) string {
+		s.send(tea.ModeReportMsg{Mode: ansi.ModeUnicodeCore, Value: ansi.ModeReset})
+		return ""
+	}},
+	{"time", 12, false, func(s *sim) string {
+		d := time.Duration(s.r.IntN(400)) * time.Millisecond
+		s.pass(d)
+		return d.String()
+	}},
+}
+
+// keyNow presses a key, and does not wait for what comes of it.
+func (s *sim) keyNow(name string) {
+	k := tea.Key{Code: []rune(name)[0], Text: name}
+	if name == "space" {
+		k = tea.Key{Code: tea.KeySpace, Text: " "}
+	}
+	s.send(tea.KeyPressMsg(k))
+}
+
+// checks are what has to be true whatever happens. To have more looked at, add a
+// line.
+var checks = []struct {
+	name string
+	is   func(s *sim) string // tells what is wrong
+}{
+	{"one layout at a time", func(s *sim) string {
+		if d := s.m.doc(); d.rows != nil && d.laying == nil && d.plan != s.m.plan() {
+			return "nothing brings the rows that the settings ask for"
+		}
+		return ""
+	}},
+	{"what is read stays", func(s *sim) string {
+		d := s.m.doc()
+		if s.look(false); !s.reading || d.top == 0 || d.top == d.maxTop(s.m) || atSummary(d) {
+			return ""
+		}
+		if row, shown := d.rows.RowOf(doc.Place{Key: s.key, Off: s.off}); !shown {
+			if d.top != row {
+				return fmt.Sprintf("row %d is the first, and what hides the text is row %d", d.top, row)
+			}
+			return ""
+		}
+		if !reads(s.world, s.key, s.off) {
+			k, off := first(s.world)
+			return fmt.Sprintf("%v at %d is the first on the screen and not %v at %d; row %d of %d, held %+v", k, off, s.key, s.off, d.top, d.maxTop(s.m), d.held)
+		}
+		return ""
+	}},
+}
+
+// anew is the screen of a model that begins as this one is now.
+func (s *sim) anew(src string) string {
+	var out string
+	d := s.m.doc()
+	m := *s.m
+	of := newDocument(d.src)
+	of.doc = d.doc
+	m.docs = []*document{of}
+	msg := of.layOut(&m)().(laidMsg) //nolint:errcheck // it gives no other
+	msg.rows.Adopt(d.rows.State())
+	msg.rows.Refresh()
+	of.rows, of.plan, of.top = msg.rows, msg.job.plan, d.top
+	for _, l := range m.screen().Lines {
+		out += l.String() + "\n"
+	}
+	return out
+}
+
+// TestSimulation has things happen at random, and looks at the screen after each.
+// SIM=<seed> runs one again, and SIM=x<n> as many as that.
+func TestSimulation(t *testing.T) {
+	seeds, from := 30, 1
+	if s := os.Getenv("SIM"); s != "" {
+		if n, ok := strings.CutPrefix(s, "x"); ok {
+			seeds, _ = strconv.Atoi(n)
+		} else {
+			from, _ = strconv.Atoi(s)
+			seeds = 1
+		}
+	}
+	docs := []string{sample(t, walkthrough), sample(t, blocks), strings.Repeat(sample(t, blocks)+"\n\n", 5), "", "a\n"}
+	for seed := from; seed < from+seeds; seed++ {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) { simulate(t, seed, docs[seed%len(docs)]) })
+	}
+}
+
+func simulate(t *testing.T, seed int, src string) {
+	r := rand.New(rand.NewPCG(uint64(seed), 1)) //nolint:gosec // it is to be the same each time
+	s := &sim{r: r}
+	// Drawn here, as what goes on in the background would draw them in any order
+	some := func() func() time.Duration {
+		d := time.Duration(r.IntN(200)) * time.Millisecond
+		return func() time.Duration { return d }
+	}
+	lag, find, read := some(), some(), some()
+	begin(t, 40+r.IntN(100), 5+r.IntN(40), src, func(x setup) {
+		x.world.lag, x.world.colors.wait = lag, find
+		x.options.Sources[0].Read = func(context.Context) (string, error) {
+			time.Sleep(read())
+			return src, nil
+		}
+	}, func(x *world) {
+		s.world = x
+		defer func() {
+			if x.t.Failed() {
+				x.t.Logf("seed %d:\n%s\n%s", seed, strings.Join(s.did[max(len(s.did)-25, 0):], "\n"), x.screen())
+			}
+		}()
+		x.each = func(tea.Msg) {
+			checkScreen(x)
+			if x.m.doc().rows == nil {
+				return
+			}
+			for _, c := range checks {
+				if wrong := c.is(s); wrong != "" {
+					x.t.Fatalf("%s: %s", c.name, wrong)
+				}
+			}
+		}
+		total := 0
+		for _, st := range steps {
+			total += st.weight
+		}
+		for range 150 {
+			n := r.IntN(total)
+			i := slices.IndexFunc(steps, func(st step) bool { n -= st.weight; return n < 0 })
+			st := steps[i]
+			s.look(st.scrolls)
+			s.did = append(s.did, st.name)
+			if did := st.do(s); did != "" {
+				s.did[len(s.did)-1] += ": " + did
+			}
+			if x.quit {
+				x.t.Fatal("it quit")
+			}
+		}
+		// In the end the screen is that of the state, however it came about
+		x.pass(time.Minute)
+		var now strings.Builder
+		for _, l := range x.m.screen().Lines {
+			now.WriteString(l.String() + "\n")
+		}
+		if want := s.anew(src); now.String() != want {
+			x.t.Errorf("drawn anew the screen is\n%s", want)
+		}
+	})
+}
+
+// look takes down what is read, once after it was scrolled: nothing else may
+// change it. It is found by the rows alone, and not by what the document holds.
+func (s *sim) look(scrolls bool) {
+	d := s.m.doc()
+	switch {
+	case d.rows == nil || scrolls:
+		s.reading, s.held = false, nil
+	case d.held == nil:
+		s.key, s.off = first(s.world)
+		s.reading, s.held = s.off >= 0 && !atSummary(d) && d.top != d.maxTop(s.m), nil
+	case s.held == nil:
+		s.held = d.held
+	case s.held != d.held:
+		// Something was pressed on another screen than that of the place: it was
+		// folded away, or the document had ended
+		s.reading = false
+	}
+}
