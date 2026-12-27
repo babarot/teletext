@@ -18,8 +18,14 @@ import (
 )
 
 const (
-	maxSize  = 32 << 20 // bytes
+	// MaxSize is how many bytes a dictionary has at most.
+	MaxSize  = 32 << 20
 	maxLines = 2_000_000
+	// maxWords is how many words of a dictionary are looked for at once. Two
+	// letters begin tens of thousands of a large one.
+	maxWords = 200_000
+	// maxWord is how many bytes a word has at most. Longer ones are left out.
+	maxWord = 200
 )
 
 // Dict is a dictionary. It can be used by several goroutines at once.
@@ -34,8 +40,8 @@ type Dict struct {
 // comments.
 func Parse(src string) (*Dict, error) {
 	switch {
-	case len(src) > maxSize:
-		return nil, fmt.Errorf("it is larger than %d MB", maxSize>>20)
+	case len(src) > MaxSize:
+		return nil, fmt.Errorf("it is larger than %d MB", MaxSize>>20)
 	case !utf8.ValidString(src):
 		return nil, errors.New("it is not UTF-8")
 	}
@@ -47,7 +53,7 @@ func Parse(src string) (*Dict, error) {
 		}
 		line, _, _ := strings.Cut(src[at:], "\n")
 		if strings.IndexByte(line, '\t') > 0 && line[0] != ';' {
-			d.lines = append(d.lines, uint32(at)) //nolint:gosec // it is below maxSize
+			d.lines = append(d.lines, uint32(at)) //nolint:gosec // it is below MaxSize
 		}
 		at += len(line) + 1
 	}
@@ -69,10 +75,17 @@ func (d *Dict) reading(line uint32) string {
 
 // Matcher finds what is read as some letters say, or begins so.
 type Matcher struct {
-	// words are by their first character, the longest first.
-	words map[rune][]string
+	// words are by their first character, in the order of their bytes.
+	words map[rune][]word
 	// latin tells that some begin with a letter, as Tシャツ does.
 	latin bool
+	taken int // the words of the dictionary that were looked at
+}
+
+type word struct {
+	s string
+	// shorter is the longest of the others that s begins with, or -1.
+	shorter int
 }
 
 // Matcher is for the words that are typed. It is nil, and finds nothing, without
@@ -83,7 +96,7 @@ func (d *Dict) Matcher(typed string) *Matcher {
 		return nil
 	}
 	typed = strings.ToLower(typed)
-	m := &Matcher{words: map[rune][]string{}}
+	m := &Matcher{words: map[rune][]word{}}
 	for _, s := range spellings(typed) {
 		kana, rest := toHiragana(s)
 		for _, end := range completions(rest) {
@@ -94,8 +107,16 @@ func (d *Dict) Matcher(typed string) *Matcher {
 	}
 	m.addRead(d, typed) // some readings are in letters: test for テスト
 	for first, words := range m.words {
-		slices.SortFunc(words, func(a, b string) int { return cmp.Or(cmp.Compare(len(b), len(a)), cmp.Compare(a, b)) })
-		m.words[first] = slices.Compact(words)
+		slices.SortFunc(words, func(a, b word) int { return cmp.Compare(a.s, b.s) })
+		words = slices.Compact(words)
+		for i := range words {
+			at := i - 1
+			for at >= 0 && !strings.HasPrefix(words[i].s, words[at].s) {
+				at = words[at].shorter
+			}
+			words[i].shorter = at
+		}
+		m.words[first] = words
 	}
 	return m
 }
@@ -112,12 +133,12 @@ func isReading(s string) bool {
 
 // add adds a word, but for one in ASCII. The dictionary has O for さんそ, which
 // is in most texts, and what was typed is looked for as it is by others.
-func (m *Matcher) add(word string) {
-	if strings.IndexFunc(word, func(r rune) bool { return r >= utf8.RuneSelf }) < 0 {
+func (m *Matcher) add(s string) {
+	if len(s) > maxWord || strings.IndexFunc(s, func(r rune) bool { return r >= utf8.RuneSelf }) < 0 {
 		return
 	}
-	first, _ := utf8.DecodeRuneInString(word)
-	m.words[first] = append(m.words[first], word)
+	first, _ := utf8.DecodeRuneInString(s)
+	m.words[first] = append(m.words[first], word{s: s})
 	m.latin = m.latin || first < utf8.RuneSelf
 }
 
@@ -131,6 +152,9 @@ func (m *Matcher) addRead(d *Dict, start string) {
 		}
 		_, words, _ := strings.Cut(strings.TrimSuffix(line, "\r"), "\t")
 		for w := range strings.SplitSeq(words, "\t") {
+			if m.taken++; m.taken > maxWords {
+				return
+			}
 			m.add(w)
 		}
 	}
@@ -149,13 +173,24 @@ func (m *Matcher) Next(s string, from, to int) (start, end int) {
 		}
 		first, n := utf8.DecodeRuneInString(s[i:])
 		if first != utf8.RuneError {
-			for _, w := range m.words[first] {
-				if strings.HasPrefix(s[i:], w) {
-					return i, i + len(w)
-				}
+			if n := longest(m.words[first], s[i:min(len(s), i+maxWord)]); n > 0 {
+				return i, i + n
 			}
 		}
 		i += n
 	}
 	return -1, -1
+}
+
+// longest is the length of the longest word that s begins with, or 0. Those it
+// can be are before s in the order, and the words that the last of them begins
+// with.
+func longest(words []word, s string) int {
+	at := sort.Search(len(words), func(i int) bool { return words[i].s > s }) - 1
+	for ; at >= 0; at = words[at].shorter {
+		if strings.HasPrefix(s, words[at].s) {
+			return len(words[at].s)
+		}
+	}
+	return 0
 }

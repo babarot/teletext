@@ -21,6 +21,7 @@ const (
 	aboutHeading
 	aboutFonts
 	aboutEditor
+	aboutRomaji
 	subjects
 )
 
@@ -50,10 +51,18 @@ func (m *message) line() (l text.Line, wrong bool) {
 	return m.result, false
 }
 
-func (m *message) unwarn() { m.warnings = [subjects]text.Line{} }
+// unwarn drops the warnings at a key. That there is no dictionary turns up while
+// one types, and stays until that is over: else nobody could read it.
+func (m *message) unwarn(typed bool) {
+	about := m.warnings[aboutRomaji]
+	m.warnings = [subjects]text.Line{}
+	if typed {
+		m.warnings[aboutRomaji] = about
+	}
+}
 
 func (m *message) clear() {
-	m.unwarn()
+	m.unwarn(false)
 	m.result = text.Line{}
 }
 

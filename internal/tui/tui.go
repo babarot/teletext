@@ -16,6 +16,7 @@ import (
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
+	"github.com/babarot/teletext/internal/migemo"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
 )
@@ -31,10 +32,13 @@ type Options struct {
 	// Pictures starts what draws the pictures. It calls changed with each that
 	// was drawn or that failed, from any goroutine.
 	Pictures func(changed func(render.Request)) Pictures
-	Editor   Editor // or nil, and then nothing can be edited
-	Log      *slog.Logger
-	Env      []string
-	Out      io.Writer // the terminal
+	// Romaji opens the dictionary at a path of the settings, in the background.
+	// Without it Japanese is not found by Latin letters.
+	Romaji func(ctx context.Context, path string) (*migemo.Dict, error)
+	Editor Editor // or nil, and then nothing can be edited
+	Log    *slog.Logger
+	Env    []string
+	Out    io.Writer // the terminal
 	// Root is the directory that the program was started in, and Disk where the
 	// files are that are not open. Without it only those that are open are
 	// listed.

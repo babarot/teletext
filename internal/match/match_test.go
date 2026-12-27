@@ -2,6 +2,7 @@ package match
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -49,8 +50,31 @@ func TestLetters(t *testing.T) {
 		// A byte that is not UTF-8 is not the character that stands for one
 		{"abc\xff", "\ufffdx", nil}, {"a\xff\ufffd", "\ufffd", []int{2}},
 	} {
-		if got, ok := Letters(c.text, c.words); ok != (c.want != nil) || !slices.Equal(got, c.want) {
+		if got, ok := Letters(c.text, c.words, 100); ok != (c.want != nil) || !slices.Equal(got, c.want) {
 			t.Errorf("Letters(%q, %q) = %v, %v; want %v", c.text, c.words, got, ok, c.want)
+		}
+	}
+}
+
+// TestLettersApart takes the first that are near each other.
+func TestLettersApart(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		text string
+		most int
+		want []int
+	}{
+		{"a--b", 4, []int{0, 3}},
+		{"a---b", 4, nil},
+		{"a---ab", 4, []int{4, 5}},
+		{"aa--b", 4, []int{1, 4}},
+		{"a日日日b", 4, nil},
+		{"a日日b", 4, []int{0, 7}},
+		{strings.Repeat("A", 1<<20) + "-----b", 4, nil},
+		{strings.Repeat("a-----b", 1<<17), 4, nil},
+	} {
+		if got, ok := Letters(c.text, "ab", c.most); ok != (c.want != nil) || ok && !slices.Equal(got, c.want) {
+			t.Errorf("in %.10q they are at %v, %v; want %v", c.text, got, ok, c.want)
 		}
 	}
 }

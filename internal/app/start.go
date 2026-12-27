@@ -180,7 +180,7 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
-		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent},
+		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent}, Romaji: dictionary(env),
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)

@@ -109,7 +109,7 @@ func TestParse(t *testing.T) {
 		{"empty", "", "it has no words"},
 		{"another kind of file", "# A document\n\nwith text\n", "it has no words"},
 		{"another encoding", "\x82\xa9\x82\xf1\t\x8a\xbf\n", "it is not UTF-8"},
-		{"too large", strings.Repeat("a", maxSize+1), "it is larger than 32 MB"},
+		{"too large", strings.Repeat("a", MaxSize+1), "it is larger than 32 MB"},
 		{"too many lines", strings.Repeat("a\tb\n", maxLines+1), "it has more than 2000000 lines"},
 	} {
 		if _, err := Parse(tt.src); err == nil || err.Error() != tt.want {
@@ -119,6 +119,59 @@ func TestParse(t *testing.T) {
 	d := dict(t, "\ufeffかんじ\t漢字\r\nけん\t県\r\n\tない\nかん\t\t缶")
 	if got := all(d.Matcher("ka"), "漢字の缶"); !slices.Equal(got, []string{"漢字", "缶"}) {
 		t.Errorf("with other line ends it finds %q", got)
+	}
+}
+
+// TestManyWords has a dictionary that was made to take long not do so.
+func TestManyWords(t *testing.T) {
+	m := dict(t, "か"+strings.Repeat("\tあ\tい", maxWords)+"\n").Matcher("ka")
+	if m.taken != maxWords+1 {
+		t.Errorf("%d words were looked at", m.taken)
+	}
+	if got := all(m, "かい"); !slices.Equal(got, []string{"か", "い"}) {
+		t.Errorf("it finds %q", got)
+	}
+}
+
+// TestSlowDictionary has one with words that begin alike take no longer. To go
+// through all of them at each character took minutes.
+func TestSlowDictionary(t *testing.T) {
+	var alike, longer strings.Builder
+	alike.WriteString("か")
+	for i := range maxWords {
+		fmt.Fprintf(&alike, "\t漢%d", i)
+	}
+	longer.WriteString("か")
+	for i := 1; i < 2000; i++ {
+		longer.WriteString("\t" + strings.Repeat("漢", i))
+	}
+	for name, src := range map[string]string{"alike": alike.String(), "longer": longer.String()} {
+		m, s := dict(t, src).Matcher("ka"), strings.Repeat("漢", 20_000)+"x"
+		began := time.Now()
+		if from, _ := m.Next(s, len(s)-1, len(s)); from >= 0 {
+			t.Errorf("%s: something is found", name)
+		}
+		n := 0
+		for i := 0; i < len(s); i += 3 {
+			if from, _ := m.Next(s, i, i+1); from == i {
+				n++
+			}
+		}
+		if name == "longer" && n != 20_000 {
+			t.Errorf("%s: it finds %d", name, n)
+		}
+		if is := time.Since(began); is > 2*time.Second {
+			t.Errorf("%s: it took %v", name, is)
+		}
+	}
+}
+
+func TestLongest(t *testing.T) {
+	m := dict(t, "か\t漢\t漢字\t漢字の本\t漢文\t漢字表\n").Matcher("ka")
+	for in, want := range map[string]string{"漢字の": "漢字", "漢字の本だ": "漢字の本", "漢": "漢", "漢和": "漢", "漢字表": "漢字表", "漢文の": "漢文", "漢字": "漢字"} {
+		if got := all(m, in); len(got) == 0 || got[0] != want {
+			t.Errorf("in %q it finds %q, want %q", in, got, want)
+		}
 	}
 }
 

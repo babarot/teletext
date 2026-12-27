@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/migemo"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
 )
@@ -70,6 +71,20 @@ func TestFilter(t *testing.T) {
 	})
 }
 
+// TestFindRead has what is written come before what is read, and that before
+// letters with others between them.
+func TestFindRead(t *testing.T) {
+	d, err := migemo.Parse("か\t蚊\nかに\t蟹\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for in, want := range map[string]span{"蟹 kani": {4, 8}, "k a n i 蟹": {8, 11}, "kxani": {0, 1}, "カニ": {0, 6}} {
+		if at, ok := find("kani", d.Matcher("kani"), text.Code(in)); !ok || at[0] != want {
+			t.Errorf("in %q it is at %v, want %v", in, at, want)
+		}
+	}
+}
+
 // TestFind has letters apart from each other only where they are near.
 func TestFind(t *testing.T) {
 	for _, tt := range []struct{ words, in, want string }{
@@ -78,13 +93,15 @@ func TestFind(t *testing.T) {
 		{"stl", "settle.md", "[s]e[t]t[l]e.md"},
 		{"ac", "abbbbbc", "-"},
 		{"ac", "abbbbbabc", "abbbbb[a]b[c]"},
+		{"abc", "aa b b b b b aabxbc", "aa b b b b b [a]a[b]xb[c]"},
+		{"abc", strings.Repeat("A", 300_000) + "xxxxxxxxxxBc", "-"},
 		{"Set", "the settings", "-"},
 		{"設ル", "設定ファイル", "[設]定ファイ[ル]"},
 		{"設ル", "設定のファイルの", "-"},
 		{"e", "e\u0301t", "[e\u0301]t"},
 	} {
 		l := text.Code(tt.in)
-		at, ok := find(tt.words, l)
+		at, ok := find(tt.words, nil, l)
 		got := "-"
 		if ok {
 			got = ""

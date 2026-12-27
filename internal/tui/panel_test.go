@@ -299,7 +299,7 @@ func TestEverySettingChangesTheScreen(t *testing.T) {
 	elsewhere := map[string]string{
 		"fonts.latin": "TestMissingFonts", "fonts.japanese": "TestMissingFonts",
 		"open.editor": "nothing on the screen", "open.url": "nothing on the screen",
-		"search.migemo_dict": "nothing searches yet",
+		"search.migemo_dict": "TestDictionaryChanges",
 	}
 	for _, d := range config.All() {
 		sc, ok := scenes[d.Name]

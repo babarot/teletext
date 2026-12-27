@@ -6,6 +6,7 @@ package match
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // CaseCounts reports whether words are looked for in the case they have: once
@@ -64,8 +65,10 @@ func lower(s string) string {
 func capital(r rune) bool { return 'A' <= r && r <= 'Z' }
 
 // Letters gives the bytes of text at which the letters of words are, in their
-// order with any others between them, and false when they are not all in it.
-func Letters(text, words string) ([]int, bool) {
+// order with any others between them, but fewer than most characters from the
+// first to the last. It is false when they are not in it so. The time it takes
+// grows with the length of the text, whatever is in that.
+func Letters(text, words string, most int) ([]int, bool) {
 	if words == "" || len(words) > len(text) {
 		return nil, false
 	}
@@ -73,17 +76,29 @@ func Letters(text, words string) ([]int, bool) {
 		text = lower(text)
 	}
 	out := make([]int, 0, len(words))
-	at := 0
-	for _, r := range words {
-		// strings.IndexRune would find U+FFFD at a byte that is not UTF-8,
-		// which is shorter
-		letter := string(r)
-		i := strings.Index(text[at:], letter)
-		if i < 0 {
-			return nil, false
+	for from := 0; ; {
+		out = out[:0]
+		at := from
+		for _, r := range words {
+			// strings.IndexRune would find U+FFFD at a byte that is not UTF-8,
+			// which is shorter
+			letter := string(r)
+			i := strings.Index(text[at:], letter)
+			if i < 0 {
+				return nil, false
+			}
+			out = append(out, at+i)
+			at += i + len(letter)
 		}
-		out = append(out, at+i)
-		at += i + len(letter)
+		// None that begins before is near enough to where the last one can be
+		near := out[len(out)-1]
+		for n := 1; n < most && near > out[0]; n++ {
+			_, size := utf8.DecodeLastRuneInString(text[:near])
+			near -= size
+		}
+		if near <= out[0] {
+			return out, true
+		}
+		from = near
 	}
-	return out, true
 }

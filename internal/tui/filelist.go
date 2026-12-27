@@ -51,12 +51,13 @@ type fileList struct {
 // othersKey is all that the files that are not open depend on.
 type othersKey struct {
 	dir, words string
+	romaji     int // the dictionary
 	changes    int
 	docs       []*document
 }
 
 func (k othersKey) equal(o othersKey) bool {
-	return k.dir == o.dir && k.words == o.words && k.changes == o.changes && slices.Equal(k.docs, o.docs)
+	return k.dir == o.dir && k.words == o.words && k.romaji == o.romaji && k.changes == o.changes && slices.Equal(k.docs, o.docs)
 }
 
 type fileKind uint8
@@ -271,6 +272,9 @@ func (m *model) dirShown() string {
 func (f *fileList) update() tea.Cmd {
 	m := f.m
 	var cmds []tea.Cmd
+	if f.words != "" {
+		cmds = append(cmds, m.wantRomaji())
+	}
 	if dir := m.dirShown(); dir != "" && m.shelf.dirs[dir] == nil {
 		cmds = append(cmds, m.list(dir, false))
 	}
@@ -316,10 +320,10 @@ func (f *fileList) set() {
 	var byName, byHeading []fileRow
 	for _, d := range m.docs {
 		r := fileRow{kind: openDoc, doc: d, name: d.baseName(), heading: m.headingOf(d)}
-		if at, ok := find(f.words, r.name); ok {
+		if at, ok := m.find(f.words, r.name); ok {
 			r.inName = at
 			byName = append(byName, r)
-		} else if at, ok := find(f.words, r.heading); ok {
+		} else if at, ok := m.find(f.words, r.heading); ok {
 			r.inTitle = at
 			byHeading = append(byHeading, r)
 		}
@@ -374,7 +378,7 @@ func (d *dir) note() (says text.Line, more bool) {
 // depend on. There can be tens of thousands.
 func (f *fileList) setOthers() {
 	m := f.m
-	key := othersKey{m.dirShown(), f.words, m.shelf.changes, m.docs}
+	key := othersKey{m.dirShown(), f.words, m.romaji.version, m.shelf.changes, m.docs}
 	if key.equal(f.others) {
 		return
 	}
@@ -402,10 +406,10 @@ func (f *fileList) setOthers() {
 		}
 		f.paths = append(f.paths, path)
 		r := fileRow{kind: otherFile, path: path, name: text.Name(name), heading: m.shelf.heads[path].line}
-		if at, ok := find(f.words, r.name); ok {
+		if at, ok := m.find(f.words, r.name); ok {
 			r.inName = at
 			f.found = append(f.found, r)
-		} else if at, ok := find(f.words, r.heading); ok {
+		} else if at, ok := m.find(f.words, r.heading); ok {
 			r.inTitle = at
 			byHeading = append(byHeading, r)
 		}

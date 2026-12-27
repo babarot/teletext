@@ -13,6 +13,7 @@ import (
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/tui/draw"
 	"github.com/babarot/teletext/internal/tui/keymap"
+	"github.com/babarot/teletext/internal/tui/popup"
 	"github.com/babarot/teletext/internal/tui/theme"
 )
 
@@ -60,6 +61,7 @@ type model struct {
 	bulk  []*document // that were opened many at once
 	over  *over       // the popup, or nil
 
+	romaji  romaji
 	message message
 	editing editing
 	mark    mark
@@ -71,7 +73,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 	m := &model{
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
-		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()},
+		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -171,6 +173,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		m.onImages(msg)
 	case drawnMsg:
 		return m.onDrawn(msg)
+	case romajiMsg:
+		m.onRomaji(msg)
 	case openingMsg:
 		return m.onOpening(msg)
 	case windowMsg:
@@ -203,8 +207,20 @@ func (m *model) onMode(msg tea.ModeReportMsg) tea.Cmd {
 	return nil
 }
 
+// writing reports whether something can be written now.
+func (m *model) writing() bool {
+	if m.over == nil {
+		return false
+	}
+	w, ok := m.over.box.Popup().(popup.Writer)
+	if ok {
+		_, _, ok = w.Input()
+	}
+	return ok
+}
+
 func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
-	m.message.unwarn()
+	m.message.unwarn(m.writing() && msg.String() != "enter" && msg.String() != "esc")
 	action, ok := m.settings.Keys.Lookup(msg.String())
 	switch {
 	case action == keymap.Interrupt:
