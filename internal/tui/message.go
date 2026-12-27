@@ -19,6 +19,7 @@ const (
 	aboutConfig subject = iota
 	aboutHeading
 	aboutFonts
+	aboutEditor
 	subjects
 )
 

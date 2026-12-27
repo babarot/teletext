@@ -6,12 +6,10 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
@@ -141,9 +139,9 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 		return fmt.Errorf("--theme: %w", err)
 	}
 
-	// What ends the program from outside ends this, and everything stops by it:
-	// a window that closes sends a hangup.
-	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	// What ends the program from outside ends this, and everything stops by it
+	lent := &lease{}
+	ctx, stop := untilSignal(cmd.Context(), lent)
 	defer stop()
 	shown, err := sources(ctx, docs, stdin)
 	if ctx.Err() != nil {
@@ -182,7 +180,7 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
-		Root: root, Disk: disk{root},
+		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent},
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)

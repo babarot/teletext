@@ -67,6 +67,10 @@ type opening struct {
 	home  string // that of another run, or a new one
 	// images has the terminal say that it is kitty, which shows images.
 	images bool
+	// editor is a script that vi runs, or empty.
+	editor string
+	// late is how long the terminal takes to tell that it is quiet.
+	late time.Duration
 }
 
 func open(t testing.TB, o opening) *program {
@@ -97,6 +101,14 @@ func open(t testing.TB, o opening) *program {
 	p.cmd = exec.Command(path, o.args...) //nolint:gosec // it was just built
 	p.cmd.Dir = o.home
 	p.cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + o.home, "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8", "TEA_TRACE=" + filepath.Join(o.home, "trace")}
+	if o.editor != "" {
+		bin := filepath.Join(o.home, "bin")
+		put(t, bin, "vi", "#!/bin/sh\n"+o.editor)
+		if err := os.Chmod(filepath.Join(bin, "vi"), 0o700); err != nil { //nolint:gosec // it is a program
+			t.Fatal(err)
+		}
+		p.cmd.Env = append(p.cmd.Env, "EDITOR="+filepath.Join(bin, "vi"))
+	}
 	p.cmd.Stdin, p.cmd.Stdout, p.cmd.Stderr = slave, slave, slave
 	p.cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true, Ctty: 1}
 	if o.stdin != nil {
@@ -115,8 +127,13 @@ func open(t testing.TB, o opening) *program {
 				id := queryID.FindSubmatch(b[:n])
 				_, _ = fmt.Fprintf(master, "\x1b_Gi=%s;OK\x1b\\\x1bP>|kitty(0.40.0)\x1b\\\x1b[6;20;10t", id[1])
 			}
+			seen := b[:n]
+			if quiet := []byte("\x1b[?2031$p"); o.late > 0 && bytes.Contains(seen, quiet) { // the emulator would answer at once
+				seen = bytes.ReplaceAll(seen, quiet, nil)
+				time.AfterFunc(o.late, func() { _, _ = io.WriteString(master, "\x1b[?2031;2$y") })
+			}
 			p.mu.Lock()
-			_, _ = p.emu.Write(b[:n])
+			_, _ = p.emu.Write(seen)
 			p.out.Write(b[:n])
 			p.mu.Unlock()
 			if err != nil {
@@ -220,6 +237,11 @@ func (p *program) ends(code int) {
 		p.t.Errorf("it ended with %d, want %d:\n%s", got, code, p.screen())
 	}
 	// The last of what it wrote can take a moment to arrive
+	defer func() {
+		if p.t.Failed() {
+			p.t.Logf("%q, all that it wrote last: %q", p.modesLeft(), last(p.written(), 1500))
+		}
+	}()
 	p.until("the terminal has its modes back", func() bool { return len(p.modesLeft()) == 0 })
 	after, err := term.GetState(p.pty.Fd())
 	if err != nil {
@@ -229,6 +251,8 @@ func (p *program) ends(code int) {
 		p.t.Errorf("the terminal was %+v and is %+v", p.before, after)
 	}
 }
+
+func last(s string, n int) string { return s[max(0, len(s)-n):] }
 
 func (p *program) log() string {
 	p.t.Helper()

@@ -47,6 +47,7 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.CollapseAll:  quiet(func(m *model, d *document) { d.fold(m, func() { d.foldAll(false) }) }),
 		keymap.CodeLeft:     about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, -1) }),
 		keymap.CodeRight:    about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, 1) }),
+		keymap.Edit:         func(m *model) tea.Cmd { return m.editHere() },
 		keymap.Narrower:     func(m *model) tea.Cmd { return m.stepWidth(-1) },
 		keymap.Wider:        func(m *model) tea.Cmd { return m.stepWidth(1) },
 		keymap.NextTab:      func(m *model) tea.Cmd { return m.stepTab(1) },

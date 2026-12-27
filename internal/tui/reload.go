@@ -78,9 +78,10 @@ func (d *document) onFound(m *model, msg foundMsg) tea.Cmd {
 	return d.catchUp(m)
 }
 
-// due reports whether the file is another version than the one that was read.
+// due reports whether the file is another version than the one that was read, or
+// may be.
 func (d *document) due() bool {
-	return d.there.Err == nil && d.there.Stamp != (files.Stamp{}) && (d.there.Stamp != d.stamp || d.err != nil)
+	return d.there.Err == nil && d.there.Stamp != (files.Stamp{}) && (d.there.Stamp != d.stamp || d.err != nil || d.edited != nil)
 }
 
 // catchUp reads the document again if that is due. One that is not on the screen
@@ -104,7 +105,7 @@ func (d *document) fails(m *model, err error) {
 	if d.err == nil || d.err.Error() != err.Error() {
 		m.log.Warn("cannot read a document", logging.KeyError, err)
 	}
-	d.err, d.unsure = err, false
+	d.err, d.unsure, d.edited = err, false, nil
 }
 
 // gone reports whether the file is not there any more.
@@ -170,7 +171,7 @@ func (d *document) turn(v *version) {
 // tell says that the document was read again, and where it changed if that is
 // not on the screen.
 func (d *document) tell(m *model, v *version) tea.Cmd {
-	if v.back {
+	if v.back && d.edited == nil {
 		return m.say(text.Const("File is back, reloaded"))
 	}
 	where := text.Line{}
@@ -182,5 +183,9 @@ func (d *document) tell(m *model, v *version) tea.Cmd {
 			where = text.Const("  ↓ below")
 		}
 	}
-	return m.say(text.Concat(text.Const("File changed, reloaded ("), v.what.lines(), text.Const(")"), where))
+	where = text.Concat(text.Const(" ("), v.what.lines(), text.Const(")"), where)
+	if d.edited != nil {
+		return d.tellEdited(m, text.Concat(text.Const("Changes loaded"), where))
+	}
+	return m.say(text.Concat(text.Const("File changed, reloaded"), where))
 }

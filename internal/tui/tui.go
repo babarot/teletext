@@ -31,6 +31,7 @@ type Options struct {
 	// Pictures starts what draws the pictures. It calls changed with each that
 	// was drawn or that failed, from any goroutine.
 	Pictures func(changed func(render.Request)) Pictures
+	Editor   Editor // or nil, and then nothing can be edited
 	Log      *slog.Logger
 	Env      []string
 	Out      io.Writer // the terminal
@@ -43,7 +44,11 @@ type Options struct {
 
 // Source is a document to show.
 type Source struct {
-	Path    string    // the whole path, or empty for what is no file
+	Path string // the whole path, or empty for what is no file
+	// File is the path that Read reads, as a full one. It can lead elsewhere
+	// than Path, which has no ".." in it: with a link before that, to leave
+	// both out changes where it goes.
+	File    string
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
 	Dir     string    // the full path that those of its images start from
@@ -76,7 +81,8 @@ func Run(ctx context.Context, o Options) error {
 	defer m.pictures.draws.Close()
 	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler())
 	_, err = p.Run() // it returns after a panic too
-	_, _ = io.WriteString(o.Out, stopListening)
+	// What was sent to it last may have come after the renderer put it back
+	_, _ = io.WriteString(o.Out, quiet)
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
 		return nil // it was asked to end from outside
 	}

@@ -24,6 +24,7 @@ type document struct {
 	// or another reason. doc stays what it was.
 	err error
 
+	edited  *edited     // nil, or it was, and is to be read again
 	there   files.Found // the file, as it was found last
 	stamp   files.Stamp // which version of it doc is, or next
 	looking *job        // for a change of it
@@ -131,7 +132,7 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 			return d.follow(m, files.Found{})
 		}
 		return d.cannotTell(m)
-	case d.there.Stamp != (files.Stamp{}) && d.there.Stamp != msg.stamp:
+	case d.there.Stamp != (files.Stamp{}) && d.there.Stamp != msg.stamp, d.edited != nil && msg.stamp == (files.Stamp{}):
 		return d.cannotTell(m) // it is still being written
 	}
 	back, was, err := d.gone(), d.stamp, d.err
@@ -146,6 +147,12 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 		d.next.back, d.next.stamp, d.next.err = back, was, err
 	default:
 		d.unsure = false
+		if d.edited != nil {
+			look = tea.Batch(look, d.layOut(m), d.tellEdited(m, text.Const("No changes")))
+			if d.stamp == was {
+				return look
+			}
+		}
 		d.readAgain(m)
 		if back && d == m.doc() {
 			return tea.Batch(look, m.say(text.Const("File is back, reloaded")))

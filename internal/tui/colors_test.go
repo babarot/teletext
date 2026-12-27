@@ -256,7 +256,7 @@ func TestListen(t *testing.T) {
 		if !x.listens.Load() {
 			t.Error("the terminal was not asked to tell")
 		}
-		if do(x.m.unlisten()); x.listens.Load() {
+		if do(tea.Raw(stopListening)); x.listens.Load() {
 			t.Error("it still tells")
 		}
 		x.wears(day)

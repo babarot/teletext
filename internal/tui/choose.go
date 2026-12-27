@@ -82,6 +82,7 @@ func (m *model) choose(d *document) tea.Cmd {
 	m.message.result = text.Line{}
 	m.lost.of = nil
 	m.warn(aboutHeading, text.Line{})
+	m.warn(aboutEditor, text.Line{})
 	return tea.Batch(left, d.enter(m))
 }
 
@@ -234,18 +235,33 @@ func (d *document) warn(m *model) {
 	}
 }
 
-// leave has the document go to the back as it was seen last. A version that is on
-// its way is given up: it would take the place of the one that was read, and what
-// is not in it could not be found again in the one after.
+// leave has the document go to the back as it was seen last.
 func (d *document) leave(m *model) tea.Cmd {
 	d.hasCome()
-	d.unsure = false
+	d.unsure, d.edited = false, nil
 	if d.rows != nil && d.held == nil {
 		d.held = d.read(m)
 	}
 	if d.src.Look == nil {
 		return nil // it cannot be read again
 	}
+	d.halt()
+	if d.rows == nil && (d.doc != nil || d.err == nil) { // as if it had not been chosen
+		giveUp(&d.looking)
+		d.doc, d.err, d.found = nil, nil, map[doc.Key]bool{}
+		d.stamp, d.there, d.tried = files.Stamp{}, files.Found{}, false
+		return nil
+	}
+	if d.looking == nil {
+		return d.follow(m, d.there)
+	}
+	return nil
+}
+
+// halt ends what goes on for the document, but not that it is followed. A version
+// that is on its way is given up: it would take the place of the one that was
+// read, and what is not in it could not be found again in the one after.
+func (d *document) halt() {
 	giveUp(&d.checking)
 	giveUp(&d.loading)
 	if d.laying != nil {
@@ -258,16 +274,6 @@ func (d *document) leave(m *model) tea.Cmd {
 			d.err = v.err
 		}
 	}
-	if d.rows == nil && (d.doc != nil || d.err == nil) { // as if it had not been chosen
-		giveUp(&d.looking)
-		d.doc, d.err, d.found = nil, nil, map[doc.Key]bool{}
-		d.stamp, d.there, d.tried = files.Stamp{}, files.Found{}, false
-		return nil
-	}
-	if d.looking == nil {
-		return d.follow(m, d.there)
-	}
-	return nil
 }
 
 // drop ends all that goes on for a document that is closed.

@@ -48,14 +48,19 @@ type terminal struct {
 	said  string
 	retry bool // to ask once more is worth it
 	turn  timer
+
+	reports bool // it answers what its modes are
+}
+
+// forget is for a terminal that another program had. An answer that was on its way
+// may not come any more.
+func (t *terminal) forget() {
+	t.asking = false
+	t.silent.stop()
 }
 
 // listen has the terminal tell when it turns light or dark. Not all can.
 func (m *model) listen() tea.Cmd { return tea.Raw(ansi.SetModeLightDark) }
-
-// unlisten has it tell no more, for a program that takes the terminal over for a
-// while. After that comes listen, and ask for what was missed.
-func (m *model) unlisten() tea.Cmd { return tea.Raw(stopListening) }
 
 // firstAsk is ask, with the first screen waiting for the answer.
 func (m *model) firstAsk() tea.Cmd {
@@ -66,13 +71,14 @@ func (m *model) firstAsk() tea.Cmd {
 	}))
 }
 
-// ask asks the terminal for its colors, unless the answers are on their way.
+// ask asks the terminal for its colors, unless the answers are on their way or
+// an editor is to get it. That ends with ask.
 //
 // The background is asked for last. A terminal answers in order, so that one
 // tells that all the others are there.
 func (m *model) ask() tea.Cmd {
 	t := &m.terminal
-	if t.asking {
+	if t.asking || m.editing.run != nil { // else the editor may get the answers
 		return nil
 	}
 	t.asking, t.again, t.told = true, false, theme.Terminal{}

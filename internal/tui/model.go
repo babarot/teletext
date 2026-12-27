@@ -52,6 +52,7 @@ type model struct {
 	over  *over       // the popup, or nil
 
 	message message
+	editing editing
 	mark    mark
 	press   press
 	bar     bar
@@ -61,7 +62,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 	m := &model{
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), actions: actions(), pictures: newPictures(o.Pictures),
-		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(),
+		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()},
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -93,7 +94,7 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
 	began := time.Now()
-	cmd := m.take(msg)
+	cmd := tea.Batch(m.takeBack(), m.take(msg))
 	m.arrive()
 	m.setTabs()
 	lists := m.setLists()
@@ -107,10 +108,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // take takes a message in.
 func (m *model) take(msg tea.Msg) tea.Cmd {
+	if m.deaf(msg) {
+		return nil
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.doc().keepPlace(m, func() { m.w, m.h = msg.Width, msg.Height })
-		return m.doc().layOut(m)
+		return tea.Batch(m.doc().layOut(m), m.rest())
 	case tea.ModeReportMsg:
 		return m.onMode(msg)
 	case tea.BackgroundColorMsg, tea.ForegroundColorMsg, uv.UnknownOscEvent:
@@ -152,17 +156,25 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		m.onImages(msg)
 	case drawnMsg:
 		return m.onDrawn(msg)
+	case openingMsg:
+		return m.onOpening(msg)
+	case windowMsg:
+		return m.onWindow(msg)
+	case lentMsg:
+		return m.onLent(msg)
 	case configMsg:
 		return m.onConfig(msg.file)
 	}
 	return nil
 }
 
-// onMode takes in that the terminal draws an emoji made of several as one.
-// Bubble Tea measures that way from the same answers on.
+// onMode takes in what the terminal answers of a mode: that it is quiet, or that
+// it draws an emoji made of several as one. Bubble Tea measures that way from the
+// same answers on.
 func (m *model) onMode(msg tea.ModeReportMsg) tea.Cmd {
+	m.terminal.reports = true
 	if msg.Mode != ansi.ModeUnicodeCore {
-		return nil
+		return m.hushed(msg.Mode)
 	}
 	switch msg.Value {
 	case ansi.ModeReset, ansi.ModeSet, ansi.ModePermanentlySet:

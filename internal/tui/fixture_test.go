@@ -5,10 +5,13 @@ import (
 	"flag"
 	"fmt"
 	"image/color"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -54,6 +57,13 @@ type world struct {
 	// answer while the protocol is unset.
 	shows tea.ImageSupportMsg
 	easel *easel
+
+	// deaf is a terminal that answers no question about its modes, and else it
+	// answers after hushes.
+	deaf   bool
+	hushes func() time.Duration
+	noisy  atomic.Bool // whether it sends keys for the mouse and the focus
+	editor *fakeEditor
 
 	folder *folder // the files that are not open, or nil
 	disk   *disk   // where the document is
@@ -218,7 +228,53 @@ func (f follower) Next(ctx context.Context) (config.File, error) {
 	}
 }
 
+// requested finds the question what a mode is.
+var requested = regexp.MustCompile(`\x1b\[\?(\d+)\$p`)
+
 func at0() time.Duration { return 0 }
+
+// fakeEditor is the editor of the user. It writes to the disk of the test.
+type fakeEditor struct {
+	x      *world
+	opened []string // path:line
+	calls  atomic.Int32
+	ready  func() time.Duration
+	wrong  error // it cannot be opened
+	window bool
+	do     func() // what is done in it
+	ends   error
+}
+
+func (e *fakeEditor) Open(_ context.Context, path string, line int) (Opening, error) {
+	e.calls.Add(1)
+	time.Sleep(e.ready())
+	if e.wrong != nil {
+		return Opening{}, e.wrong
+	}
+	e.opened = append(e.opened, fmt.Sprint(path, ":", line))
+	if e.window {
+		return Opening{Window: func(context.Context) error { e.do(); return e.ends }}, nil
+	}
+	return Opening{Terminal: e}, nil
+}
+
+func (e *fakeEditor) SetStdin(io.Reader)  {}
+func (e *fakeEditor) SetStdout(io.Writer) {}
+func (e *fakeEditor) SetStderr(io.Writer) {}
+
+// Run has the terminal, which has to be quiet and empty.
+func (e *fakeEditor) Run() error {
+	x := e.x
+	if x.listens.Load() || x.noisy.Load() {
+		x.t.Error("the editor gets what the terminal sends by itself")
+	}
+	if n := len(x.view.Images); n != 0 {
+		x.t.Errorf("%d images are left on the screen of the editor", n)
+	}
+	e.do()
+	x.noisy.Store(true) // as Bubble Tea has it afterwards
+	return e.ends
+}
 
 // in runs f with a document on a screen of w by h. It is on the screen already
 // when f begins.
@@ -237,9 +293,11 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 		ctx, end := context.WithCancel(t.Context())
 		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: make(chan config.File), disk: newDisk(src),
 			shows: tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10, CellHeight: 20}, easel: newEasel(),
-			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}}
+			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}, hushes: at0}
+		x.noisy.Store(true)
+		x.editor = &fakeEditor{x: x, ready: at0, do: func() {}}
 		o := Options{
-			Sources: []Source{{Path: "/k/a.md", Name: text.Name("a.md"), Dir: "/docs", Read: x.disk.read, Look: x.disk.look}},
+			Sources: []Source{{Path: "/k/a.md", File: "/k/a.md", Name: text.Name("a.md"), Dir: "/docs", Read: x.disk.read, Look: x.disk.look}},
 			Live:    config.NewLive(config.Default()),
 			Config:  follower(x.conf),
 			Colors:  x.colors,
@@ -247,7 +305,8 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 				x.easel.changed = changed
 				return x.easel
 			},
-			Log: slog.New(slog.NewJSONHandler(&x.log, nil)),
+			Editor: x.editor,
+			Log:    slog.New(slog.NewJSONHandler(&x.log, nil)),
 		}
 		x.disks = []*disk{x.disk}
 		// Most tests are of one document, and need no row that says so
@@ -264,6 +323,9 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 		defer time.Sleep(time.Minute)
 		defer end()
 		x.do(m.Init())
+		if !x.deaf {
+			x.msgs <- tea.ModeReportMsg{Mode: ansi.ModeSynchronizedOutput, Value: ansi.ModeReset}
+		}
 		x.send(tea.WindowSizeMsg{Width: w, Height: h})
 		f(x)
 	})
@@ -282,11 +344,22 @@ func (x *world) took(msg tea.Msg) {
 	case nil:
 		return
 	case tea.RawMsg:
-		switch msg.Msg {
-		case ansi.SetModeLightDark:
-			x.listens.Store(true)
-		case ansi.ResetModeLightDark:
-			x.listens.Store(false)
+		raw := fmt.Sprint(msg.Msg)
+		for mode, is := range map[string]*atomic.Bool{"2031": &x.listens, "1004": &x.noisy} {
+			if strings.Contains(raw, "\x1b[?"+mode+"h") {
+				is.Store(true)
+			}
+			if strings.Contains(raw, "\x1b[?"+mode+"l") {
+				is.Store(false)
+			}
+		}
+		if m := requested.FindStringSubmatch(raw); m != nil && !x.deaf {
+			time.Sleep(x.hushes())
+			n, err := strconv.Atoi(m[1])
+			if err != nil {
+				x.t.Error(err)
+			}
+			x.msgs <- tea.ModeReportMsg{Mode: ansi.DECMode(n), Value: ansi.ModeReset}
 		}
 		for i, c := range x.worn().sixteen {
 			if c != "" && strings.Contains(fmt.Sprint(msg.Msg), fmt.Sprintf("\x1b]4;%d;?\x07", i)) {
@@ -336,9 +409,18 @@ func (x *world) send(msg tea.Msg) {
 		x.quit = true
 		return
 	}
+	exec := fmt.Sprintf("%T", msg) == "tea.execMsg"
+	if exec { // Bubble Tea does nothing else meanwhile
+		if err := x.m.editing.run.Run(); err != nil {
+			x.t.Errorf("Bubble Tea is told of %v", err)
+		}
+	}
 	_, cmd := x.m.Update(msg)
 	x.do(cmd)
 	x.view = x.m.View() // as Bubble Tea does after each
+	if exec {
+		x.msgs <- lentMsg{}
+	}
 	if x.each != nil {
 		x.each(msg)
 	}
@@ -569,7 +651,7 @@ func beside(pairs ...string) func(setup) {
 			d := newDisk(pairs[i+1])
 			s.world.disks = append(s.world.disks, d)
 			s.options.Sources = append(s.options.Sources, Source{
-				Path: pairs[i], Name: text.Name(filepath.Base(pairs[i])), Read: d.read, Look: d.look,
+				Path: pairs[i], File: pairs[i], Name: text.Name(filepath.Base(pairs[i])), Read: d.read, Look: d.look,
 			})
 		}
 	}

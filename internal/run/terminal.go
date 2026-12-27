@@ -65,6 +65,19 @@ func Interrupted(err error) bool {
 	return ok && status.Signaled() && status.Signal() == syscall.SIGINT
 }
 
+// Status is the code that a program ended with, as a shell tells it: that of a
+// signal comes after 128. Without ok it did not run.
+func Status(err error) (code int, ok bool) {
+	e, ok := errors.AsType[*exec.ExitError](err)
+	if !ok {
+		return 0, false
+	}
+	if status, ok := e.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return 128 + int(status.Signal()), true
+	}
+	return e.ExitCode(), true
+}
+
 // Start starts a program that goes on by itself, also after this process, as
 // one with a window of its own does. It waits for settle to tell of one that
 // fails at once, and for no longer. Every error is an *Error.

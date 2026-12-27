@@ -27,5 +27,5 @@ func (d disk) Source(path string) tui.Source {
 		name = rel
 	}
 	f := files.At(path)
-	return tui.Source{Path: path, Name: text.Name(name), Dir: filepath.Dir(path), Read: f.Read, Look: f.Look}
+	return tui.Source{Path: path, File: path, Name: text.Name(name), Dir: filepath.Dir(path), Read: f.Read, Look: f.Look}
 }

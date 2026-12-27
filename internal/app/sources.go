@@ -122,6 +122,14 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 			if s.Path, err = filepath.Abs(d.path); err != nil {
 				return nil, failure{err}
 			}
+			s.File = d.path
+			if !filepath.IsAbs(d.path) {
+				dir, err := os.Getwd()
+				if err != nil {
+					return nil, failure{err}
+				}
+				s.File = dir + string(filepath.Separator) + d.path
+			}
 			var again bool
 			if again, err = files.Check(d.path); again {
 				s.Read, s.Look = files.At(d.path).Read, files.At(d.path).Look

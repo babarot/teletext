@@ -159,23 +159,14 @@ func problemText(path string, p config.Problem) string {
 func editConfig(cmd *cobra.Command, path string, env xdg.Env, stdin io.Reader) error {
 	out := cmd.OutOrStdout()
 	// open.editor comes last, other than for documents: it is for going to a
-	// line, and often one that does not wait for the file to close. It is that
-	// of the user's own file, also for another one that --config names: whoever
-	// wrote that must not choose what runs, as it is opened to be looked at.
+	// line, and often one that does not wait for the file to close.
 	s := editor.Sources{Visual: env.Get("VISUAL"), Editor: env.Get("EDITOR")}
 	if strings.TrimSpace(s.Visual+s.Editor) == "" {
-		if dir, err := xdg.ConfigDir(env); err == nil {
-			s.Setting = config.Load(filepath.Join(dir, config.FileName)).Settings.Open.Editor
-		}
+		s.Setting = ownEditor(env)
 	}
-	c, err := editor.For(s, path, 1)
+	c, err := editorFor(env, s, path, 1) // known before a file is made for it
 	if err != nil {
 		return failure{err}
-	}
-	// Known before a file is made for it. What the shell has still to fill in
-	// is left to it.
-	if _, err := run.LookPath(env, c.Program); err != nil && !strings.ContainsAny(c.Program, "$`~") {
-		return failure{fmt.Errorf("%s is not installed", c.Program)}
 	}
 	if wrote, err := config.Init(path); err != nil {
 		return failure{fmt.Errorf("%s is not written: %w", path, err)}
@@ -194,9 +185,7 @@ func editConfig(cmd *cobra.Command, path string, env xdg.Env, stdin io.Reader) e
 	defer signal.Stop(interrupts)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
-	t := run.InTerminal(ctx, run.Cmd{
-		Name: "/bin/sh", Args: c.Args(), Dir: filepath.Dir(path), Env: append(append(xdg.Env{}, env...), c.Vars[:]...), What: c.Program,
-	})
+	t := run.InTerminal(ctx, shell(env, c, filepath.Dir(path)))
 	t.SetStdin(stdin)
 	t.SetStdout(out)
 	t.SetStderr(cmd.ErrOrStderr())

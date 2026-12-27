@@ -244,7 +244,7 @@ var packages = []pkg{
 		layer: 4,
 		does:  "The program on the screen: the tabs, the lists of files, the keys and the mouse",
 		local: []string{
-			"internal/config", "internal/doc", "internal/files", "internal/formula", "internal/highlight", "internal/layout",
+			"internal/config", "internal/doc", "internal/editor", "internal/files", "internal/formula", "internal/highlight", "internal/layout",
 			"internal/logging", "internal/match", "internal/picture", "internal/picture/render", "internal/text", "internal/tui/draw",
 			"internal/tui/keymap", "internal/tui/popup", "internal/tui/theme",
 		},
