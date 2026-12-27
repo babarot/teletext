@@ -106,7 +106,7 @@ Layer 2. The settings: their table, and the config file: its mistakes, saving to
 
 ### `internal/files`
 
-Layer 2. The files that are open: reading them, telling when they changed, and their order by name.
+Layer 2. The files: reading them, telling when they changed, their order by name, and what is in a directory.
 
 - Reaches outside the process with: `syscall`
 

@@ -112,9 +112,13 @@ func (f File) Read(ctx context.Context) (string, Stamp, error) {
 	return src, before, nil
 }
 
-// regular opens a file, unless something else has taken its place. To open a
-// pipe would wait for one who writes to it, so this does not wait.
+// regular opens a file, unless something else has taken its place. A pipe is not
+// even opened: one who waits to write to it would begin, and that be lost. One
+// that comes at this very moment is, but is not waited for.
 func regular(path string) (*os.File, Stamp, error) {
+	if err := At(path).Look().Err; err != nil {
+		return nil, Stamp{}, err
+	}
 	r, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0) //nolint:gosec // it is what the user asks for
 	if err != nil {
 		return nil, Stamp{}, err
