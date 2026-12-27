@@ -239,10 +239,14 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui",
-		layer:   4,
-		does:    "The program on the screen: the tabs, the keys and the mouse",
-		planned: true,
+		path:  "internal/tui",
+		layer: 4,
+		does:  "The program on the screen: the tabs, the keys and the mouse",
+		local: []string{
+			"internal/config", "internal/doc", "internal/formula", "internal/highlight", "internal/layout", "internal/logging",
+			"internal/text", "internal/tui/draw", "internal/tui/keymap", "internal/tui/theme",
+		},
+		external: []string{"charm.land/bubbletea/v2", "github.com/charmbracelet/ultraviolet", "github.com/charmbracelet/x/ansi"},
 	},
 
 	{

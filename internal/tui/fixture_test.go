@@ -1,0 +1,351 @@
+package tui
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"image/color"
+	"log/slog"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+
+	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/highlight"
+	"github.com/babarot/teletext/internal/text"
+)
+
+var update = flag.Bool("update", false, "write the expected screens again")
+
+// world runs a model as Bubble Tea does, with a terminal that answers, in the
+// bubble of synctest: its time passes only when the test lets it.
+type world struct {
+	t    *testing.T
+	m    *model
+	msgs chan tea.Msg
+	quit bool
+	log  strings.Builder
+
+	// What the terminal answers when it is asked for its colors, and after how
+	// long. Without a background it does not answer.
+	back, fore color.Color
+	sixteen    [16]string
+	lag        func() time.Duration
+
+	conf   chan config.File
+	colors *finder
+
+	// each is called after every message.
+	each func(tea.Msg)
+}
+
+// setup is what a test changes of the world before it begins.
+type setup struct {
+	world   *world
+	options *Options
+}
+
+// finder finds the syntax of code: every "func" and "return" is a keyword, and
+// the lines of a diff are told apart.
+type finder struct {
+	wait  func() time.Duration
+	asked int
+}
+
+func (f *finder) Code(ctx context.Context, info, src string) (highlight.Code, error) {
+	f.asked++
+	select {
+	case <-time.After(f.wait()):
+	case <-ctx.Done():
+		return highlight.Code{}, ctx.Err()
+	}
+	var c highlight.Code
+	for l := range strings.SplitSeq(src, "\n") {
+		var spans []highlight.Span
+		for _, w := range []string{"func", "return"} {
+			if at := strings.Index(l, w); at >= 0 && (len(spans) == 0 || at >= spans[0].End) {
+				spans = append(spans, highlight.Span{Start: at, End: at + len(w), Kind: highlight.Keyword})
+			}
+		}
+		c.Lines = append(c.Lines, spans)
+		mark := highlight.Same
+		if info == "diff" && l != "" {
+			mark = map[byte]highlight.Mark{'+': highlight.Added, '-': highlight.Removed}[l[0]]
+		}
+		c.Marks = append(c.Marks, mark)
+	}
+	return c, nil
+}
+
+type follower chan config.File
+
+func (f follower) Next(ctx context.Context) (config.File, error) {
+	select {
+	case c := <-f:
+		return c, nil
+	case <-ctx.Done():
+		return config.File{}, context.Cause(ctx)
+	}
+}
+
+func at0() time.Duration { return 0 }
+
+// in runs f with a document on a screen of w by h. It is on the screen already
+// when f begins.
+func in(t *testing.T, w, h int, src string, change func(setup), f func(w *world)) {
+	t.Helper()
+	begin(t, w, h, src, change, func(x *world) {
+		x.settle()
+		f(x)
+	})
+}
+
+// begin is in, at the moment that the program starts.
+func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *world)) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) {
+		ctx, end := context.WithCancel(t.Context())
+		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, conf: make(chan config.File),
+			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}}
+		o := Options{
+			Sources: []Source{{Name: text.Name("a.md"), Read: func(context.Context) (string, error) { return src, nil }}},
+			Live:    config.NewLive(config.Default()),
+			Config:  follower(x.conf),
+			Colors:  x.colors,
+			Log:     slog.New(slog.NewJSONHandler(&x.log, nil)),
+		}
+		if change != nil {
+			change(setup{x, &o})
+		}
+		m, err := newModel(ctx, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		x.m = m
+		// All that was started has to end within the bubble, the timers too
+		defer time.Sleep(time.Minute)
+		defer end()
+		x.do(m.Init())
+		x.send(tea.WindowSizeMsg{Width: w, Height: h})
+		f(x)
+	})
+}
+
+// do runs a command in the background, and those it gives.
+func (x *world) do(cmd tea.Cmd) {
+	if cmd == nil {
+		return
+	}
+	go func() { x.took(cmd()) }()
+}
+
+func (x *world) took(msg tea.Msg) {
+	switch msg := msg.(type) {
+	case nil:
+		return
+	case tea.RawMsg:
+		for i, c := range x.sixteen {
+			if c != "" && strings.Contains(fmt.Sprint(msg.Msg), fmt.Sprintf("\x1b]4;%d;?\x07", i)) {
+				x.msgs <- uv.UnknownOscEvent(fmt.Sprintf("\x1b]4;%d;%s\x1b\\", i, c))
+			}
+		}
+		return
+	case tea.BatchMsg:
+		for _, c := range msg {
+			x.do(c)
+		}
+		return
+	}
+	v := reflect.ValueOf(msg)
+	switch v.Type() {
+	case reflect.TypeOf(tea.RequestBackgroundColor()):
+		if x.back != nil {
+			time.Sleep(x.lag())
+			x.msgs <- tea.BackgroundColorMsg{Color: x.back}
+		}
+	case reflect.TypeOf(tea.RequestForegroundColor()):
+		if x.back != nil {
+			x.msgs <- tea.ForegroundColorMsg{Color: x.fore}
+		}
+	case reflect.TypeOf(tea.Sequence(tea.Quit, tea.Quit)()):
+		for i := range v.Len() {
+			if c, ok := reflect.TypeAssert[tea.Cmd](v.Index(i)); ok && c != nil {
+				x.took(c())
+			}
+		}
+	default:
+		x.msgs <- msg
+	}
+}
+
+// send gives the model a message.
+func (x *world) send(msg tea.Msg) {
+	if _, ok := msg.(tea.QuitMsg); ok {
+		x.quit = true
+		return
+	}
+	_, cmd := x.m.Update(msg)
+	x.do(cmd)
+	if x.each != nil {
+		x.each(msg)
+	}
+}
+
+// settle has all that needs no time happen.
+func (x *world) settle() {
+	for {
+		synctest.Wait()
+		select {
+		case msg := <-x.msgs:
+			x.send(msg)
+		default:
+			return
+		}
+	}
+}
+
+// pass lets time pass, and what happens in it happen in its order.
+func (x *world) pass(d time.Duration) {
+	over := time.After(d)
+	for {
+		x.settle()
+		select {
+		case msg := <-x.msgs:
+			x.send(msg)
+		case <-over:
+			x.settle()
+			return
+		}
+	}
+}
+
+// keys presses keys, by their names in the settings.
+func (x *world) keys(names ...string) {
+	x.t.Helper()
+	special := map[string]tea.Key{
+		"up": {Code: tea.KeyUp}, "down": {Code: tea.KeyDown}, "left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight},
+		"space": {Code: tea.KeySpace, Text: " "}, "pgdown": {Code: tea.KeyPgDown}, "pgup": {Code: tea.KeyPgUp},
+		"home": {Code: tea.KeyHome}, "end": {Code: tea.KeyEnd}, "ctrl+c": {Code: 'c', Mod: tea.ModCtrl}, "esc": {Code: tea.KeyEscape},
+	}
+	for _, n := range names {
+		k, ok := special[n]
+		if !ok {
+			k = tea.Key{Code: []rune(n)[0], Text: n}
+		}
+		if got := tea.KeyPressMsg(k).String(); got != n {
+			x.t.Fatalf("the key %q is called %q", n, got)
+		}
+		x.send(tea.KeyPressMsg(k))
+		x.settle()
+	}
+}
+
+func (x *world) resize(w, h int) {
+	x.send(tea.WindowSizeMsg{Width: w, Height: h})
+	x.settle()
+}
+
+func (x *world) wheel(b tea.MouseButton, mod tea.KeyMod) {
+	x.send(tea.MouseWheelMsg{X: 5, Y: 5, Button: b, Mod: mod})
+	x.settle()
+}
+
+func (x *world) click(col, row int) {
+	x.send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft})
+	x.send(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft})
+	x.settle()
+}
+
+// clickOn presses the first place where s is on the screen.
+func (x *world) clickOn(s string) {
+	x.t.Helper()
+	for y, l := range x.lines() {
+		if before, _, ok := strings.Cut(l, s); ok {
+			x.click(x.m.pen.Width(text.Code(before)), y)
+			return
+		}
+	}
+	x.t.Fatalf("no %q on the screen:\n%s", s, x.screen())
+}
+
+// sets has the config file say what src does.
+func (x *world) sets(src string) {
+	x.conf <- config.Parse([]byte(src))
+	x.settle()
+}
+
+func (x *world) lines() []string {
+	var out []string
+	for _, l := range x.m.screen().Lines {
+		out = append(out, l.Plain())
+	}
+	return out
+}
+
+// screen is what is seen, without the blanks at the end of the lines.
+func (x *world) screen() string {
+	var b strings.Builder
+	for _, l := range x.lines() {
+		b.WriteString(strings.TrimRight(l, " ") + "\n")
+	}
+	return b.String()
+}
+
+func (x *world) has(want ...string) {
+	x.t.Helper()
+	for _, s := range want {
+		if !strings.Contains(x.screen(), s) {
+			x.t.Errorf("no %q on the screen:\n%s", s, x.screen())
+		}
+	}
+}
+
+func (x *world) hasNot(dont ...string) {
+	x.t.Helper()
+	for _, s := range dont {
+		if strings.Contains(x.screen(), s) {
+			x.t.Errorf("%q is on the screen:\n%s", s, x.screen())
+		}
+	}
+}
+
+// trying has a setting be tried from the start.
+func trying(t testing.TB, l *config.Live, name string, v any) {
+	t.Helper()
+	d, ok := config.Find(name)
+	if !ok {
+		t.Fatalf("no setting %s", name)
+	}
+	if err := l.Try(d, v); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// with has settings be tried from the start: a name, a value and so on.
+func with(t testing.TB, pairs ...any) func(setup) {
+	return func(s setup) {
+		for i := 0; i < len(pairs); i += 2 {
+			trying(t, s.options.Live, pairs[i].(string), pairs[i+1]) //nolint:errcheck // a test says it rightly
+		}
+	}
+}
+
+func sample(t testing.TB, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+const (
+	walkthrough = "../doc/testdata/walkthrough.md"
+	blocks      = "../layout/testdata/blocks.md"
+)

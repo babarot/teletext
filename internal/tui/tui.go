@@ -1,0 +1,67 @@
+// Package tui is the program on the screen: it shows documents and does what
+// the keys and the mouse ask for.
+//
+// Nothing waits in it. Reading, parsing, laying out and finding the syntax of
+// code go on in the background, and what they found comes back as messages.
+package tui
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/highlight"
+	"github.com/babarot/teletext/internal/text"
+)
+
+// Options are what the program is given.
+type Options struct {
+	Sources []Source // what to show, in this order; at least one
+	// Live is the settings, with what the flags ask for being tried.
+	Live     *config.Live
+	Problems []config.Problem // the mistakes in the config file
+	Config   Follower         // tells when the config file changed, or nil
+	Colors   Highlighter
+	Log      *slog.Logger
+	Env      []string
+	Out      io.Writer // the terminal
+}
+
+// Source is a document to show.
+type Source struct {
+	Name    text.Line // what it is called on the screen
+	Heading string    // to begin at, as in a link, or empty
+	// Read gives all that is in it. It is called in the background, and
+	// need not end with ctx.
+	Read func(ctx context.Context) (string, error)
+}
+
+// Follower is a *config.Follower.
+type Follower interface {
+	Next(ctx context.Context) (config.File, error)
+}
+
+// Highlighter is a *highlight.Highlighter.
+type Highlighter interface {
+	Code(ctx context.Context, info, src string) (highlight.Code, error)
+}
+
+// Run shows the documents until the user quits or ctx ends.
+func Run(ctx context.Context, o Options) error {
+	ctx, end := context.WithCancel(ctx)
+	defer end()
+	m, err := newModel(ctx, o)
+	if err != nil {
+		return err
+	}
+	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler())
+	_, err = p.Run()
+	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
+		return nil // it was asked to end from outside
+	}
+	return err
+}

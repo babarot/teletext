@@ -1,0 +1,154 @@
+package tui
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/keymap"
+	"github.com/babarot/teletext/internal/tui/theme"
+)
+
+// patience is how long nothing is said about something that takes time. Most of
+// it is over sooner, and would only flicker.
+const patience = 200 * time.Millisecond
+
+// model is the whole screen. Each kind of message is taken in by the file that
+// it is about; here they are only told apart.
+type model struct {
+	ctx      context.Context
+	log      *slog.Logger
+	config   Follower
+	colors   Highlighter
+	live     *config.Live
+	settings config.Settings // those of live
+	actions  map[keymap.Action]func(*model) tea.Cmd
+
+	terminal terminal
+	theme    theme.Theme
+	pen      draw.Pen
+
+	w, h  int
+	docs  []*document
+	shown int // the one of docs that is on the screen
+
+	message message
+	press   press
+	slow    bool // the document takes long to come
+	patient timer
+}
+
+func newModel(ctx context.Context, o Options) (*model, error) {
+	m := &model{
+		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
+		live: o.Live, settings: o.Live.Settings(), actions: actions(),
+	}
+	if err := m.chooseTheme(); err != nil {
+		return nil, err
+	}
+	for _, s := range o.Sources {
+		m.docs = append(m.docs, newDocument(s))
+	}
+	m.warn(aboutConfig, mistakes(o.Problems))
+	if n := len(o.Sources); n > 1 {
+		m.warn(aboutFiles, notShown(n))
+	}
+	return m, nil
+}
+
+// doc is the document on the screen.
+func (m *model) doc() *document { return m.docs[m.shown] }
+
+func (m *model) Init() tea.Cmd {
+	return tea.Batch(
+		m.askTerminal(),
+		m.follow(),
+		m.doc().open(m),
+		m.patient.after(patience, func() tea.Cmd {
+			m.slow = true
+			return nil
+		}),
+	)
+}
+
+func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	defer guard(m.log)
+	return m, tea.Batch(m.take(msg), m.doc().findSyntax(m))
+}
+
+// take takes a message in.
+func (m *model) take(msg tea.Msg) tea.Cmd {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.keepPlace(func() { m.w, m.h = msg.Width, msg.Height })
+		return m.doc().layOut(m)
+	case tea.ModeReportMsg:
+		return m.onMode(msg)
+	case tea.BackgroundColorMsg, tea.ForegroundColorMsg, uv.UnknownOscEvent:
+		return m.onColor(msg)
+	case tea.KeyPressMsg:
+		return m.onKey(msg)
+	case tea.MouseClickMsg, tea.MouseReleaseMsg, tea.MouseMotionMsg:
+		return m.onMouse(msg)
+	case tea.MouseWheelMsg:
+		return m.onWheel(msg.Mouse())
+	case timeUpMsg:
+		return onTimeUp(msg)
+	case loadedMsg:
+		return msg.of.onLoaded(m, msg)
+	case laidMsg:
+		return msg.of.onLaid(m, msg)
+	case syntaxMsg:
+		msg.of.onSyntax(msg)
+	case configMsg:
+		return m.onConfig(msg.file)
+	}
+	return nil
+}
+
+// onMode takes in that the terminal draws an emoji made of several as one.
+// Bubble Tea measures that way from the same answers on.
+func (m *model) onMode(msg tea.ModeReportMsg) tea.Cmd {
+	if msg.Mode != ansi.ModeUnicodeCore {
+		return nil
+	}
+	switch msg.Value {
+	case ansi.ModeReset, ansi.ModeSet, ansi.ModePermanentlySet:
+		m.pen.Widths = ansi.GraphemeWidth
+		return m.doc().layOut(m)
+	}
+	return nil
+}
+
+func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
+	m.message.unwarn()
+	action, ok := m.settings.Keys.Lookup(msg.String())
+	if do := m.actions[action]; ok && do != nil {
+		return do(m)
+	}
+	return nil
+}
+
+func (m *model) View() tea.View {
+	defer guard(m.log)
+	var b strings.Builder
+	for i, l := range m.screen().Lines {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		b.WriteString(l.String())
+	}
+	v := tea.NewView(b.String())
+	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
+	// Without this a terminal may tell of < as shift and a comma.
+	v.KeyboardEnhancements.ReportAlternateKeys = true
+	return v
+}

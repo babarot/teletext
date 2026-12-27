@@ -1,0 +1,36 @@
+package tui
+
+import (
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+// timer does one thing a while later. To start it again or to stop it drops
+// what was still to come, so nobody has to look whether a time that is over is
+// that of the last wait. It is not to be copied: a wait knows it by its address.
+type timer struct{ n int } // the number of the last wait
+
+// timeUpMsg is the end of a wait.
+type timeUpMsg struct {
+	of *timer
+	n  int
+	do func() tea.Cmd
+}
+
+// after has do called once d is over.
+func (t *timer) after(d time.Duration, do func() tea.Cmd) tea.Cmd {
+	t.n++
+	n := t.n
+	return tea.Tick(d, func(time.Time) tea.Msg { return timeUpMsg{t, n, do} })
+}
+
+func (t *timer) stop() { t.n++ }
+
+func onTimeUp(msg timeUpMsg) tea.Cmd {
+	if msg.n != msg.of.n {
+		return nil
+	}
+	msg.of.stop()
+	return msg.do()
+}

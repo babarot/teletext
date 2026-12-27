@@ -1,0 +1,124 @@
+
+    {blue|▾ }{gray|front matter title, tags}
+    {on block|                                                                    }
+    {on block|  }{on block|title: Blocks}{on block|                                                   }{on block|  }
+    {on block|  }{on block|tags: [a, b]}{on block|                                                    }{on block|  }
+    {on block|                                                                    }
+
+    {on {57 68 77 255}| }{blue on {57 68 77 255} bold|Every kind of block 見出し}{on {57 68 77 255}|                                         }
+
+    A paragraph with {bold|bold}, {italic|italic}, {cyan on code|code}, {gray strike|gone}, {on kbd| }{on kbd|Ctrl}{on kbd| }+{on kbd| }{on kbd|C}{on kbd| }, {on mark|marked}, x²,
+    H₂O, a^(Q,2) and a {cyan underline|link}{gray| (https://example.com/a/long/address)}.{cyan underline|[1]}
+
+    日本語の文章は、句読点や「かぎ括弧」を行の先頭や末尾に置かないように
+    折り返します。小さい「っ」や長音の「ー」も同じです。Latin words stay
+    whole, even in Japanese text, and incomprehensibilities is a long
+    one.
+    改行のあとの文です。
+
+    {on {44 51 57 255}| }{blue on {44 51 57 255} bold|Lists}{on {44 51 57 255}|                                                              }
+
+    {blue|• }one
+    {blue|• }two
+      {blue|• }nested, and long enough to go on to a second row when it is
+        narrow
+      {blue|☑ }done
+      {blue|☐ }not done
+    {blue|• }three
+
+    {blue|3. }third
+
+       A second paragraph of it.
+
+    {blue|4. }fourth
+
+    {on {44 51 57 255}| }{blue on {44 51 57 255} bold|Quotes}{on {44 51 57 255}|                                                             }
+
+    {line|▎ }{gray|A quote that is long enough to be broken into more rows than one.}
+    {line|▎ }
+    {line|▎ }{line|▎ }{gray|And one in it.}
+
+    {yellow|▎ }{yellow bold|Warning}
+    {yellow|▎ }Mind the gap.
+
+    {on {44 51 57 255}| }{blue on {44 51 57 255} bold|Code}{on {44 51 57 255}|                                                               }
+
+    {on block|                                                                    }
+    {on block|  }{magenta on block|func}{on block| Hello(name string) string { }{magenta on block|return}{on block| "hello, " + name + "\t日}{on block|  }
+    {on block|  }{on block|本語の文字列" }}{on block|                                                 }{on block|  }
+    {on block|  }{on block|                                                                }{on block|  }
+    {on block|  }{on block|// }{on block|    }{on block|tab}{on block|                                                      }{on block|  }
+    {on block|                                                                    }
+
+    {on block|                                                                    }
+    {on block|  }{red on block|-old}{on block|                                                            }{on block|  }
+    {on block|  }{green on block|+new}{on block|                                                            }{on block|  }
+    {on block|                                                                    }
+
+    {on {44 51 57 255}| }{blue on {44 51 57 255} bold|Tables}{on {44 51 57 255}|                                                             }
+
+    {line|┌────────────┬──────────┬──────────────────────────────────────────┐}
+    {line|│ }{bold|Name}      {line| │ }  {bold|Number}{line| │ }               {bold|What it is}               {line| │}
+    {line|├────────────┼──────────┼──────────────────────────────────────────┤}
+    {line|│ }注文の一覧{line| │ }2,314 ms{line| │ } {cyan on code|code} and more text than there is room  {line| │}
+    {line|│ }          {line| │ }        {line| │ }                  for                   {line| │}
+    {line|├────────────┼──────────┼──────────────────────────────────────────┤}
+    {line|│ }b         {line| │ }       1{line| │ }              {cyan underline|link}{gray| (b.md)}               {line| │}
+    {line|└────────────┴──────────┴──────────────────────────────────────────┘}
+
+    {line|┌─────┬─────┬─────┬─────┬─────┬─────┬─────────────────┬─────┐}
+    {line|│ }{bold|a}  {line| │ }{bold|b}  {line| │ }{bold|c}  {line| │ }{bold|d}  {line| │ }{bold|e}  {line| │ }{bold|f}  {line| │ }{bold|g}              {line| │ }{bold|h}  {line| │}
+    {line|├─────┼─────┼─────┼─────┼─────┼─────┼─────────────────┼─────┤}
+    {line|│ }1  {line| │ }2  {line| │ }3  {line| │ }4  {line| │ }5  {line| │ }6  {line| │ }long words here{line| │ }8  {line| │}
+    {line|└─────┴─────┴─────┴─────┴─────┴─────┴─────────────────┴─────┘}
+
+    {on {44 51 57 255}| }{blue on {44 51 57 255} bold|Details}{on {44 51 57 255}|                                                            }
+
+    {blue|▾ }{bold|Closed }{bold|summary}
+    {faint|│ }
+    {faint|│ }Hidden text.{cyan underline|[2]}
+
+    {blue|▾ }{bold|Open summary}
+    {faint|│ }
+    {faint|│ }Text in it.
+    {faint|│ }
+    {faint|│ }{blue|• }item
+
+    {bold|Term}
+      What it means, in some more words than fit on one row.
+
+                                  centered
+
+    {yellow|Could not draw this image. Showing its source}
+    {on block|                                                                    }
+    {on block|  }{on block|![A picture](a.png)}{on block|                                             }{on block|  }
+    {on block|                                                                    }
+
+    {line|────────────────────────────────────────────────────────────────────}
+
+    A badge build in a line, math x² and
+
+    {yellow|Could not draw this diagram. Showing its source}
+    {on block|                                                                    }
+    {on block|  }{on block|flowchart LR}{on block|                                                    }{on block|  }
+    {on block|                                                                    }
+
+    {blue|▎ }{blue bold|Note}
+    {blue|▎ }A note.
+
+    {green|▎ }{green bold|Tip}
+    {green|▎ }A tip.
+
+    {magenta|▎ }{magenta bold|Important}
+    {magenta|▎ }It matters.
+
+    {red|▎ }{red bold|Caution}
+    {red|▎ }Do not.
+
+    A {cyan underline|link with }{cyan on code underline|code}{cyan underline| and }{cyan bold underline|bold}{gray| (b.md)}, {underline|under}, {cyan on code|both}.
+
+    {line|────────────────────────────────────────────────────────────────────}
+
+    {blue|[1] }The first note, which is long enough for two rows.
+    {blue|[2] }The second note.
+    {blue|[3] }Nothing refers to this.

@@ -1,0 +1,153 @@
+=== page 1
+
+  ▸ front matter title, tags
+
+  Every kind of block 見出し
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  A paragraph with bold, italic, code, gone,
+   Ctrl + C , marked, x², H₂O, a^(Q,2) and a
+  link.[1]
+
+  日本語の文章は、句読点や「かぎ括弧」を行の先
+  頭や末尾に置かないように折り返します。小さい
+  「っ」や長音の「ー」も同じです。Latin words
+  stay whole, even in Japanese text, and
+  incomprehensibilities is a long one.
+  改行のあとの文です。
+
+  Lists
+  ─────
+
+  • one
+  • two
+    • nested, and long enough to go on to a
+      second row when it is narrow
+    ☑ done
+    ☐ not done
+  • three
+
+  3. third
+
+     A second paragraph of it.
+
+  4. fourth
+
+  Quotes
+
+  ▎ A quote that is long enough to be broken
+  ▎ into more rows than one.
+  ▎
+  ▎ ▎ And one in it.
+
+  ▎ Warning
+  ▎ Mind the gap.
+
+  Code
+  ────
+
+  │ func Hello(name string) string { return "h
+  │ ello, " + name + "\t日本語の文字列" }
+  │
+=== page 2
+
+  │ ello, " + name + "\t日本語の文字列" }
+  │
+  │ //     tab
+
+  │ -old
+  │ +new
+
+  Tables
+  ──────
+
+  ┌────────────┬──────────┬──────────────────┐
+  │ Name       │   Number │    What it is    │
+  ├────────────┼──────────┼──────────────────┤
+  │ 注文の一覧 │ 2,314 ms │  code and more   │
+  │            │          │ text than there  │
+  │            │          │   is room for    │
+  ├────────────┼──────────┼──────────────────┤
+  │ b          │        1 │       link       │
+  └────────────┴──────────┴──────────────────┘
+
+  a: 1
+  b: 2
+  c: 3
+  d: 4
+  e: 5
+  f: 6
+  g: long words here
+  h: 8
+
+  Details
+  ───────
+
+  ▸ Closed summary
+
+  ▾ Open summary
+  │
+  │ Text in it.
+  │
+  │ • item
+
+  Term
+    What it means, in some more words than fit
+    on one row.
+
+                    centered
+
+  Could not draw this image. Showing its
+  source
+  │ ![A picture](a.png)
+=== page 3
+
+
+  Term
+    What it means, in some more words than fit
+    on one row.
+
+                    centered
+
+  Could not draw this image. Showing its
+  source
+  │ ![A picture](a.png)
+
+  ────────────────────────────────────────────
+
+  A badge build in a line, math x² and
+
+  Could not draw this diagram. Showing its
+  source
+  │ flowchart LR
+
+  ────────────────────────────────────────────
+
+  [1] The first note, which is long enough for
+      two rows.
+  [2] The second note.
+  [3] Nothing refers to this.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

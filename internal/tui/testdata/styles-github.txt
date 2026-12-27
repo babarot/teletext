@@ -1,0 +1,129 @@
+
+    {{68 147 248 255}|▾ }{{145 152 161 255}|front matter title, tags}
+    {on kbd|                                                                    }
+    {on kbd|  }{on kbd|title: Blocks}{on kbd|                                                   }{on kbd|  }
+    {on kbd|  }{on kbd|tags: [a, b]}{on kbd|                                                    }{on kbd|  }
+    {on kbd|                                                                    }
+
+    {bold|Every kind of block 見出し}
+    {line|────────────────────────────────────────────────────────────────────}
+
+    A paragraph with {bold|bold}, {italic|italic}, {on code|code}, {{145 152 161 255} strike|gone}, {on kbd| }{on kbd|Ctrl}{on kbd| }+{on kbd| }{on kbd|C}{on kbd| }, {on mark|marked}, x²,
+    H₂O, a^(Q,2) and a {{68 147 248 255} underline|link}.{{68 147 248 255} underline|[1]}
+
+    日本語の文章は、句読点や「かぎ括弧」を行の先頭や末尾に置かないように
+    折り返します。小さい「っ」や長音の「ー」も同じです。Latin words stay
+    whole, even in Japanese text, and incomprehensibilities is a long
+    one.
+    改行のあとの文です。
+
+    {bold|Lists}
+    {line|────────────────────────────────────────────────────────────────────}
+
+    {{68 147 248 255}|• }one
+    {{68 147 248 255}|• }two
+      {{68 147 248 255}|• }nested, and long enough to go on to a second row when it is
+        narrow
+      {{68 147 248 255}|☑ }done
+      {{68 147 248 255}|☐ }not done
+    {{68 147 248 255}|• }three
+
+    {{68 147 248 255}|3. }third
+
+       A second paragraph of it.
+
+    {{68 147 248 255}|4. }fourth
+
+    {bold|Quotes}
+
+    {line|▎ }{{145 152 161 255}|A quote that is long enough to be broken into more rows than one.}
+    {line|▎ }
+    {line|▎ }{line|▎ }{{145 152 161 255}|And one in it.}
+
+    {{210 153 34 255}|▎ }{{210 153 34 255} bold|Warning}
+    {{210 153 34 255}|▎ }Mind the gap.
+
+    {bold|Code}
+    {line|────────────────────────────────────────────────────────────────────}
+
+    {on kbd|                                                                    }
+    {on kbd|  }{{255 123 114 255} on kbd|func}{on kbd| Hello(name string) string { }{{255 123 114 255} on kbd|return}{on kbd| "hello, " + name + "\t日}{on kbd|  }
+    {on kbd|  }{on kbd|本語の文字列" }}{on kbd|                                                 }{on kbd|  }
+    {on kbd|  }{on kbd|                                                                }{on kbd|  }
+    {on kbd|  }{on kbd|// }{on kbd|    }{on kbd|tab}{on kbd|                                                      }{on kbd|  }
+    {on kbd|                                                                    }
+
+    {on kbd|                                                                    }
+    {on kbd|  }{{248 81 73 255} on kbd|-old}{on kbd|                                                            }{on kbd|  }
+    {on kbd|  }{{63 185 80 255} on kbd|+new}{on kbd|                                                            }{on kbd|  }
+    {on kbd|                                                                    }
+
+    {bold|Tables}
+    {line|────────────────────────────────────────────────────────────────────}
+
+    {line|┌────────────┬──────────┬──────────────────────────────────────────┐}
+    {line|│ }{bold|Name}      {line| │ }  {bold|Number}{line| │ }               {bold|What it is}               {line| │}
+    {line|├────────────┼──────────┼──────────────────────────────────────────┤}
+    {line|│ }注文の一覧{line| │ }2,314 ms{line| │ } {on code|code} and more text than there is room  {line| │}
+    {line|│ }          {line| │ }        {line| │ }                  for                   {line| │}
+    {line|├────────────┼──────────┼──────────────────────────────────────────┤}
+    {line|│ }b         {line| │ }       1{line| │ }                  {{68 147 248 255} underline|link}                  {line| │}
+    {line|└────────────┴──────────┴──────────────────────────────────────────┘}
+
+    {line|┌─────┬─────┬─────┬─────┬─────┬─────┬─────────────────┬─────┐}
+    {line|│ }{bold|a}  {line| │ }{bold|b}  {line| │ }{bold|c}  {line| │ }{bold|d}  {line| │ }{bold|e}  {line| │ }{bold|f}  {line| │ }{bold|g}              {line| │ }{bold|h}  {line| │}
+    {line|├─────┼─────┼─────┼─────┼─────┼─────┼─────────────────┼─────┤}
+    {line|│ }1  {line| │ }2  {line| │ }3  {line| │ }4  {line| │ }5  {line| │ }6  {line| │ }long words here{line| │ }8  {line| │}
+    {line|└─────┴─────┴─────┴─────┴─────┴─────┴─────────────────┴─────┘}
+
+    {bold|Details}
+    {line|────────────────────────────────────────────────────────────────────}
+
+    {{68 147 248 255}|▾ }{bold|Closed }{bold|summary}
+    {faint|│ }
+    {faint|│ }Hidden text.{{68 147 248 255} underline|[2]}
+
+    {{68 147 248 255}|▾ }{bold|Open summary}
+    {faint|│ }
+    {faint|│ }Text in it.
+    {faint|│ }
+    {faint|│ }{{68 147 248 255}|• }item
+
+    {bold|Term}
+      What it means, in some more words than fit on one row.
+
+                                  centered
+
+    {{210 153 34 255}|Could not draw this image. Showing its source}
+    {on kbd|                                                                    }
+    {on kbd|  }{on kbd|![A picture](a.png)}{on kbd|                                             }{on kbd|  }
+    {on kbd|                                                                    }
+
+    {line|────────────────────────────────────────────────────────────────────}
+
+    A badge build in a line, math x² and
+
+    {{210 153 34 255}|Could not draw this diagram. Showing its source}
+    {on kbd|                                                                    }
+    {on kbd|  }{on kbd|flowchart LR}{on kbd|                                                    }{on kbd|  }
+    {on kbd|                                                                    }
+
+    {{68 147 248 255}|▎ }{{68 147 248 255} bold|Note}
+    {{68 147 248 255}|▎ }A note.
+
+    {{63 185 80 255}|▎ }{{63 185 80 255} bold|Tip}
+    {{63 185 80 255}|▎ }A tip.
+
+    {{171 125 248 255}|▎ }{{171 125 248 255} bold|Important}
+    {{171 125 248 255}|▎ }It matters.
+
+    {{248 81 73 255}|▎ }{{248 81 73 255} bold|Caution}
+    {{248 81 73 255}|▎ }Do not.
+
+    A {{68 147 248 255} underline|link with }{{68 147 248 255} on code underline|code}{{68 147 248 255} underline| and }{{68 147 248 255} bold underline|bold}, {underline|under}, {on code|both}.
+
+    {line|────────────────────────────────────────────────────────────────────}
+
+    {{68 147 248 255}|[1] }The first note, which is long enough for two rows.
+    {{68 147 248 255}|[2] }The second note.
+    {{68 147 248 255}|[3] }Nothing refers to this.

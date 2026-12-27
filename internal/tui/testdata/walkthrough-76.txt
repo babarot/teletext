@@ -1,0 +1,135 @@
+=== page 1
+
+    ▸ front matter title, owner, updated, tags
+
+    An example: finding a slow response
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    One day after lunch, people wrote that the page with the orders was
+    slow. This document shows how to get from there to the cause with
+    kelp, in the order it was done. The numbers and names are all made
+    up for the explanation.
+
+    The first thing is to narrow down when it became slow. A day of logs
+    has about 1.2 million lines, and nobody finds anything by reading
+    from the top. kelp reads several files in the order of time, so that
+    records in files of their own, such as web.log and db.log, stand
+    next to each other when they happened together.
+
+    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。
+    The two files do not have to use the same format. どこで時間を使った
+    かが分かれば、直す場所も決まります。
+
+    Do not decide on a cause beforehand: in the end that is the shortest
+    way.
+
+    The whole way
+    ─────────────
+
+    Could not draw this diagram. Showing its source
+    │ flowchart LR
+    │   A[Narrow down the time] --> B{Slow requests?}
+    │   B -->|Yes| C[Choose one]
+    │   B -->|No| D[Widen the range]
+    │   C --> E[Follow it]
+    │   D --> E
+
+    This is how the response time changed. It goes up from about 13:10.
+
+    Could not draw this image. Showing its source
+    │ ![How the response time changed](images/latency.svg)
+
+    The steps
+    ─────────
+
+    1. Narrow down the time
+=== page 2
+
+
+    1. Narrow down the time
+
+    --since and --until set the range that is read.
+
+    What to look at
+
+    • When it started to be slow
+    • Other work that started at the same time
+      • Regular reports
+      • A new version being rolled out
+    • Pages that were not slow
+
+    2. Choose one
+
+    1. Sort by response time, the longest first
+    2. Of the first ten, choose one that many others are like
+    3. Write down the number of the request
+
+    3. Follow it
+
+    Filter by the number of the request, and go to the next record with
+     n .
+
+    Saving a filter
+    ───────────────
+
+    A condition that is used often can have a name in the config file.
+
+    │ [filters.slow]
+    │ where = "duration_ms > 800 and path != '/health'"   # without the
+    │ health checks
+    │ fields = ["time", "request_id", "path", "duration_ms", "db_ms", "c
+    │ ache"]
+    │ limit = 200
+
+    Written on the command line, it makes a rather long line.
+
+    │ # The ten slowest requests from 13:00 to 14:00
+    │ kelp web.log db.log --since 13:00 --until 14:00 --where "duration_
+    │ ms > 800 and path != '/health'" --sort duration_ms --desc --limit
+    │ 10 --format table
+    │ kelp web.log --request 7f3a
+=== page 3
+
+    │ 10 --format table
+    │ kelp web.log --request 7f3a
+
+    One of those it found was this record.
+
+    │ {
+    │   "time": "13:12:04.218",
+    │   "path": "/orders",
+    │   "duration_ms": 2314,
+    │   "db_ms": 2190,
+    │   "cache": false
+    │ }
+
+    Nearly all of the time went into reading data. To make the list, it
+    read the orders one by one.
+
+    │ // Read them together. More orders still take one query.
+    │ func (s *Store) Orders(ctx context.Context, ids []string) ([]Order
+    │ , error) {
+    │     if len(ids) == 0 {
+    │         return nil, nil
+    │     }
+    │     return s.query(ctx, "SELECT id, total, created_at FROM orders
+    │ WHERE id = ANY($1) ORDER BY created_at DESC", ids)
+    │ }
+
+    This is all that was changed.
+
+    │ -    for _, id := range ids {
+    │ -        orders = append(orders, s.Order(ctx, id))
+    │ -    }
+    │ +    orders, err := s.Orders(ctx, ids)
+
+    What came of it
+    ───────────────
+
+    Before and after, compared under the same conditions.
+
+    ┌────────────────┬──────────┬────────┬────────┐
+    │ Page           │   Before │  After │ Change │
+    ├────────────────┼──────────┼────────┼────────┤
+    │ List of orders │ 2,314 ms │ 142 ms │  −94%  │
+    ├────────────────┼──────────┼────────┼────────┤
