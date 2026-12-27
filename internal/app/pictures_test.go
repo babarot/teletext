@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -73,6 +74,50 @@ func TestProgramPicturesAfterAKill(t *testing.T) {
 	}
 	put(t, p.home, "a.md", strings.Replace(flow, "b", "another", 1))
 	p.until("the next one is there", func() bool { return p.sent() == 2 })
+	p.types("q")
+	p.ends(0)
+}
+
+// TestProgramPicturesWhileOneIsDrawn has a diagram that takes many seconds, or as
+// long as it may. The screen goes on all the while, and when the process that
+// draws it is killed, the next one is drawn.
+func TestProgramPicturesWhileOneIsDrawn(t *testing.T) {
+	t.Parallel()
+	var slow strings.Builder
+	slow.WriteString("```mermaid\nflowchart TD\n")
+	for i := range 400 {
+		for _, by := range []int{1, 7, 31} {
+			fmt.Fprintf(&slow, " n%d --> n%d\n", i, (i*by+by)%400)
+		}
+	}
+	slow.WriteString("```\n")
+	p := open(t, opening{images: true, args: []string{"a.md"}, files: map[string]string{
+		"a.md": "<details><summary>More</summary>\n\nWords.\n\n</details>\n\n" + slow.String() + "\n" + flow,
+	}})
+	p.wants("▸ More")
+	var draws string
+	p.until("a process draws", func() bool {
+		out, err := exec.Command("pgrep", "-P", strconv.Itoa(p.cmd.Process.Pid)).Output() //nolint:gosec // a number
+		draws = strings.TrimSpace(string(out))
+		return err == nil
+	})
+	p.types("O")
+	p.wants("Words.")
+	p.types("C")
+	p.until("it is folded", func() bool { return !strings.Contains(p.screen(), "Words.") })
+	if p.sent() > 0 {
+		t.Fatal("it was drawn too soon to tell anything")
+	}
+	pid, err := strconv.Atoi(draws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	p.until("the reader is told", func() bool { return strings.Contains(p.screen(), "Showing its source") })
+	p.types("G")
+	p.until("the next one is there", func() bool { return p.sent() == 1 })
 	p.types("q")
 	p.ends(0)
 }
