@@ -1,0 +1,2 @@
+go test fuzz v1
+string("<h1 Align=Center><A href=0><img>0!0!!< h!\n<p>!<p>0<!000>00 0")

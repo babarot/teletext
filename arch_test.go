@@ -101,10 +101,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/doc",
-		layer:   1,
-		does:    "Markdown as a tree of blocks that know their place in the source, and which block is which after the file changed",
-		planned: true,
+		path:     "internal/doc",
+		layer:    1,
+		does:     "Markdown as a tree of blocks that know their place in the source, and which block is which after the file changed",
+		local:    []string{"internal/text"},
+		external: []string{"github.com/yuin/goldmark"},
 	},
 
 	{

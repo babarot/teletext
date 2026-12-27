@@ -60,7 +60,10 @@ Layer 0. Where teletext keeps its files, from the environment it is given.
 
 ### `internal/doc`
 
-Layer 1, not written yet. Markdown as a tree of blocks that know their place in the source, and which block is which after the file changed.
+Layer 1. Markdown as a tree of blocks that know their place in the source, and which block is which after the file changed.
+
+- Imports: `internal/text`
+- Outside modules: `github.com/yuin/goldmark`
 
 ### `internal/remote`
 
