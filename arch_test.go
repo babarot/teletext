@@ -69,10 +69,9 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/migemo",
-		layer:   0,
-		does:    "Finding Japanese text by how it is written in Latin letters",
-		planned: true,
+		path:  "internal/migemo",
+		layer: 0,
+		does:  "Finding Japanese text by how it is written in Latin letters",
 	},
 
 	{

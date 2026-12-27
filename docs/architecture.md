@@ -38,7 +38,7 @@ Layer 0. Where the words one searches for are in a text, by one rule for every s
 
 ### `internal/migemo`
 
-Layer 0, not written yet. Finding Japanese text by how it is written in Latin letters.
+Layer 0. Finding Japanese text by how it is written in Latin letters.
 
 ### `internal/near`
 
