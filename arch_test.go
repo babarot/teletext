@@ -160,10 +160,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/files",
-		layer:   2,
-		does:    "The files beside those that are open: their list, tree and order, and which of them changed",
-		planned: true,
+		path:  "internal/files",
+		layer: 2,
+		does:  "The files that are open: reading them, and telling when they changed",
+		std:   []string{"syscall"},
 	},
 
 	{
@@ -254,8 +254,8 @@ var packages = []pkg{
 		layer: 5,
 		does:  "Putting it together: the command line, and what each part is given",
 		local: []string{
-			"internal/config", "internal/editor", "internal/highlight", "internal/logging", "internal/near", "internal/run",
-			"internal/text", "internal/tui", "internal/tui/theme", "internal/version", "internal/xdg",
+			"internal/config", "internal/editor", "internal/files", "internal/highlight", "internal/logging", "internal/near",
+			"internal/run", "internal/text", "internal/tui", "internal/tui/theme", "internal/version", "internal/xdg",
 		},
 		external: []string{"github.com/charmbracelet/x/term", "github.com/spf13/cobra"},
 		std:      []string{"syscall"},

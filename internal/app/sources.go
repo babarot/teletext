@@ -8,19 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui"
 )
 
-// maxSize is how much of a document is read. A device or a pipe can go on for
-// ever.
-const maxSize = 64 << 20
-
-var (
-	errTooLarge  = errors.New("larger than 64 MB")
-	errDirectory = errors.New("it is a directory")
-	errTwice     = errors.New("- stands for the standard input, and can be given once")
-)
+var errTwice = errors.New("- stands for the standard input, and can be given once")
 
 // document is what an argument names.
 type document struct {
@@ -85,54 +78,7 @@ func documentOf(arg string) document {
 	return document{path: arg}
 }
 
-// readable tells why a file cannot be read, as far as that shows before it is.
-// What is no regular file is taken to be readable: to open a pipe can wait for
-// ever, or lose what is in it.
-func readable(path string) error {
-	info, err := os.Stat(path)
-	switch {
-	case err != nil:
-		return err
-	case info.IsDir():
-		return errDirectory
-	case !info.Mode().IsRegular():
-		return nil
-	case info.Size() > maxSize:
-		return errTooLarge
-	}
-	f, err := os.Open(path) //nolint:gosec // it is what the user asks for
-	if err != nil {
-		return err
-	}
-	return f.Close()
-}
-
-func readFile(path string) (string, error) {
-	f, err := os.Open(path) //nolint:gosec // it is what the user asks for
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = f.Close() }()
-	if info, err := f.Stat(); err == nil && info.IsDir() {
-		return "", errDirectory
-	}
-	return limited(f)
-}
-
-// limited reads all of r, unless that is too much.
-func limited(r io.Reader) (string, error) {
-	var b strings.Builder
-	n, err := io.Copy(&b, io.LimitReader(r, maxSize+1))
-	if err == nil && n > maxSize {
-		err = errTooLarge
-	}
-	if err != nil {
-		return "", err
-	}
-	return b.String(), nil
-}
-
-// readAll is limited, until ctx ends. A read that waits cannot be stopped, so it
+// readAll reads all of r, unless that is too much, until ctx ends. A read that waits cannot be stopped, so it
 // is left behind then.
 func readAll(ctx context.Context, r io.Reader) (string, error) {
 	type result struct {
@@ -141,7 +87,7 @@ func readAll(ctx context.Context, r io.Reader) (string, error) {
 	}
 	done := make(chan result, 1)
 	go func() {
-		s, err := limited(r)
+		s, err := files.Limited(r)
 		done <- result{s, err}
 	}()
 	select {
@@ -169,8 +115,15 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 			}
 			s.Read = func(context.Context) (string, error) { return src, err }
 		} else {
-			err = readable(d.path)
-			s.Read = func(context.Context) (string, error) { return readFile(d.path) }
+			var again bool
+			if again, err = files.Check(d.path); again {
+				s.Read = func(ctx context.Context) (string, error) {
+					src, _, err := files.At(d.path).Read(ctx)
+					return src, err
+				}
+			} else {
+				s.Read = func(context.Context) (string, error) { return files.Once(d.path) }
+			}
 		}
 		if err != nil {
 			wrong = append(wrong, errors.New(tui.WhyNot(s.Name, err).String()))

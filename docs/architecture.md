@@ -106,7 +106,9 @@ Layer 2. The settings: their table, and the config file: its mistakes, saving to
 
 ### `internal/files`
 
-Layer 2, not written yet. The files beside those that are open: their list, tree and order, and which of them changed.
+Layer 2. The files that are open: reading them, and telling when they changed.
+
+- Reaches outside the process with: `syscall`
 
 ### `internal/layout`
 
@@ -169,7 +171,7 @@ Layer 4. The program on the screen: the tabs, the keys and the mouse.
 
 Layer 5. Putting it together: the command line, and what each part is given.
 
-- Imports: `internal/config`, `internal/editor`, `internal/highlight`, `internal/logging`, `internal/near`, `internal/run`, `internal/text`, `internal/tui`, `internal/tui/theme`, `internal/version`, `internal/xdg`
+- Imports: `internal/config`, `internal/editor`, `internal/files`, `internal/highlight`, `internal/logging`, `internal/near`, `internal/run`, `internal/text`, `internal/tui`, `internal/tui/theme`, `internal/version`, `internal/xdg`
 - Outside modules: `github.com/charmbracelet/x/term`, `github.com/spf13/cobra`
 - Reaches outside the process with: `syscall`
 
