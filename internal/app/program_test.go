@@ -440,8 +440,6 @@ func TestProgramTabs(t *testing.T) {
 	p.ends(0)
 }
 
-// TestProgramTurns has the terminal turn light and dark again, and looks at every
-// cell below the tabs.
 // TestProgramFiles opens files that were not given, from the list and the tree.
 func TestProgramFiles(t *testing.T) {
 	home := t.TempDir()
@@ -520,6 +518,8 @@ func TestProgramFiles(t *testing.T) {
 	}
 }
 
+// TestProgramTurns has the terminal turn light and dark again, and looks at every
+// cell below the tabs.
 func TestProgramTurns(t *testing.T) {
 	t.Parallel()
 	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{
