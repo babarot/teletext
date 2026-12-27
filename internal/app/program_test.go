@@ -340,6 +340,43 @@ func TestProgramPipe(t *testing.T) {
 	p.ends(0)
 }
 
+// TestProgramReload has the file be written, replaced and taken away by others.
+func TestProgramReload(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{args: []string{"letter.md"}, files: map[string]string{"letter.md": letter}})
+	p.wants("Good morning.")
+	p.types("O")
+	p.wants("Good evening.")
+	put(t, p.home, "letter.md", "A line.\n\n"+letter)
+	p.wants("A line.", "Good evening.", "File changed, reloaded (lines 1-2)")
+	// As an editor saves it
+	path := filepath.Join(p.home, "letter.md")
+	if err := os.Rename(put(t, p.home, "new", strings.Replace(letter, "morning", "day", 1)), path); err != nil {
+		t.Fatal(err)
+	}
+	p.wants("Good day.", "Good evening.")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	p.until("it is known to be gone", func() bool { return strings.Contains(p.log(), "no such file") })
+	p.wants("Good day.", "Good evening.")
+	// Nobody writes to it, and what is there now is not waited for
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p.until("it is known to be a pipe", func() bool { return strings.Contains(p.log(), "not a regular file") })
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	put(t, p.home, "letter.md", letter)
+	p.wants("Good morning.", "Good evening.")
+	p.types("q")
+	p.ends(0)
+	if log := p.log(); strings.Contains(log, "Good") {
+		t.Errorf("the text is in the log:\n%s", log)
+	}
+}
+
 // TestProgramEnds ends it in every way there is from outside.
 func TestProgramEnds(t *testing.T) {
 	t.Parallel()

@@ -103,7 +103,7 @@ func (m *model) try(name string, v any) tea.Cmd {
 
 // apply has the screen follow the settings as they are now.
 func (m *model) apply() tea.Cmd {
-	m.keepPlace(func() { m.settings = m.live.Settings() })
+	m.doc().keepPlace(m, func() { m.settings = m.live.Settings() })
 	return m.retheme()
 }
 

@@ -1,0 +1,147 @@
+package tui
+
+import (
+	"errors"
+	"io/fs"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/files"
+	"github.com/babarot/teletext/internal/logging"
+	"github.com/babarot/teletext/internal/text"
+)
+
+// version is the next one of a document, on its way to the screen. The one
+// before stays there until this has rows.
+type version struct {
+	doc   *doc.Doc
+	moves *doc.Moves // from the one on the screen
+	what  change
+	back  bool // the file had been gone
+}
+
+// foundMsg tells that a file is not as it was.
+type foundMsg struct {
+	of    *document
+	job   *job
+	found files.Found
+}
+
+// follow waits until the file is not as known. There is one wait at a time, and
+// none while the file is read.
+func (d *document) follow(m *model, known files.Found) tea.Cmd {
+	if d.src.Look == nil {
+		return nil
+	}
+	if d.looking != nil {
+		d.looking.end()
+	}
+	j := m.newJob()
+	d.looking = j
+	return m.background(func() tea.Msg {
+		found, err := files.Next(j.ctx, d.src.Look, known)
+		if err != nil {
+			return nil
+		}
+		return foundMsg{d, j, found}
+	})
+}
+
+func (d *document) onFound(m *model, msg foundMsg) tea.Cmd {
+	if msg.job != d.looking {
+		return nil
+	}
+	d.looking = nil
+	if d.there = msg.found; d.there.Err != nil {
+		d.fails(m, d.there.Err)
+	}
+	return d.catchUp(m)
+}
+
+// due reports whether the file is another version than the one that was read.
+func (d *document) due() bool {
+	return d.there.Err == nil && d.there.Stamp != (files.Stamp{}) && (d.there.Stamp != d.stamp || d.err != nil)
+}
+
+// catchUp reads the document again if that is due. One that is not on the screen
+// stays as it is until it is, when this is to be called. The version before has
+// to be on the screen first, since what is read there is looked for in the next.
+func (d *document) catchUp(m *model) tea.Cmd {
+	switch {
+	case d.loading != nil:
+		return nil
+	case d == m.doc() && d.due() && d.next == nil:
+		return d.open(m)
+	case d.looking == nil:
+		return d.follow(m, d.there)
+	}
+	return nil
+}
+
+// fails keeps why the file cannot be read now. What was read of it stays.
+func (d *document) fails(m *model, err error) {
+	if d.err == nil || d.err.Error() != err.Error() {
+		m.log.Warn("cannot read a document", logging.KeyError, err)
+	}
+	d.err = err
+}
+
+// gone reports whether the file is not there any more.
+func (d *document) gone() bool { return d.doc != nil && errors.Is(d.err, fs.ErrNotExist) }
+
+// turn has the next version take the place of the one on the screen, in all that
+// names a part of it. The rows are not changed here.
+func (d *document) turn(v *version) {
+	same := func(b *doc.Block) *doc.Block { // that says the same
+		if b == nil {
+			return nil
+		}
+		if n := v.moves.Block(b); n != nil && n.Text == b.Text && n.Info == b.Info {
+			return n
+		}
+		return nil
+	}
+	if h := d.held; h != nil && !h.head {
+		if same(d.doc.Block(h.at.Key)) == nil {
+			// The rows that were between may be gone as well
+			h.below = min(h.below, 0)
+			if v.moves.Block(d.doc.Block(h.at.Key)) == nil {
+				h.below = 0
+			}
+		}
+		h.at = v.moves.Place(h.at)
+	}
+	found := map[doc.Key]bool{}
+	for k := range d.found {
+		if n := same(d.doc.Block(k)); n != nil {
+			found[n.Key] = true
+		}
+	}
+	d.found = found
+	if f := d.finding; f != nil {
+		if f.block = same(f.block); f.block == nil {
+			f.end()
+			d.finding = nil
+		}
+	}
+	d.doc, d.next = v.doc, nil
+}
+
+// tell says that the document was read again, and where it changed if that is
+// not on the screen.
+func (d *document) tell(m *model, v *version) tea.Cmd {
+	if v.back {
+		return m.say(text.Const("File is back, reloaded"))
+	}
+	where := text.Line{}
+	if p, ok := v.what.place(d.doc); ok {
+		switch row, _ := d.rows.RowOf(p); {
+		case row < d.top:
+			where = text.Const("  ↑ above")
+		case row >= d.top+m.geometry().room:
+			where = text.Const("  ↓ below")
+		}
+	}
+	return m.say(text.Concat(text.Const("File changed, reloaded ("), v.what.lines(), text.Const(")"), where))
+}

@@ -87,7 +87,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *model) take(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.keepPlace(func() { m.w, m.h = msg.Width, msg.Height })
+		m.doc().keepPlace(m, func() { m.w, m.h = msg.Width, msg.Height })
 		return m.doc().layOut(m)
 	case tea.ModeReportMsg:
 		return m.onMode(msg)
@@ -103,6 +103,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return onTimeUp(msg)
 	case loadedMsg:
 		return msg.of.onLoaded(m, msg)
+	case foundMsg:
+		return msg.of.onFound(m, msg)
 	case laidMsg:
 		return msg.of.onLaid(m, msg)
 	case syntaxMsg:

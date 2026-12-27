@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"context"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -29,6 +28,10 @@ type sim struct {
 	key     doc.Key
 	off     int
 	held    *spot
+	doc     *doc.Doc // that key is of
+	plan    plan
+	folds   map[string]bool // whether each is open, by its summary
+	edits   int
 }
 
 // step is something that can happen. To have more happen, add a line to steps.
@@ -109,6 +112,29 @@ var steps = []step{
 		s.send(tea.ModeReportMsg{Mode: ansi.ModeUnicodeCore, Value: ansi.ModeReset})
 		return ""
 	}},
+	{"edit", 8, false, func(s *sim) string {
+		parts := strings.Split(s.disk.says(), "\n\n")
+		s.edits++
+		i, words := s.r.IntN(len(parts)), fmt.Sprintf("Edit %d", s.edits)
+		what := ""
+		switch s.r.IntN(4) {
+		case 0:
+			what, parts = "add", slices.Insert(parts, i, words)
+		case 1:
+			what, parts[i] = "write", words+"\n"+parts[i]
+		case 2:
+			what, parts[i] = "write over", words
+		default:
+			to := min(i+1+s.r.IntN(4), len(parts))
+			what, parts = fmt.Sprint("take away to ", to), slices.Delete(parts, i, to)
+		}
+		s.disk.write(strings.Join(parts, "\n\n"))
+		return fmt.Sprintf("%s at %d, %d", what, i, s.edits)
+	}},
+	{"save", 1, false, func(s *sim) string { s.disk.write(s.disk.says()); return "" }},
+	{"lose", 2, false, func(s *sim) string { s.disk.lose(errGone); return "" }},
+	{"close", 1, false, func(s *sim) string { s.disk.lose(errClosed); return "" }},
+	{"back", 5, false, func(s *sim) string { s.disk.back(); return "" }},
 	{"time", 12, false, func(s *sim) string {
 		d := time.Duration(s.r.IntN(400)) * time.Millisecond
 		s.pass(d)
@@ -137,8 +163,34 @@ var checks = []struct {
 		}
 		return ""
 	}},
+	{"what is folded stays", func(s *sim) string {
+		d := s.m.doc()
+		folds := map[string]bool{}
+		many := map[string]int{}
+		for b := range d.doc.All() {
+			if b.Kind == doc.Details {
+				folds[b.Text] = d.rows.Open(b)
+				many[b.Text]++
+			}
+		}
+		for summary, n := range many {
+			if n > 1 {
+				delete(folds, summary)
+			}
+		}
+		if s.doc != nil && d.doc != s.doc && d.plan == s.plan {
+			for summary, open := range folds {
+				if was, ok := s.folds[summary]; ok && was != open {
+					return fmt.Sprintf("another version has %q open: %v", summary, open)
+				}
+			}
+		}
+		s.folds, s.plan = folds, d.plan
+		return ""
+	}},
 	{"what is read stays", func(s *sim) string {
 		d := s.m.doc()
+		s.turn()
 		if s.look(false); !s.reading || d.top == 0 || d.top == d.maxTop(s.m) || atSummary(d) {
 			return ""
 		}
@@ -154,6 +206,35 @@ var checks = []struct {
 		}
 		return ""
 	}},
+}
+
+// turn finds what is read in the next version, if it says the same and there is
+// one of it in each.
+func (s *sim) turn() {
+	d := s.m.doc()
+	if s.doc == d.doc {
+		return
+	}
+	only := func(d *doc.Doc, like *doc.Block) (only *doc.Block) {
+		for b := range d.All() {
+			if b.Kind == like.Kind && b.Text == like.Text {
+				if only != nil {
+					return nil
+				}
+				only = b
+			}
+		}
+		return only
+	}
+	if s.reading {
+		was := s.doc.Block(s.key)
+		if is := only(d.doc, was); is != nil && only(s.doc, was) != nil {
+			s.key = is.Key
+		} else {
+			s.reading = false
+		}
+	}
+	s.doc = d.doc
 }
 
 // anew is the screen of a model that begins as this one is now.
@@ -200,13 +281,13 @@ func simulate(t *testing.T, seed int, src string) {
 		d := time.Duration(r.IntN(200)) * time.Millisecond
 		return func() time.Duration { return d }
 	}
-	lag, find, read := some(), some(), some()
+	lag, find, read, layout := some(), some(), some(), some()
+	if r.IntN(3) == 0 { // the file changes again before there are rows
+		layout = func() time.Duration { return 2 * time.Second }
+	}
 	begin(t, 40+r.IntN(100), 5+r.IntN(40), src, func(x setup) {
-		x.world.lag, x.world.colors.wait = lag, find
-		x.options.Sources[0].Read = func(context.Context) (string, error) {
-			time.Sleep(read())
-			return src, nil
-		}
+		x.world.lag, x.world.colors.wait, x.world.layout = lag, find, layout
+		x.world.disk.wait = read
 	}, func(x *world) {
 		s.world = x
 		defer func() {
@@ -244,6 +325,16 @@ func simulate(t *testing.T, seed int, src string) {
 		}
 		// In the end the screen is that of the state, however it came about
 		x.pass(time.Minute)
+		if d, is := x.m.doc(), x.disk.look(); is.Err != nil {
+			if d.err != is.Err && d.doc != nil { //nolint:errorlint // it is the very one
+				x.t.Errorf("the file has %v, and the document %v", is.Err, d.err)
+			}
+			x.disk.back()
+			x.pass(time.Minute)
+		}
+		if d := x.m.doc(); d.doc.Source() != x.disk.says() || d.err != nil {
+			x.t.Fatalf("the screen is not that of the file, with %v", d.err)
+		}
 		var now strings.Builder
 		for _, l := range x.m.screen().Lines {
 			now.WriteString(l.String() + "\n")
@@ -258,6 +349,9 @@ func simulate(t *testing.T, seed int, src string) {
 // change it. It is found by the rows alone, and not by what the document holds.
 func (s *sim) look(scrolls bool) {
 	d := s.m.doc()
+	if d.rows != nil {
+		s.turn()
+	}
 	switch {
 	case d.rows == nil || scrolls:
 		s.reading, s.held = false, nil

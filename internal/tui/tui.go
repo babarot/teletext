@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
 	"github.com/babarot/teletext/internal/text"
 )
@@ -35,9 +36,12 @@ type Options struct {
 type Source struct {
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
-	// Read gives all that is in it. It is called in the background, and
-	// need not end with ctx.
-	Read func(ctx context.Context) (string, error)
+	// Read gives all that is in it, and which version that is. It is called
+	// in the background, once for each version, and need not end with ctx.
+	Read func(ctx context.Context) (string, files.Stamp, error)
+	// Look tells which version is there now, in the background too. It is nil
+	// for what can be read only once.
+	Look func() files.Found
 }
 
 // Follower is a *config.Follower.

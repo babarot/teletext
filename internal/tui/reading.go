@@ -105,8 +105,7 @@ func (d *document) settle(m *model) {
 
 // keepPlace has change change the rows, or how many there is room for, and stays
 // at what is read.
-func (m *model) keepPlace(change func()) {
-	d := m.doc()
+func (d *document) keepPlace(m *model, change func()) {
 	if d.rows == nil {
 		change()
 		return

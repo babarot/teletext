@@ -73,7 +73,7 @@ func (m *model) screen() draw.View {
 		v.Lines[y] = m.pen.Fit(draw.Join(draw.Blank(min(x, m.w), ground), l), m.w, ground)
 	}
 	switch {
-	case d.err != nil:
+	case d.doc == nil && d.err != nil:
 		w := m.textWidth()
 		for i, l := range m.pen.WrapWords(WhyNot(d.src.Name, d.err), w) {
 			if i < g.room {

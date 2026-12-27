@@ -15,6 +15,7 @@ import (
 	"github.com/creack/pty"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
 )
 
@@ -30,7 +31,7 @@ func TestPanicGivesTheTerminalBack(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = log.Close() }()
-		read := func(context.Context) (string, error) {
+		read := func(context.Context) (string, files.Stamp, error) {
 			time.Sleep(2 * patience) // until something is on the screen
 			panic(secret)
 		}

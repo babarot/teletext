@@ -9,6 +9,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -17,6 +18,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
 	"github.com/babarot/teletext/internal/text"
 )
@@ -37,7 +39,10 @@ type world struct {
 	back, fore color.Color
 	sixteen    [16]string
 	lag        func() time.Duration
+	// layout is how long it takes until rows are there.
+	layout func() time.Duration
 
+	disk   *disk // where the document is
 	conf   chan config.File
 	colors *finder
 
@@ -49,6 +54,76 @@ type world struct {
 type setup struct {
 	world   *world
 	options *Options
+}
+
+// disk is a file that anyone can write to.
+type disk struct {
+	mu  sync.Mutex
+	src string
+	is  files.Found
+	// torn has the next read find a version that is not whole.
+	torn   bool
+	closed error // no read can open it, though it is there
+	reads  int
+	wait   func() time.Duration // before each read
+}
+
+func newDisk(src string) *disk {
+	return &disk{src: src, is: files.Found{Stamp: files.Stamp{Time: 1}}, wait: at0}
+}
+
+func (d *disk) look() files.Found {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.is
+}
+
+func (d *disk) read(ctx context.Context) (string, files.Stamp, error) {
+	d.mu.Lock()
+	wait := d.wait
+	d.mu.Unlock()
+	select {
+	case <-time.After(wait()):
+	case <-ctx.Done():
+		return "", files.Stamp{}, ctx.Err()
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.closed != nil {
+		return "", files.Stamp{}, d.closed
+	}
+	d.reads++
+	if d.torn {
+		d.torn = false
+		return d.src[:len(d.src)/2], files.Stamp{}, nil
+	}
+	if d.is.Err != nil {
+		return "", files.Stamp{}, d.is.Err
+	}
+	return d.src, d.is.Stamp, nil
+}
+
+// write has the file say src, also when it was gone.
+func (d *disk) write(src string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.src, d.is = src, files.Found{Stamp: files.Stamp{Time: d.is.Stamp.Time + 1}}
+}
+
+// lose has the file be gone, or not to be read for another reason.
+func (d *disk) lose(err error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.is.Err = err
+}
+
+// back has the file that was lost be there again as it was.
+func (d *disk) back() { d.lose(nil) }
+
+func (d *disk) says() string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.src
 }
 
 // finder finds the syntax of code: every "func" and "return" is a keyword, and
@@ -111,10 +186,10 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
-		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, conf: make(chan config.File),
+		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: make(chan config.File), disk: newDisk(src),
 			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}}
 		o := Options{
-			Sources: []Source{{Name: text.Name("a.md"), Read: func(context.Context) (string, error) { return src, nil }}},
+			Sources: []Source{{Name: text.Name("a.md"), Read: x.disk.read, Look: x.disk.look}},
 			Live:    config.NewLive(config.Default()),
 			Config:  follower(x.conf),
 			Colors:  x.colors,
@@ -179,6 +254,9 @@ func (x *world) took(msg tea.Msg) {
 				x.took(c())
 			}
 		}
+	case reflect.TypeFor[laidMsg]():
+		time.Sleep(x.layout())
+		x.msgs <- msg
 	default:
 		x.msgs <- msg
 	}

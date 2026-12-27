@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -66,6 +67,26 @@ func TestDocuments(t *testing.T) {
 	}
 	if _, err := documents([]string{"-", "a.md", "-"}); err == nil {
 		t.Error("- was taken twice")
+	}
+}
+
+// TestSourcesReadAgain looks for changes of files only: what is read of a pipe is
+// gone from it.
+func TestSourcesReadAgain(t *testing.T) {
+	dir := t.TempDir()
+	pipe := filepath.Join(dir, "pipe")
+	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	docs := []document{{stdin: true}, {path: put(t, dir, "a.md", "text")}, {path: pipe}, {path: filepath.Join(dir, "nope")}, {path: "/dev/null"}}
+	out, err := sources(t.Context(), docs, strings.NewReader("piped"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, again := range []bool{false, true, false, true, false} {
+		if (out[i].Look != nil) != again {
+			t.Errorf("%+v is looked at: %v", docs[i], !again)
+		}
 	}
 }
 

@@ -1,12 +1,15 @@
 package tui
 
 import (
+	"errors"
+	"io/fs"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
 	"github.com/babarot/teletext/internal/layout"
-	"github.com/babarot/teletext/internal/logging"
 	"github.com/babarot/teletext/internal/text"
 )
 
@@ -14,8 +17,15 @@ import (
 // background for it.
 type document struct {
 	src Source
-	doc *doc.Doc // nil until it was read
-	err error    // why it could not be read
+	doc *doc.Doc // what is on the screen, or nil until it was read
+	// err is why the file cannot be read now: it is not there (fs.ErrNotExist)
+	// or another reason. doc stays what it was.
+	err error
+
+	there   files.Found // the file, as it was found last
+	stamp   files.Stamp // which version of it doc is, or next
+	looking *job        // for a change of it
+	next    *version    // what is to take the place of doc
 
 	rows *layout.Layout // nil until it was laid out
 	plan plan           // what rows was made for
@@ -25,7 +35,7 @@ type document struct {
 
 	loading *job
 	laying  *laying
-	finding *job             // of the syntax of one piece of code
+	finding *finding
 	found   map[doc.Key]bool // the code whose syntax was looked for
 }
 
@@ -34,13 +44,22 @@ type document struct {
 type laying struct {
 	*job
 	plan plan
+	of   *doc.Doc
+}
+
+// finding is the search for the syntax of one piece of code.
+type finding struct {
+	*job
+	block *doc.Block // in doc, also when that has changed since
 }
 
 type loadedMsg struct {
-	of  *document
-	job *job
-	doc *doc.Doc
-	err error
+	of    *document
+	job   *job
+	stamp files.Stamp
+	doc   *doc.Doc
+	next  *version // when there was one before that is not the same
+	err   error
 }
 
 type laidMsg struct {
@@ -51,26 +70,33 @@ type laidMsg struct {
 }
 
 type syntaxMsg struct {
-	of    *document
-	job   *job
-	block *doc.Block
-	code  highlight.Code
+	of   *document
+	job  *finding
+	code highlight.Code
 }
 
 func newDocument(s Source) *document { return &document{src: s, found: map[doc.Key]bool{}} }
 
-// open reads the document. Nothing but the end of the program stops that: what
-// comes from a pipe can be read once.
+// open reads the document, for the first time or once more. Nothing but the end
+// of the program stops that: what comes from a pipe can be read once.
 func (d *document) open(m *model) tea.Cmd {
-	j := m.newJob()
+	if d.looking != nil {
+		d.looking.end()
+		d.looking = nil
+	}
+	j, was := m.newJob(), d.doc
 	d.loading = j
 	return m.background(func() tea.Msg {
-		src, err := d.src.Read(j.ctx)
+		src, stamp, err := d.src.Read(j.ctx)
 		if err != nil {
 			return loadedMsg{of: d, job: j, err: err}
 		}
-		parsed, err := doc.Parse(j.ctx, src)
-		return loadedMsg{of: d, job: j, doc: parsed, err: err}
+		now, err := doc.Parse(j.ctx, src)
+		msg := loadedMsg{of: d, job: j, stamp: stamp, doc: now, err: err}
+		if err == nil && was != nil && was.Source() != now.Source() {
+			msg.next = &version{doc: now, moves: doc.Match(was, now), what: changed(was.Source(), now.Source())}
+		}
+		return msg
 	})
 }
 
@@ -79,30 +105,62 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 		return nil
 	}
 	d.loading = nil
-	if d.doc, d.err = msg.doc, msg.err; d.err != nil {
-		m.log.Warn("cannot read a document", logging.KeyError, d.err)
-		return nil
+	switch {
+	case msg.err != nil:
+		// One look that finds no file is not enough to call it gone
+		if d.doc == nil || !errors.Is(msg.err, fs.ErrNotExist) {
+			d.fails(m, msg.err)
+		}
+		if d.rows == nil {
+			m.patient.stop()
+			m.slow = false
+		}
+		return d.follow(m, files.Found{})
+	case d.there.Stamp != (files.Stamp{}) && d.there.Stamp != msg.stamp:
+		return d.follow(m, files.Found{}) // it is still being written
 	}
-	return d.layOut(m)
+	back := d.gone()
+	d.err, d.stamp, d.there = nil, msg.stamp, files.Found{Stamp: msg.stamp}
+	look := d.follow(m, d.there)
+	switch {
+	case d.rows == nil:
+		d.doc = msg.doc
+	case msg.next != nil:
+		d.next = msg.next
+		d.next.back = back
+	case back && d == m.doc():
+		return tea.Batch(look, m.say(text.Const("File is back, reloaded")))
+	default:
+		return look
+	}
+	return tea.Batch(look, d.layOut(m))
 }
 
-// layOut makes the rows again when they are not what the settings and the size
-// of the screen ask for. Those that are there stay until the new ones come.
+// latest is the last version that was read.
+func (d *document) latest() *doc.Doc {
+	if d.next != nil {
+		return d.next.doc
+	}
+	return d.doc
+}
+
+// layOut makes the rows again when they are not those of the last version, or not
+// what the settings and the size of the screen ask for. Those that are there stay until the new ones come.
 func (d *document) layOut(m *model) tea.Cmd {
 	if d.doc == nil || m.w == 0 || m.h == 0 {
 		return nil
 	}
-	want := m.plan()
+	want, of := m.plan(), d.latest()
 	if d.laying != nil {
-		if d.laying.plan != want {
+		if d.laying.plan != want || d.laying.of != of {
 			d.laying.end() // onLaid begins the next
 		}
 		return nil
 	}
-	if d.rows != nil && d.plan == want {
+	if d.rows != nil && d.plan == want && d.next == nil {
 		return nil
 	}
-	j, of := &laying{m.newJob(), want}, d.doc
+	j := &laying{m.newJob(), want, of}
 	d.laying = j
 	return m.background(func() tea.Msg {
 		rows, err := layout.New(j.ctx, of, want.options())
@@ -115,33 +173,45 @@ func (d *document) onLaid(m *model, msg laidMsg) tea.Cmd {
 		return nil
 	}
 	d.laying = nil
-	if msg.err == nil && msg.job.plan == m.plan() {
-		d.show(m, msg.rows, msg.job.plan)
+	var says tea.Cmd
+	if msg.err == nil && msg.job.plan == m.plan() && msg.job.of == d.latest() {
+		says = d.show(m, msg.rows, msg.job.plan)
 	}
-	return d.layOut(m)
+	return tea.Batch(says, d.layOut(m), d.catchUp(m))
 }
 
 // show has rows take the place of those on the screen. What was folded, colored
-// or moved while they were made is not lost.
-func (d *document) show(m *model, rows *layout.Layout, p plan) {
+// or moved while they were made is not lost. The document need not be the one on
+// the screen.
+func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	if d.rows == nil {
 		rows.Refresh()
 		d.rows, d.plan = rows, p
 		m.patient.stop()
 		m.slow = false
 		d.begin(m)
-		return
+		return nil
 	}
-	keep := m.keepPlace
+	keep := d.keepPlace
 	if p.details != d.plan.details || p.front != d.plan.front {
-		keep = func(change func()) { d.fold(m, change) }
+		keep = d.fold
 	}
-	keep(func() {
-		rows.Adopt(d.rows.State())
+	v := d.next
+	keep(m, func() {
+		state := d.rows.State()
+		if v != nil {
+			state = state.Moved(d.doc, v.moves)
+			d.turn(v)
+		}
+		rows.Adopt(state)
 		rows.Refresh()
 		d.rows, d.plan = rows, p
 		d.code = rows.Shift(d.code)
 	})
+	if v != nil && d == m.doc() {
+		return d.tell(m, v)
+	}
+	return nil
 }
 
 // begin goes to where the document is to be read from.
@@ -174,12 +244,12 @@ func (d *document) findSyntax(m *model) tea.Cmd {
 		if !ok {
 			continue
 		}
-		j, b := m.newJob(), r.Block
-		d.finding, d.found[b.Key] = j, true
+		j := &finding{m.newJob(), r.Block}
+		d.finding, d.found[r.Block.Key] = j, true
 		return m.background(func() tea.Msg {
 			// What was found before an error is right, and all there will be
 			code, _ := m.colors.Code(j.ctx, info, src)
-			return syntaxMsg{d, j, b, code}
+			return syntaxMsg{d, j, code}
 		})
 	}
 	return nil
@@ -190,7 +260,7 @@ func (d *document) onSyntax(msg syntaxMsg) {
 		return
 	}
 	d.finding = nil
-	d.rows.Color(msg.block, msg.code)
+	d.rows.Color(msg.job.block, msg.code)
 }
 
 // foldAll opens or closes all that folds.

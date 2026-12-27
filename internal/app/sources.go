@@ -113,16 +113,13 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			s.Read = func(context.Context) (string, error) { return src, err }
+			s.Read = once(func() (string, error) { return src, err })
 		} else {
 			var again bool
 			if again, err = files.Check(d.path); again {
-				s.Read = func(ctx context.Context) (string, error) {
-					src, _, err := files.At(d.path).Read(ctx)
-					return src, err
-				}
+				s.Read, s.Look = files.At(d.path).Read, files.At(d.path).Look
 			} else {
-				s.Read = func(context.Context) (string, error) { return files.Once(d.path) }
+				s.Read = once(func() (string, error) { return files.Once(d.path) })
 			}
 		}
 		if err != nil {
@@ -134,4 +131,12 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 		return nil, failure{wrong}
 	}
 	return out, nil
+}
+
+// once is for what has no other version.
+func once(read func() (string, error)) func(context.Context) (string, files.Stamp, error) {
+	return func(context.Context) (string, files.Stamp, error) {
+		src, err := read()
+		return src, files.Stamp{}, err
+	}
 }

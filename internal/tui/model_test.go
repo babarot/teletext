@@ -15,6 +15,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
 )
 
@@ -23,8 +24,8 @@ const (
 	mouseUp   = tea.MouseWheelUp
 )
 
-func failing(err error) func(context.Context) (string, error) {
-	return func(context.Context) (string, error) { return "", err }
+func failing(err error) func(context.Context) (string, files.Stamp, error) {
+	return func(context.Context) (string, files.Stamp, error) { return "", files.Stamp{}, err }
 }
 
 // TestSideways moves code that is not wrapped.
@@ -194,7 +195,7 @@ func TestAnswers(t *testing.T) {
 func TestLoading(t *testing.T) {
 	slow := func(s setup) {
 		read := s.options.Sources[0].Read
-		s.options.Sources[0].Read = func(ctx context.Context) (string, error) {
+		s.options.Sources[0].Read = func(ctx context.Context) (string, files.Stamp, error) {
 			time.Sleep(time.Second)
 			return read(ctx)
 		}
@@ -217,12 +218,13 @@ func TestLoading(t *testing.T) {
 func TestReadOnce(t *testing.T) {
 	begin(t, 80, 20, "", func(s setup) {
 		reads := 0
-		s.options.Sources[0].Read = func(context.Context) (string, error) {
+		s.options.Sources[0].Look = nil
+		s.options.Sources[0].Read = func(context.Context) (string, files.Stamp, error) {
 			if reads++; reads > 1 {
-				return "", errors.New("read again")
+				return "", files.Stamp{}, errors.New("read again")
 			}
 			time.Sleep(time.Second)
-			return "from a pipe\n", nil
+			return "from a pipe\n", files.Stamp{}, nil
 		}
 	}, func(x *world) {
 		for w := range 10 {
