@@ -336,6 +336,8 @@ func TestKey(t *testing.T) {
 			v.SetString("1")
 		case reflect.Int:
 			v.SetInt(1)
+		case reflect.Uint8:
+			v.SetUint(1)
 		case reflect.Float64:
 			v.SetFloat(1)
 		default:
@@ -381,7 +383,7 @@ func TestProgram(t *testing.T) {
 	if err := os.WriteFile(path, []byte(box(30, 20, "").Data), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	changed := make(chan struct{}, 1)
+	changed := make(chan struct{}, 9)
 	p := New(Options{Program: program, Home: t.TempDir(), Changed: func() { changed <- struct{}{} }, Log: slog.New(slog.DiscardHandler)})
 	defer p.Close()
 	w := need(render.Source{File: path})
@@ -389,5 +391,12 @@ func TestProgram(t *testing.T) {
 	<-changed
 	if s := p.Get(w.Request); s.Size != image.Pt(30, 20) || s.Failed {
 		t.Errorf("got %+v", s)
+	}
+	w = need(render.Source{Data: "flowchart LR\n a[漢字] --> b\n"})
+	w.Kind = render.KindMermaid
+	p.Want([]Want{w})
+	<-changed
+	if s := p.Get(w.Request); s.Failed || s.Picture == nil || s.Size.X < 100 {
+		t.Errorf("a diagram: got %+v", s)
 	}
 }

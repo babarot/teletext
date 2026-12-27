@@ -7,6 +7,7 @@ package render
 
 import (
 	"image"
+	"image/color"
 	"math"
 )
 
@@ -23,8 +24,11 @@ const (
 	MaxMemory = 1 << 30
 )
 
-// KindImage is a PNG, JPEG, GIF, WebP or SVG image.
-const KindImage = "image"
+// The kinds of pictures.
+const (
+	KindImage   = "image"   // a PNG, JPEG, GIF, WebP or SVG image
+	KindMermaid = "mermaid" // a diagram, from its text
+)
 
 // Request asks for a picture. Everything the pixels depend on is in it, or in
 // what its Source leads to, so that a picture can be known by its request.
@@ -41,6 +45,19 @@ type Request struct {
 	Max image.Point `json:"max"`
 	// Fonts are the fonts for the text in it.
 	Fonts Fonts `json:"fonts"`
+	// Colors are those of a diagram. An image has its own.
+	Colors Colors `json:"colors"`
+}
+
+// Colors are what a diagram is drawn with, on a ground that is left clear.
+type Colors struct {
+	Back       color.RGBA `json:"back"` // the ground it will be on
+	Text       color.RGBA `json:"text"`
+	Muted      color.RGBA `json:"muted"` // text that matters less
+	Line       color.RGBA `json:"line"`
+	Frame      color.RGBA `json:"frame"`
+	Surface    color.RGBA `json:"surface"`    // of a box
+	SurfaceAlt color.RGBA `json:"surfaceAlt"` // of what holds boxes
 }
 
 // Fonts are the families that the user chose. An empty one is chosen here.
@@ -94,8 +111,10 @@ type Draw func(r Request, source []byte) (Picture, error)
 // as the fonts, lives as long as the map.
 func Kinds() map[string]Draw {
 	fonts := newFonts()
+	images := &images{fonts: fonts}
 	return map[string]Draw{
-		KindImage: (&images{fonts: fonts}).draw,
+		KindImage:   images.draw,
+		KindMermaid: (&mermaid{images: images}).draw,
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -137,6 +138,41 @@ func TestDrawsAfterEndless(t *testing.T) {
 	}
 	d.limit = 20 * time.Second
 	draws(t, d)
+}
+
+// A diagram of many boxes takes longer than one with a few. This has it given
+// up, and the next one drawn by another process.
+func TestDrawsAfterLongDiagram(t *testing.T) {
+	t.Parallel()
+	d := newDrawer(t)
+	diagram := func(source string) error {
+		pic, err := d.draw(t.Context(), ask(render.KindMermaid), []byte(source))
+		if err == nil && (pic.Size.X < 10 || pic.Size.Y < 10) {
+			t.Errorf("the picture is %v", pic.Size)
+		}
+		return err
+	}
+	if err := diagram("flowchart LR\n a[漢字] --> b\n"); err != nil {
+		t.Fatal(err)
+	}
+	before := pid(t, d)
+	limit := d.limit
+	d.limit = 10 * time.Millisecond
+	long := strings.Builder{}
+	long.WriteString("flowchart LR\n")
+	for i := range 4000 {
+		fmt.Fprintf(&long, "%d-->%d\n", i%900, i*7%901)
+	}
+	if err := diagram(long.String()); !errors.Is(err, failTime) {
+		t.Errorf("got %v", err)
+	}
+	d.limit = limit
+	if err := diagram("flowchart LR\n a[漢字] --> b\n"); err != nil {
+		t.Errorf("the next diagram: %v", err)
+	}
+	if pid(t, d) == before {
+		t.Error("it is still the same process")
+	}
 }
 
 func TestDrawsAfterCrash(t *testing.T) {
