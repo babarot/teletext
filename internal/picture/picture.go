@@ -11,6 +11,7 @@ import (
 	"image"
 	"log/slog"
 	"os/exec"
+	"runtime/debug"
 	"slices"
 	"sync"
 	"time"
@@ -27,9 +28,10 @@ const (
 	idleLimit = 30 * time.Second // the process ends when it has had nothing to do for this long
 	grace     = time.Second      // for a process to end
 
-	maxKept    = 128 << 20 // pixels of the pictures, old ones included
-	maxSources = 32 << 20  // files from the web that were drawn, kept to draw them again
-	maxFetches = 4         // files that are on their way or wait to be drawn
+	maxKept    = 16 << 20 // pixels of the pictures that are not on the screen, with those that are
+	maxLoose   = 16 << 20 // pixels that were let go, before the memory is given back
+	maxSources = 32 << 20 // files from the web that were drawn, kept to draw them again
+	maxFetches = 4        // files that are on their way or wait to be drawn
 )
 
 // Options are what New needs.
@@ -92,6 +94,7 @@ type Pictures struct {
 
 	holders holders
 	held    int // the bytes of all pixels
+	loose   int // and of those let go since memory was given back
 
 	sources map[string]*download // by URL
 	loading int                  // how many of them are on their way
@@ -233,6 +236,7 @@ func (p *Pictures) Want(pictures []Want) {
 	}
 	for r, i := range was {
 		if p.items[r] == nil && i.pic != nil {
+			p.loose += i.bytes
 			p.keepOld(i.subject(), i.pic)
 		}
 	}
@@ -302,6 +306,7 @@ func (i *item) holds() int {
 
 // letGo drops the pixels of i, and not how large it is. p.mu is held.
 func (p *Pictures) letGo(i *item) {
+	p.loose += i.holds()
 	if i.old > 0 {
 		delete(p.old, i.subject())
 	}
@@ -378,6 +383,21 @@ func (p *Pictures) run() {
 		}
 		p.store(r, pic, err)
 		p.changed(r)
+		p.giveBack()
+	}
+}
+
+// giveBack returns memory to the system once much of it was let go. Left to
+// itself, Go would first let as much again come together.
+func (p *Pictures) giveBack() {
+	p.mu.Lock()
+	much := p.loose > maxLoose
+	if much {
+		p.loose = 0
+	}
+	p.mu.Unlock()
+	if much {
+		debug.FreeOSMemory()
 	}
 }
 
