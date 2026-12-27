@@ -139,7 +139,7 @@ func TestReloadBeforeWhatIsRead(t *testing.T) {
 				if !strings.Contains(x.lines()[1], want) || d.top <= was {
 					t.Errorf("%d more: %q was the first:\n%s", n, row, x.screen())
 				}
-				if !slices.Equal(x.lines()[2:12], follows) {
+				if !slices.Equal(x.unmarked()[2:12], follows) {
 					t.Errorf("%d more: another text follows:\n%s", n, x.screen())
 				}
 			})
@@ -176,7 +176,7 @@ func TestReloadInSeveralPlaces(t *testing.T) {
 				now = strings.Replace(now, at, strings.Repeat(tt.more, 20)+at, 1)
 			}
 			x.changes(now)
-			if !slices.Equal(x.lines()[1:12], was) {
+			if !slices.Equal(x.unmarked()[1:12], was) {
 				t.Errorf("%q was the first:\n%s", was[0], x.screen())
 			}
 		})

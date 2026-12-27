@@ -52,6 +52,7 @@ type model struct {
 	over  *over       // the popup, or nil
 
 	message message
+	mark    mark
 	press   press
 	bar     bar
 }

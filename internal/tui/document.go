@@ -232,7 +232,7 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	if v != nil {
 		d.unsure = false
 		if d == m.doc() {
-			return d.tell(m, v)
+			return tea.Batch(m.markChange(d, v.what), d.tell(m, v))
 		}
 	}
 	return nil

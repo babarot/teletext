@@ -119,6 +119,7 @@ func (m *model) drawText(v *draw.View) {
 		for i, r := range d.rows.Rows(d.top, d.top+g.room) {
 			l := p.row(r)
 			m.put(v, g.above+i, x, l)
+			m.drawMark(v, d, r, g.above+i)
 			m.place(v, d, r, x, g.above+i, on)
 			if r.Fold != layout.NoFold {
 				v.Places = append(v.Places, draw.Place{X: x, Y: g.above + i, W: l.Width(), H: 1, Target: foldPlace{r.Block}})
