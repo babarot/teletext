@@ -31,7 +31,7 @@
     │   D --> E                                                                               │  Release                                           │
                                                                                               │   release.check                             ‹ on › │
     This is how the response time changed. It goes up from about 13:10.                       │                                                    │
-                                                                                              │ s save   r revert                                  │
+                                                                                              │ s save   r revert   p sample                       │
     Could not draw this image. Showing its source                                             ╰────────────────────────────────────────────────────╯
     │ ![How the response time changed](images/latency.svg)
 
@@ -75,7 +75,7 @@
     │   C --> E[Follow it]                                                                    │  Release                                           │
     │   D --> E                                                                               │   release.check                             ‹ on › │
                                                                                               │ 1 setting not saved                                │
-    This is how the response time changed. It goes up from about 13:10.                       │ s save   r revert                                  │
+    This is how the response time changed. It goes up from about 13:10.                       │ s save   r revert   p sample                       │
                                                                                               ╰────────────────────────────────────────────────────╯
     Could not draw this image. Showing its source
     │ ![How the response time changed](images/latency.svg)
@@ -124,7 +124,7 @@
     Could not draw this image. Showing its source                                             │  Release                                           │
     │ ![How the response time changed](images/latency.svg)                                    │   release.check                             ‹ on › │
                                                                                               │ 1 setting not saved                                │
-    The steps                                                                                 │ s save   r revert                                  │
+    The steps                                                                                 │ s save   r revert   p sample                       │
     ─────────                                                                                 ╰────────────────────────────────────────────────────╯
 
     1. Narrow down the time

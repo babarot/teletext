@@ -52,6 +52,9 @@ type Source struct {
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
 	Dir     string    // the full path that those of its images start from
+	// Images are those that come with it, by what it calls them. No file is
+	// looked for then.
+	Images map[string]string
 	// Read gives all that is in it, and which version that is. It is called
 	// in the background, once for each version, and need not end with ctx.
 	Read func(ctx context.Context) (string, files.Stamp, error)

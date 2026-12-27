@@ -167,7 +167,7 @@ func (m *model) awaitDrawn(first bool) tea.Cmd {
 
 func (m *model) onDrawn(msg drawnMsg) tea.Cmd {
 	p := m.pictures
-	for _, d := range m.docs {
+	for _, d := range m.all() {
 		var refs []layout.Ref
 		for _, r := range msg.pictures {
 			refs = append(refs, d.pics.refs[r]...)
@@ -283,11 +283,12 @@ type source struct {
 	pictures *pictures
 	of       *doc.Doc
 	dir      string
+	images   map[string]string
 	reading  *atomic.Int64
 }
 
 func (d *document) source(m *model, of *doc.Doc) source {
-	return source{m.pictures, of, d.src.Dir, d.reading(m.pictures, of)}
+	return source{m.pictures, of, d.src.Dir, d.src.Images, d.reading(m.pictures, of)}
 }
 
 // request is what to ask for a picture, or without ok how it is shown when there
@@ -367,6 +368,9 @@ func widthOf(s string, all float64) int {
 // find tells where an image is. It does not look whether it is there.
 func (s source) find(src string) (render.Source, bool) {
 	src = strings.TrimSpace(src)
+	if data, ok := s.images[src]; ok {
+		return render.Source{Data: data}, true
+	}
 	if strings.HasPrefix(src, "//") {
 		src = "https:" + src
 	}
@@ -465,7 +469,7 @@ func (m *model) askOnce(d *document) bool {
 	}
 
 	room := m.geometry().room
-	now := asked{of: d, docs: len(m.docs), rows: d.rows, look: l, part: d.top / max(room/2, 1)}
+	now := asked{of: d, docs: len(m.all()), rows: d.rows, look: l, part: d.top / max(room/2, 1)}
 	if d.rows != nil {
 		now.n = d.rows.Len()
 	}
@@ -495,7 +499,7 @@ func (m *model) askOnce(d *document) bool {
 
 	var wants []picture.Want
 	var stale []layout.Ref
-	for _, of := range m.docs {
+	for _, of := range m.all() {
 		if of.rows == nil {
 			continue
 		}

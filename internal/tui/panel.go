@@ -49,6 +49,7 @@ type panel struct {
 	// saved. chosen is the setting that was before.
 	reads  bool
 	chosen any
+	sample bool // it is to be shown
 }
 
 // panelRow is a setting, or something to read.
@@ -83,7 +84,14 @@ func (p *panel) Hints() []popup.Hint {
 	if p.reads {
 		return byHandHints()
 	}
-	return []popup.Hint{{Key: "s", Says: text.Const("s"), Does: text.Const("save")}, {Key: "r", Says: text.Const("r"), Does: text.Const("revert")}}
+	other := text.Const("sample")
+	if p.sample {
+		other = text.Const("document")
+	}
+	return []popup.Hint{
+		{Key: "s", Says: text.Const("s"), Does: text.Const("save")}, {Key: "r", Says: text.Const("r"), Does: text.Const("revert")},
+		{Key: "p", Says: text.Const("p"), Does: other},
+	}
 }
 
 func (p *panel) Note() text.Line {
@@ -133,6 +141,10 @@ func (p *panel) Key(name string, i int) (tea.Cmd, bool) {
 	case name == "r":
 		p.m.live.Revert()
 		return p.m.apply(), true
+	case name == "p" && i >= 0:
+		setting, _ := p.ID(i).(string)
+		p.toggleSample(setting)
+		return nil, true
 	case action == keymap.Settings:
 		p.m.closePopup()
 		return nil, true
@@ -154,7 +166,11 @@ func (p *panel) step(d *config.Setting, by int) tea.Cmd {
 	if d.Name == "scrollbar" {
 		m.bar.moved = true // for one to see it
 	}
-	return m.try(d.Name, stepped(d.Choices(m.settings), d.Get(m.settings), by))
+	cmd := m.try(d.Name, stepped(d.Choices(m.settings), d.Get(m.settings), by))
+	if p.sample {
+		m.sampleAt(d.Name)
+	}
+	return cmd
 }
 
 // stepped is the value after now, or before it. A width that is none of the

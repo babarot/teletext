@@ -1,0 +1,88 @@
+  ≡ Files 1    a.md
+
+  ▸ front matter title
+
+  Sample heading
+  ━━━━━━━━━━━━━━
+
+  This text shows what a setting changes. It has
+  bold, italic, struck, code, a link, a note[1]
+  and  Ctrl . The paragraph is long on purpose,
+  so that you can see how wide the text is and
+  where its lines wrap when the width, the
+  alignment or the spacing changes.
+
+  • A list has marks
+  ☑ and tasks
+    1. and lists in it
+
+  ▎ A quote is set apart.
+╭─ Settings ──────────━━━━━────────────────── × ─╮
+│  Files                                         ┃
+│   files.view                          ‹ tabs › ┃
+│   files.open_in                    ‹ new_tab › ┃
+│   tabs.sort                           ‹ none › ┃
+│   tabs.show                         ‹ always › ┃
+│  Theme                                         ┃
+│   theme.mode                          ‹ auto › ┃
+│   theme.dark                      ‹ terminal › ┃
+│   theme.light                     ‹ terminal › ┃
+│  Text                                          ┃
+│   text.width                           ‹ 100 › ┃
+│   text.align                        ‹ center › ┃
+│   text.spacing                      ‹ normal › ┃
+│   text.headings                  ‹ underline › ┃
+│   text.urls                            ‹ off › ┃
+│   front_matter                      ‹ folded › │
+│   details.start                       ‹ auto › │
+│  Blocks                                        │
+│   code.frame                           ‹ bar › │
+│   code.numbers                         ‹ off › │
+│   code.wrap                             ‹ on › │
+│                                                │
+│ s save   r revert   p document                 │
+╰────────────────────────────────────────────────╯
+  ≡ Files 1    a.md
+
+  Diagram
+  ───────
+
+
+
+
+
+
+
+  Image
+  ─────
+
+
+
+
+
+
+╭─ Settings ──────────━━━━━────────────────── × ─╮
+│   files.open_in                    ‹ new_tab › │
+│   tabs.sort                           ‹ none › │
+│   tabs.show                         ‹ always › ┃
+│  Theme                                         ┃
+│   theme.mode                          ‹ auto › ┃
+│   theme.dark                      ‹ terminal › ┃
+│   theme.light                     ‹ terminal › ┃
+│  Text                                          ┃
+│   text.width                           ‹ 100 › ┃
+│   text.align                        ‹ center › ┃
+│   text.spacing                      ‹ normal › ┃
+│   text.headings                  ‹ underline › ┃
+│   text.urls                            ‹ off › ┃
+│   front_matter                      ‹ folded › ┃
+│   details.start                       ‹ auto › ┃
+│  Blocks                                        ┃
+│   code.frame                           ‹ bar › ┃
+│   code.numbers                         ‹ off › │
+│   code.wrap                             ‹ on › │
+│   table.frame                         ‹ grid › │
+│   images.size                       ‹ normal › │
+│                                                │
+│ s save   r revert   p document                 │
+╰────────────────────────────────────────────────╯

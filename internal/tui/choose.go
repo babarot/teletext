@@ -59,13 +59,13 @@ type nowMsg struct {
 	ok    bool // it is not being written
 }
 
-// choose has d be the document on the screen. Nothing else changes which one is.
+// choose has the tab of d be the chosen one. Nothing else changes which one is.
 func (m *model) choose(d *document) tea.Cmd {
 	m.tabs.free = false
 	if d == m.shown {
 		return nil
 	}
-	return m.bring(d, func() { m.shown = d })
+	return m.bring(d, func() { m.shown, m.aside = d, nil })
 }
 
 // bring has d take the place of the document on the screen, which goes to the
@@ -74,7 +74,7 @@ func (m *model) bring(d *document, change func()) tea.Cmd {
 	was := m.doc()
 	m.keep()
 	var left tea.Cmd
-	if slices.Contains(m.docs, was) {
+	if was == m.sample || slices.Contains(m.docs, was) {
 		left = was.leave(m)
 	} else {
 		was.drop()

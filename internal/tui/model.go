@@ -42,10 +42,13 @@ type model struct {
 
 	w, h  int
 	docs  []*document // in the order of their tabs
-	shown *document   // the one of docs that is on the screen
-	kept  *kept       // the text that stays there until that of shown has come
-	tabs  tabs
-	lost  lost
+	shown *document   // the one of docs whose tab is chosen
+	// sample is there while the panel of the settings is, once it was asked for.
+	// aside is what is on the screen in the place of shown: the sample, or nil.
+	sample, aside *document
+	kept          *kept // the text that stays there until that of shown has come
+	tabs          tabs
+	lost          lost
 
 	pictures *pictures
 
@@ -83,7 +86,12 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 }
 
 // doc is the document on the screen.
-func (m *model) doc() *document { return m.shown }
+func (m *model) doc() *document {
+	if m.aside != nil {
+		return m.aside
+	}
+	return m.shown
+}
 
 func (m *model) Init() tea.Cmd {
 	return tea.Batch(
@@ -100,11 +108,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
 	began := time.Now()
 	cmd := tea.Batch(m.takeBack(), m.take(msg))
+	sample := m.setSample()
 	m.arrive()
 	m.setTabs()
 	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, lists, m.showLost(), m.showBar(), m.doc().findSyntax(m))
+	cmd = tea.Batch(cmd, sample, lists, m.showLost(), m.showBar(), m.doc().findSyntax(m))
 	if _, ok := msg.(drawnMsg); ok {
 		m.pictures.pace.update(began)
 	}

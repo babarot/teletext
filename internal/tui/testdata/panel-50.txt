@@ -40,7 +40,7 @@
 │   code.numbers                         ‹ off › │
 │   code.wrap                             ‹ on › │
 │                                                │
-│ s save   r revert                              │
+│ s save   r revert   p sample                   │
 ╰────────────────────────────────────────────────╯
   ≡ Files 1    a.md
 
@@ -84,7 +84,7 @@
 │   code.numbers                         ‹ off › │
 │   code.wrap                             ‹ on › │
 │ 1 setting not saved                            │
-│ s save   r revert                              │
+│ s save   r revert   p sample                   │
 ╰────────────────────────────────────────────────╯
   ≡ Files 1    a.md
 
@@ -128,5 +128,5 @@
 │   text.urls                            ‹ off › │
 │   front_matter                      ‹ folded › │
 │ 1 setting not saved                            │
-│ s save   r revert                              │
+│ s save   r revert   p sample                   │
 ╰────────────────────────────────────────────────╯
