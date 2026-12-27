@@ -137,10 +137,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/keymap",
-		layer:   1,
-		does:    "The actions and their keys",
-		planned: true,
+		path:  "internal/tui/keymap",
+		layer: 1,
+		does:  "The actions and their keys",
+		local: []string{"internal/near"},
 	},
 
 	{

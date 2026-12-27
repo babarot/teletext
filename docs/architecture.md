@@ -81,7 +81,9 @@ Layer 1, not written yet. What every part of the screen draws with: styled rows,
 
 ### `internal/tui/keymap`
 
-Layer 1, not written yet. The actions and their keys.
+Layer 1. The actions and their keys.
+
+- Imports: `internal/near`
 
 ### `internal/config`
 
