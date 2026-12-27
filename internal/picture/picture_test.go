@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/babarot/teletext/internal/picture/fetch"
 	"github.com/babarot/teletext/internal/picture/render"
@@ -265,6 +266,44 @@ func TestMemory(t *testing.T) {
 	}
 	p.Want(wants)
 	check("the others behind", drawAll(t, p, small), 1, 2)
+}
+
+// TestFailsAfterItWasLetGo has a picture fail that was drawn before.
+func TestFailsAfterItWasLetGo(t *testing.T) {
+	t.Parallel()
+	p := pictures(t)
+	p.keep = 1
+	wants := []Want{need(box(10, 10, "a")), need(box(10, 10, "b"))}
+	turn := func(first int) {
+		wants[first].Rows, wants[1-first].Rows = 0, 1
+		p.Want(wants)
+	}
+	for n := range 3 { // whichever place it had
+		turn(0)
+		drawAll(t, p, func(render.Request) render.Picture { return drawnAt(10, 10) })
+		turn(1)
+		p.store(wants[1].Request, render.Picture{}, render.Failure("gone"))
+		if s := p.Get(wants[1].Request); !s.Failed {
+			t.Errorf("%d: it did not fail: %+v", n, s)
+		}
+		p.Want(nil)
+	}
+	if p.held != 0 {
+		t.Errorf("counts %d bytes for nothing", p.held)
+	}
+}
+
+// TestWantsKeepNoText looks that the text of a request goes with the request. It
+// can be a part of a whole document.
+func TestWantsKeepNoText(t *testing.T) {
+	t.Parallel()
+	p := pictures(t)
+	was, now := need(box(10, 10, "a")), need(box(10, 10, "a"))
+	p.Want([]Want{was})
+	p.Want([]Want{now})
+	if got := p.items[now.Request].request.Source.Data; unsafe.StringData(got) != unsafe.StringData(now.Source.Data) {
+		t.Error("the text of the first request is still there")
+	}
 }
 
 // Old pictures take room too.

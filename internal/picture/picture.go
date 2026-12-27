@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"runtime/debug"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -223,8 +224,10 @@ func (p *Pictures) Want(pictures []Want) {
 		}
 		i := was[w.Request]
 		if i == nil {
-			i = &item{request: w.Request}
+			i = &item{}
 		}
+		// The text of the one before can be a part of a document that is gone
+		i.request = w.Request
 		i.place, i.shown, i.old, i.heap = len(order), w.Rows <= 0 && !w.Behind, 0, -1
 		order = append(order, i)
 		p.items[w.Request] = i
@@ -255,7 +258,7 @@ func (p *Pictures) Want(pictures []Want) {
 func (p *Pictures) keepOld(s subject, pic *render.Picture) {
 	for _, i := range p.of[s] {
 		if !i.done {
-			p.old[s] = pic
+			p.old[i.subject()] = pic
 			i.old = len(pic.Image.Pix)
 			return
 		}
@@ -288,7 +291,10 @@ func (p *Pictures) arrange(order []*item) {
 	}
 	// What is still to be drawn has no pixels yet
 	p.held = 0
-	p.holders = slices.DeleteFunc(p.holders, func(i *item) bool { return i.holds() == 0 })
+	p.holders = slices.DeleteFunc(p.holders, func(i *item) bool {
+		i.heap = -1
+		return i.holds() == 0
+	})
 	for n, i := range p.holders {
 		p.held += i.holds()
 		i.heap = n
@@ -558,6 +564,7 @@ func (p *Pictures) wakeUp() {
 func (p *Pictures) get(url string) {
 	ctx, cancel := context.WithCancel(p.ctx)
 	d := &download{cancel: cancel}
+	url = strings.Clone(url) // it can be a part of a document
 	p.sources[url] = d
 	p.loading++
 	go func() {

@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"image"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
@@ -274,6 +277,63 @@ func TestPicturesLetGo(t *testing.T) {
 		for _, w := range x.easel.wanted()[1:] {
 			if w.Rows != 0 {
 				t.Errorf("the one on the screen is %d rows away", w.Rows)
+			}
+		}
+	})
+}
+
+// TestPicturesOfOneParagraph scrolls to a picture without another block coming to
+// the screen.
+func TestPicturesOfOneParagraph(t *testing.T) {
+	t.Parallel()
+	src := "One ![](a.png) two ![](b.png) three ![](c.png) four\n\n" + numbered(0, 40)
+	in(t, 60, 20, src, drawsAll(drawn(200, 200), 0), func(x *world) {
+		x.pass(time.Second)
+		seen := map[string]bool{}
+		for range 25 {
+			for _, w := range x.easel.wanted() {
+				if w.Rows == 0 {
+					seen[filepath.Base(w.Source.File)] = true
+				}
+			}
+			on := map[layout.Ref]bool{}
+			d := x.m.doc()
+			for _, r := range d.rows.Rows(d.top, d.top+x.m.geometry().room) {
+				for _, s := range r.Segs {
+					if s.Pic != nil {
+						on[s.Pic.Ref] = true
+					}
+				}
+			}
+			for ref := range on {
+				if req := d.pics.requests[ref]; !slices.ContainsFunc(x.easel.wanted(), func(w picture.Want) bool { return w.Request == req && w.Rows == 0 }) {
+					t.Fatalf("%s is on the screen, and nobody was told", req.Source.File)
+				}
+			}
+			x.keys("j")
+		}
+		if len(seen) != 3 {
+			t.Errorf("only %v came to the screen", seen)
+		}
+	})
+}
+
+// TestPicturesTooLargeForACell looks that what is not shown for its size is not
+// said to be on the screen, which would keep its pixels.
+func TestPicturesTooLargeForACell(t *testing.T) {
+	t.Parallel()
+	in(t, 60, 20, "|a|b|\n|-|-|\n|![x](a.png)|![y](b.png)|\n", func(s setup) {
+		s.world.easel.draw = func(r render.Request) (picture.State, time.Duration) {
+			if strings.HasSuffix(r.Source.File, "a.png") {
+				return drawn(20, 20), 0
+			}
+			return drawn(200, 2000), 0
+		}
+	}, func(x *world) {
+		x.pass(time.Second)
+		for _, w := range x.easel.wanted() {
+			if small := strings.HasSuffix(w.Source.File, "a.png"); (w.Rows == 0) != small {
+				t.Errorf("%s is %d rows away", w.Source.File, w.Rows)
 			}
 		}
 	})

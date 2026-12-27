@@ -411,7 +411,7 @@ type asked struct {
 	n     int // of rows
 	look  *look
 	part  int // of the document, by half screens
-	shown []*doc.Block
+	shown []layout.Ref // the pictures on the screen, and as -1 all its blocks
 }
 
 func (a asked) is(b asked) bool {
@@ -454,10 +454,22 @@ func (m *model) askOnce(d *document) bool {
 	if d.rows != nil {
 		now.n = d.rows.Len()
 	}
+	shown := map[layout.Ref]bool{}
 	if d.rows != nil && d.rows.HasPictures() {
+		add := func(is layout.Ref) {
+			if !shown[is] {
+				shown[is] = true
+				now.shown = append(now.shown, is)
+			}
+		}
 		for _, r := range d.rows.Rows(d.top, d.top+room) {
-			if r.Block != nil && (len(now.shown) == 0 || now.shown[len(now.shown)-1] != r.Block) {
-				now.shown = append(now.shown, r.Block)
+			if r.Block != nil {
+				add(layout.Ref{Block: r.Block, Span: -1})
+			}
+			for _, s := range r.Segs {
+				if s.Pic != nil {
+					add(s.Pic.Ref)
+				}
 			}
 		}
 	}
@@ -482,6 +494,9 @@ func (m *model) askOnce(d *document) bool {
 			of.pics.refs[r] = append(of.pics.refs[r], at.Ref)
 			of.pics.requests[at.Ref] = r
 			away := max(at.Row-(of.top+room)+1, of.top-(at.Row+at.Height)+1, 0)
+			if of == d && away == 0 && !shown[at.Ref] {
+				away = 1 // only words are there, for now or as it is too large for a cell
+			}
 			wants = append(wants, picture.Want{Request: r, Rows: away, Behind: of != d})
 			if of != d {
 				continue
