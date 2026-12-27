@@ -410,7 +410,7 @@ type asked struct {
 	rows  *layout.Layout
 	n     int // of rows
 	look  *look
-	part  int // of the document, by half screens
+	part  int          // of the document, by half screens
 	shown []layout.Ref // the pictures on the screen, and as -1 all its blocks
 }
 

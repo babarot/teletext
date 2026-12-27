@@ -13,12 +13,18 @@ import (
 	"github.com/babarot/teletext/internal/layout"
 )
 
+// isRead tells the rows with something to read. A picture is, and so is the source
+// of an image that failed, though neither has a place in the text of its block.
+func isRead(r layout.Row) bool {
+	return hasText(r) || r.Block != nil && r.Block.Kind == doc.Picture && !r.Gap
+}
+
 // first is the place of the first text on the screen, by the rows alone.
 func first(x *world) (key doc.Key, off int) {
 	d := x.m.doc()
 	for _, r := range d.rows.Rows(d.top, d.rows.Len()) {
-		if hasText(r) {
-			return r.Block.Key, r.Off
+		if isRead(r) {
+			return r.Block.Key, max(r.Off, 0)
 		}
 	}
 	return doc.Key{}, -1
@@ -30,7 +36,7 @@ func reads(x *world, key doc.Key, off int) bool {
 	d := x.m.doc()
 	var rows []layout.Row // the first with text, and the next
 	for _, r := range d.rows.Rows(d.top, d.rows.Len()) {
-		if hasText(r) {
+		if isRead(r) {
 			if rows = append(rows, r); len(rows) == 2 {
 				break
 			}
@@ -40,6 +46,9 @@ func reads(x *world, key doc.Key, off int) bool {
 		return false
 	}
 	r := rows[0]
+	if r.Block.Kind == doc.Picture {
+		return true // it has one place, in all of its rows
+	}
 	if d.plan.cut && (r.Block.Kind == doc.Code || r.Block.Kind == doc.Front) && r.Off <= off {
 		return len(rows) == 1 || rows[1].Block != r.Block || rows[1].Off > off
 	}

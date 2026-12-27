@@ -378,9 +378,6 @@ var checks = []struct {
 			}
 			return ""
 		}
-		if r := d.rows.Rows(d.top, d.top+1); r[0].Block != nil && r[0].Block.Key == s.key && r[0].Block.Kind == doc.Picture {
-			return "" // the source of an image has no place of its own
-		}
 		if !reads(s.world, s.key, s.off) {
 			k, off := first(s.world)
 			return fmt.Sprintf("%v at %d is the first on the screen and not %v at %d; row %d of %d, held %+v", k, off, s.key, s.off, d.top, d.maxTop(s.m), d.held)
@@ -397,6 +394,12 @@ func (s *sim) images() string {
 	}
 	text := image.Rect(0, g.above, max(s.m.w-barCells, 0), g.above+g.room)
 	d := s.m.doc()
+	if d.coming {
+		if s.m.kept == nil && len(s.covered()) > 0 {
+			return "an image of the document before is left"
+		}
+		return ""
+	}
 	type cell struct{ x, y int }
 	blank := map[cell]bool{} // where the layout has room for a picture
 	for i, r := range d.rows.Rows(d.top, d.top+g.room) {
@@ -421,8 +424,11 @@ func (s *sim) images() string {
 			}
 		}
 		for _, p := range v.Places {
-			if _, ok := p.Target.(messagePlace); ok && r.Overlaps(image.Rect(p.X, p.Y, p.X+p.W, p.Y+p.H)) {
-				return "an image is over the message"
+			switch p.Target.(type) {
+			case messagePlace, lostPlace:
+				if r.Overlaps(image.Rect(p.X, p.Y, p.X+p.W, p.Y+p.H)) {
+					return "an image is over what there is to say"
+				}
 			}
 		}
 	}

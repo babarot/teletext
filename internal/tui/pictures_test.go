@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -335,6 +336,86 @@ func TestPicturesTooLargeForACell(t *testing.T) {
 			if small := strings.HasSuffix(w.Source.File, "a.png"); (w.Rows == 0) != small {
 				t.Errorf("%s is %d rows away", w.Source.File, w.Rows)
 			}
+		}
+	})
+}
+
+// TestPicturesOfTheTabBefore follows what is on the screen from one document to
+// the next, which takes a while to come.
+func TestPicturesOfTheTabBefore(t *testing.T) {
+	t.Parallel()
+	in(t, 80, 24, diagram, all(beside("/k/b.md", numbered(0, 40)), drawsAll(drawn(200, 200), 0)), func(x *world) {
+		x.pass(time.Second)
+		was := fmt.Sprint(x.covered())
+		if was == "[]" {
+			t.Fatal("there is no image")
+		}
+		x.disks[1].wait = func() time.Duration { return time.Second }
+		x.keys("tab")
+		if !x.m.doc().coming {
+			t.Fatal("the next one is there at once")
+		}
+		if got := fmt.Sprint(x.covered()); got != was {
+			t.Errorf("while the next one comes the image is on %v, not %v", got, was)
+		}
+		x.pass(patience)
+		x.has("Loading…")
+		x.sees()
+		x.pass(5 * time.Second)
+		x.has("Paragraph 0.")
+		x.sees()
+		x.keys("tab")
+		x.pass(5 * time.Second)
+		if got := fmt.Sprint(x.covered()); got != was {
+			t.Errorf("back again the image is on %v, not %v", got, was)
+		}
+	})
+}
+
+// TestPicturesOfAClosedTab closes one while the next has nothing to show yet.
+func TestPicturesOfAClosedTab(t *testing.T) {
+	t.Parallel()
+	in(t, 80, 24, diagram, all(beside("/k/b.md", numbered(0, 40)), drawsAll(drawn(200, 200), 0)), func(x *world) {
+		x.pass(time.Second)
+		x.disks[1].wait = func() time.Duration { return time.Second }
+		if x.m.closeTab(); len(x.easel.wanted()) != 1 {
+			t.Fatal("the diagram was not asked for")
+		}
+		x.pass(time.Millisecond)
+		x.send(tea.FocusMsg{})
+		if w := x.easel.wanted(); len(w) != 0 {
+			t.Errorf("still asks for %v", w)
+		}
+	})
+}
+
+// TestPicturesUnderTheBox has the file be gone.
+func TestPicturesUnderTheBox(t *testing.T) {
+	t.Parallel()
+	in(t, 80, 24, diagram, drawsAll(drawn(790, 300), 0), func(x *world) {
+		x.pass(time.Second)
+		over := func() (n int) {
+			for _, p := range x.m.screen().Places {
+				if _, ok := p.Target.(lostPlace); !ok {
+					continue
+				}
+				n++
+				for _, r := range x.covered() {
+					if r.Overlaps(image.Rect(p.X, p.Y, p.X+p.W, p.Y+p.H)) {
+						t.Errorf("an image on %v is over %+v", r, p)
+					}
+				}
+			}
+			return n
+		}
+		x.disk.lose(fs.ErrNotExist)
+		x.pass(3 * time.Second)
+		if over() < 2 || len(x.covered()) < 2 {
+			t.Fatalf("there is no box over an image:\n%s", x.screen())
+		}
+		x.pass(time.Minute)
+		if over() != 1 {
+			t.Errorf("there is no label:\n%s", x.screen())
 		}
 	})
 }
