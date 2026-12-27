@@ -131,6 +131,8 @@ func TestFileOfALink(t *testing.T) {
 	dir := t.TempDir()
 	put(t, dir, "far/a.md", "The far one.\n")
 	put(t, dir, "a.md", "The near one.\n")
+	put(t, dir, "far/a.png", "far")
+	put(t, dir, "a.png", "near")
 	if err := os.Mkdir(filepath.Join(dir, "far", "in"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -147,6 +149,10 @@ func TestFileOfALink(t *testing.T) {
 		if !filepath.IsAbs(shown[0].File) || string(b) != "The far one.\n" {
 			t.Errorf("%s is %s: %q, %v", path, shown[0].File, b, err)
 		}
+		// So do its images. Whoever opens them puts their path after Dir
+		if b, err := os.ReadFile(filepath.Join(shown[0].Dir, "a.png")); !filepath.IsAbs(shown[0].Dir) || string(b) != "far" {
+			t.Errorf("the images of %s are in %s: %q, %v", path, shown[0].Dir, b, err)
+		}
 	}
 }
 
@@ -159,6 +165,23 @@ func (p *program) hears(message string) {
 		time.Sleep(20 * time.Millisecond)
 		return !strings.Contains(p.screen(), message)
 	})
+}
+
+// TestDirOfALink has the directory be called what the user calls it, where that
+// leads to the same place.
+func TestDirOfALink(t *testing.T) {
+	dir := t.TempDir()
+	put(t, dir, "far/a.md", "Words.\n")
+	if err := os.Symlink("far", filepath.Join(dir, "link")); err != nil {
+		t.Fatal(err)
+	}
+	shown, err := sources(t.Context(), []document{{path: dir + "/link/a.md"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(dir, "link"); shown[0].Dir != want {
+		t.Errorf("it is %s, want %s", shown[0].Dir, want)
+	}
 }
 
 // begun is what an editor of these tests writes first.

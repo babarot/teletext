@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/babarot/teletext/internal/files"
@@ -130,6 +131,7 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 				}
 				s.File = dir + string(filepath.Separator) + d.path
 			}
+			s.Dir = dirOf(s.File, s.Dir)
 			var again bool
 			if again, err = files.Check(d.path); again {
 				s.Read, s.Look = files.At(d.path).Read, files.At(d.path).Look
@@ -146,6 +148,21 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 		return nil, failure{wrong}
 	}
 	return out, nil
+}
+
+// dirOf is where the images of a file start from, or dir when that cannot be
+// told. A path that is joined to it loses each ".." together with the name before
+// it, and when that is a link the two do not lead back to where it stands. So one
+// with ".." in it is followed to the directory that it leads to.
+func dirOf(file, dir string) string {
+	in, _ := filepath.Split(file)
+	if !slices.Contains(strings.Split(in, string(filepath.Separator)), "..") {
+		return dir
+	}
+	if is, err := filepath.EvalSymlinks(in); err == nil {
+		return is
+	}
+	return dir
 }
 
 // once is for what has no other version.
