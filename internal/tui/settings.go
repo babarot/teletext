@@ -81,7 +81,7 @@ func (m *model) follow() tea.Cmd {
 }
 
 func (m *model) onConfig(f config.File) tea.Cmd {
-	m.live.Update(f.Settings)
+	m.live.Update(f)
 	m.warn(aboutConfig, mistakes(f.Problems))
 	return tea.Batch(m.apply(), m.follow())
 }
