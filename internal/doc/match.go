@@ -385,11 +385,18 @@ func carry(old, now string, off int) int {
 		rest = after
 	}
 	rest = after - rest
+	if once && off < from { // then a line can seem to be before the change and be after it
+		from = 0
+	}
 	was, is := old[from:len(old)-rest], now[from:len(now)-rest]
-	within := off >= from && off <= len(old)-rest
+	within := off >= from && (was != "" || rest > 0)
+	if rest == 0 { // what follows the last line is not one
+		was, is = strings.TrimSuffix(was, "\n"), strings.TrimSuffix(is, "\n")
+	}
+	within = within && off-from <= len(was)
 	if within {
 		start := strings.LastIndexByte(was[:off-from], '\n') + 1
-		if line := lineAt(was, start); line != "" && onlyAt(was, line) >= 0 {
+		if line := lineAt(was, start); onlyAt(was, line) >= 0 {
 			if at := onlyAt(is, line); at >= 0 {
 				return from + at + off - from - start
 			}
@@ -410,17 +417,32 @@ func carry(old, now string, off int) int {
 	return min(off, before)
 }
 
+const (
+	near     = 1000    // lines
+	tooLarge = 8 << 20 // bytes, of both texts
+)
+
 // follow finds what is now where byte off of some lines was, when they changed in
 // several places and its line cannot be told. A line that is there once in each
 // is the same line, and the nearest one before leads to it.
+//
+// The screen waits for this, so it looks at no more than so many lines before,
+// and not at all at a text of many megabytes.
 func follow(old, now string, off int) (int, bool) {
+	if len(old)+len(now) > tooLarge {
+		return 0, false
+	}
 	start := strings.LastIndexByte(old[:off], '\n') + 1
+	first := start
+	for n := 0; n < near && first > 0; n++ {
+		first = strings.LastIndexByte(old[:first-1], '\n') + 1
+	}
 	type seen struct{ old, now, at int }
 	lines := map[string]*seen{}
 	for line, at := range linesOf(old) {
 		s := lines[line]
 		if s == nil {
-			if at >= start {
+			if at < first || at >= start {
 				continue
 			}
 			s = &seen{}
@@ -436,7 +458,8 @@ func follow(old, now string, off int) (int, bool) {
 	}
 	// was and is are where the two are the same, line by line, up to the place
 	was, is, found := 0, 0, false
-	for line, at := range linesOf(old) {
+	for line, at := range linesOf(old[first:]) {
+		at += first
 		same := found && was == at && is <= len(now) && lineAt(now, is) == line
 		if at == start {
 			if same {
@@ -530,7 +553,7 @@ func slide(old, now string, off, before int) int {
 	}
 	// It is gone itself, and this is what stands there now
 	to := min(off, before)
-	for to > first && !utf8.RuneStart(long[to]) {
+	for to > 0 && !utf8.RuneStart(long[to]) {
 		to--
 	}
 	return to

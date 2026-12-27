@@ -165,6 +165,9 @@ func TestMatchPlaceInLines(t *testing.T) {
 		{"it is gone, and lines before", "a\nb\n|c\nd\ne", "a\nnew\nb\n|d\nnew\ne"},
 		{"the last is gone, and lines before", "a\nb\nc\n|d", "a\nnew\nb\nc|"},
 		{"cells of a table", "h\ti\n1\tx\n2\t|x\n3\tx\n4\tx", "h\ti\nn\tx\n1\tx\n2\t|x\n3\tx\nn\tx\n4\tx"},
+		{"the only empty line", "a\nb\n|\nc\nd\ne\n", "a\nb\nx\ny\n|\nc\nd\nnew\ne\n"},
+		{"the only empty line, up to the end", "a\nb\n|\nc\nd\n", "a\nx\nb\ny\n|\nc\nd\nnew\n"},
+		{"after the last line", "a\nb\n\nc\n|", "a\nx\nb\n\nc\nnew\n|"},
 		{"the line before is several", "f {\n    a()\n|    b()\n}", "f {\n    x()\n    y()\n|    b()\n}"},
 	} {
 		old, off := strings.Replace(tt.old, "|", "", 1), strings.Index(tt.old, "|")
@@ -172,6 +175,37 @@ func TestMatchPlaceInLines(t *testing.T) {
 		if got := carry(old, now, off); got != want {
 			t.Errorf("%s: byte %d of %q is byte %d of %q, want %d", tt.name, off, old, got, now, want)
 		}
+	}
+}
+
+// TestCarryFar has a line be another after so many that are gone that the one
+// before them is not looked for.
+func TestCarryFar(t *testing.T) {
+	gone := func(n int) string {
+		var b strings.Builder
+		for i := range n {
+			fmt.Fprintln(&b, "gone", i)
+		}
+		return b.String()
+	}
+	for _, tt := range []struct {
+		lines int
+		want  string
+	}{{near / 2, "other"}, {near * 2, "new"}} {
+		old, now := "a\nb\nkept\n"+gone(tt.lines), "a\nnew\nb\nkept\nother\nlast\nnew"
+		if got := lineAt(now, carry(old+"this\nlast", now, len(old))); got != tt.want {
+			t.Errorf("after %d lines that are gone it is at %q, want %q", tt.lines, got, tt.want)
+		}
+	}
+	// In a text that is too large the line itself is found, and no other
+	large := strings.Repeat("the same\n", tooLarge/9)
+	old, now := "a\nkept\nthis\n"+large+"z", "a\nnew\nkept\nthis\n"+large+"new\nz"
+	if got := lineAt(now, carry(old, now, 7)); got != "this" {
+		t.Errorf("in a large text it is at %q", got)
+	}
+	now = "a\nnew\nkept\nother\n" + large + "new\nz"
+	if got := lineAt(now, carry(old, now, 7)); got != "new" {
+		t.Errorf("in a large text what is gone is at %q", got)
 	}
 }
 
@@ -200,7 +234,7 @@ func TestCarryAtRandom(t *testing.T) {
 				t.Fatalf("%q in %q: byte %d is byte %d", x, long, off, is)
 			}
 			was, in := lineWith(short, off)
-			if now, at := lineWith(long, is); was != "" && now == was && at == in {
+			if now, at := lineWith(long, is); now == was && at == in {
 				continue
 			}
 			if long[is:] != short[off:] && long[:is] != short[:off] {
@@ -232,6 +266,8 @@ func lineWith(s string, at int) (string, int) {
 func FuzzCarry(f *testing.F) {
 	f.Add("a\nb\n|c\nd", "a\nnew\nb\nc\nnew\nd", 4)
 	f.Add("日\n本\n木\n", "木\n日\n語\n本\n", 3)
+	f.Add("木\n惬\n", "本\n", 3)
+	f.Add("木\n本\n", "木\n日\n語\n本\n", 3)
 	f.Add("}\n}\n\n}", "\n}\n\n\n}\n", 2)
 	f.Fuzz(func(t *testing.T, old, now string, off int) {
 		if !utf8.ValidString(old) || !utf8.ValidString(now) {
