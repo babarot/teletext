@@ -18,6 +18,10 @@ Layer 0. The lock of a file, for what several teletext must not do at the same m
 
 - Reaches outside the process with: `syscall`
 
+### `internal/formula`
+
+Layer 0. How a formula in a sentence is shown: as text, as a picture or as its TeX.
+
 ### `internal/highlight`
 
 Layer 0. What the parts of source code are: keywords, comments and so on, whatever their colors.

@@ -44,6 +44,12 @@ var packages = []pkg{
 	},
 
 	{
+		path:  "internal/formula",
+		layer: 0,
+		does:  "How a formula in a sentence is shown: as text, as a picture or as its TeX",
+	},
+
+	{
 		path:     "internal/highlight",
 		layer:    0,
 		does:     "What the parts of source code are: keywords, comments and so on, whatever their colors",
