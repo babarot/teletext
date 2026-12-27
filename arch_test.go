@@ -31,10 +31,9 @@ import (
 // the mark away and lists what it imports.
 var packages = []pkg{
 	{
-		path:    "internal/editor",
-		layer:   0,
-		does:    "The command that opens a file at a line in the editor of the user, whatever the file is called",
-		planned: true,
+		path:  "internal/editor",
+		layer: 0,
+		does:  "The command that opens a file at a line in the editor of the user, whatever the file is called",
 	},
 
 	{
@@ -116,10 +115,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/run",
-		layer:   1,
-		does:    "Running other programs, the editor in the terminal among them",
-		planned: true,
+		path:  "internal/run",
+		layer: 1,
+		does:  "Running other programs, the editor in the terminal among them",
+		local: []string{"internal/xdg"},
+		std:   []string{"os/exec", "syscall"},
 	},
 
 	{

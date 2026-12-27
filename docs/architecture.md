@@ -10,7 +10,7 @@ teletext is split into layers. A package imports only packages of lower layers, 
 
 ### `internal/editor`
 
-Layer 0, not written yet. The command that opens a file at a line in the editor of the user, whatever the file is called.
+Layer 0. The command that opens a file at a line in the editor of the user, whatever the file is called.
 
 ### `internal/flock`
 
@@ -64,7 +64,10 @@ Layer 1, not written yet. The socket another process opens files in a running vi
 
 ### `internal/run`
 
-Layer 1, not written yet. Running other programs, the editor in the terminal among them.
+Layer 1. Running other programs, the editor in the terminal among them.
+
+- Imports: `internal/xdg`
+- Reaches outside the process with: `os/exec`, `syscall`
 
 ### `internal/state`
 
