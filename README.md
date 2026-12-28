@@ -44,7 +44,11 @@ gh attestation verify teletext_darwin_arm64.tar.gz --repo babarot/teletext \
 tar xzf teletext_darwin_arm64.tar.gz teletext
 ```
 
-The Nix package has the short name `tt` for the command as well. Elsewhere, `alias tt=teletext` in the config file of your shell does the same.
+The command is `teletext`. For a shorter one, put an alias into the config file of your shell, such as `~/.zshrc` or `~/.bashrc`:
+
+```sh
+alias tt=teletext
+```
 
 ## First steps
 

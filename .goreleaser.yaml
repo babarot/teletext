@@ -52,8 +52,7 @@ release:
 
     - `go install github.com/babarot/teletext@{{ .Tag }}`
 
-# Writes teletext.rb to babarot/homebrew-tap. There is no short name tt here,
-# since other formulas have a command of that name
+# Writes teletext.rb to babarot/homebrew-tap
 brews:
   - ids: [archive]
     repository:
@@ -81,7 +80,5 @@ nix:
     description: Read Markdown in the terminal, one tab per file, with Mermaid diagrams, math and images drawn in place
     license: mit
     main_program: teletext
-    # tt is the short name of the command
     extra_install: |-
-      ln -s teletext $out/bin/tt
       install -Dm644 LICENSE THIRD_PARTY_LICENSES -t $out/share/doc/teletext
