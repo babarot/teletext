@@ -225,10 +225,10 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/tui/pick",
-		layer:   3,
-		does:    "The text that a drag of the mouse chooses, and what of it is copied",
-		planned: true,
+		path:  "internal/tui/pick",
+		layer: 3,
+		does:  "The text that a drag of the mouse chooses, and what of it is copied",
+		local: []string{"internal/doc", "internal/layout", "internal/text"},
 	},
 
 	{

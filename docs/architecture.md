@@ -163,7 +163,9 @@ Layer 3. The list of every key.
 
 ### `internal/tui/pick`
 
-Layer 3, not written yet. The text that a drag of the mouse chooses, and what of it is copied.
+Layer 3. The text that a drag of the mouse chooses, and what of it is copied.
+
+- Imports: `internal/doc`, `internal/layout`, `internal/text`
 
 ### `internal/tui/popup`
 
