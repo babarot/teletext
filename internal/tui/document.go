@@ -279,6 +279,7 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 		d.code = rows.Shift(d.code)
 	})
 	if v != nil {
+		trimTexts(m.all(), mostText)     // it does not say any more what it did
 		if at := d.learn(m); at != nil { // it was empty until now
 			d.arriveAt(m, at)
 		}

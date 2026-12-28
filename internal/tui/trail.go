@@ -383,9 +383,15 @@ func (b *been) giveUp() {
 	b.stamp, b.failed, b.there, b.tried, b.err = files.Stamp{}, files.Stamp{}, files.Found{}, false, nil
 }
 
-// says reports whether a text is that of the document, or will be.
-func (d *document) says(src string) bool {
-	return d.doc != nil && d.doc.Source() == src || d.basis != nil && d.basis.text == src
+// says is a text as the document has it, if that is what it says or will say.
+func (d *document) says(src string) (its string, ok bool) {
+	switch {
+	case d.doc != nil && d.doc.Source() == src:
+		return d.doc.Source(), true
+	case d.basis != nil && d.basis.text == src:
+		return d.basis.text, true
+	}
+	return "", false
 }
 
 // trimTexts gives up the texts of the oldest places until those of all tabs are
@@ -401,7 +407,7 @@ func trimTexts(docs []*document, most int) {
 	sum := 0
 	var all []*been
 	for _, d := range docs {
-		for _, list := range [][]*been{d.trail.back, d.trail.next} {
+		for _, list := range [][]*been{d.trail.back, d.trail.next, {d.reviving}} { // which it may have left on its way
 			for _, b := range list {
 				for ; b != nil; b = b.last {
 					if b.whole {
@@ -419,7 +425,12 @@ func trimTexts(docs []*document, most int) {
 	sum = 0
 	for _, b := range all {
 		path, src := b.src.Path, b.text
-		if slices.ContainsFunc(docs, func(d *document) bool { return d.src.Path == path && d.says(src) }) {
+		open := slices.IndexFunc(docs, func(d *document) bool {
+			_, ok := d.says(src)
+			return ok && d.src.Path == path
+		})
+		if open >= 0 {
+			b.text, _ = docs[open].says(src) // the same bytes, also when it was read again
 			continue
 		}
 		i := slices.IndexFunc(byPath[path], func(v *version) bool { return v.by[0].text == src })

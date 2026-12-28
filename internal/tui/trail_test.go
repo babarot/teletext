@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -332,6 +333,67 @@ func TestTrimTexts(t *testing.T) {
 			t.Errorf("of at most %d there is %s, want %s", tt.most, s, tt.want)
 		}
 	}
+}
+
+// TestTrimAfterReload has the texts be counted when a file is read again: what is
+// remembered is not what the document says any more.
+func TestTrimAfterReload(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 20, "# A\n", nil, func(x *world) {
+		d := x.m.shown
+		b := d.place(x.m)
+		b.text = strings.Repeat("x", mostText+1)
+		d.trail.back = []*been{b}
+		x.disk.write("# B\n")
+		x.pass(time.Second)
+		if b.whole {
+			t.Error("it is kept")
+		}
+	})
+}
+
+// TestTrimShares has what is remembered of an open document be the same bytes as
+// what that says, also when it was read again.
+func TestTrimShares(t *testing.T) {
+	t.Parallel()
+	src := "open"
+	open, err := doc.Parse(t.Context(), src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &document{src: Source{Path: "/o"}, doc: open}
+	b := &been{src: d.src, text: strings.Clone(src), whole: true}
+	d.trail.back = []*been{b}
+	trimTexts([]*document{d}, 0)
+	if !b.whole || unsafe.StringData(b.text) != unsafe.StringData(open.Source()) {
+		t.Error("there are two of them")
+	}
+}
+
+// TestTrimOnTheWay has the text be counted of a place that a document was on its
+// way to when one left it. It gets there without it, too.
+func TestTrimOnTheWay(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 20, far(), all(plainBar(t), beside("/k/b.md", "# B\n"), linking()), func(x *world) {
+		x.keys("]")
+		x.follows("b.md", "", false)
+		x.disk.write("New\n\n" + far())
+		x.keys("shift+tab")
+		x.pass(time.Second)
+		x.keys("tab")
+		x.send(tea.KeyPressMsg(keyNamed("H")))
+		d := x.m.shown
+		x.send(tea.KeyPressMsg(keyNamed("L")))
+		if d.reviving == nil || !d.reviving.whole {
+			t.Fatal("it is not on its way")
+		}
+		trimTexts(x.m.all(), 0)
+		if d.reviving.whole {
+			t.Error("it is kept")
+		}
+		x.pass(time.Second)
+		x.travels("H", "a.md* b.md", "Setting up")
+	})
 }
 
 // TestBackSlowly has it take so long that what was read is shown before it is
