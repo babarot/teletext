@@ -120,9 +120,11 @@ var hard = []struct {
 	{"mail", filled("a.b-@")},
 	{"entities", filled("&amp;&#x;&a")},
 	{"open math", filled("$a ")},
-	{"open math in brackets", filled(`\\(a `)},
 	{"open display math", filled("a $$b ")},
 	{"open math blocks", filled("$$\na\n")},
+	{"open math in round brackets", filled(`\(a `)},
+	{"open math in square brackets", filled(`\[a `)},
+	{"open math in backticks", filled("$`a ")},
 	{"open math that ends nowhere", func(n int) string { return strings.Repeat("\\["+strings.Repeat("a", 20)+"\n", min(n/23, maxLines-9)) }},
 	{"open math in items", func(n int) string { return strings.Repeat("- \\[\n", n/8) + strings.Repeat("a\n", n/6) + "\\]" }},
 	// One that is any longer is no heading.
@@ -166,7 +168,8 @@ var hard = []struct {
 	{"zeros", filled("\x00")},
 }
 
-// used is how much of the processors the test has taken so far.
+// used is how much of the processors the program has taken so far. That is of all
+// its tests, so none of this package may run beside another.
 func used(t *testing.T) time.Duration {
 	t.Helper()
 	var u syscall.Rusage
@@ -193,14 +196,15 @@ func took(t *testing.T, src string) time.Duration {
 }
 
 // TestHardTexts looks for texts that take time that grows with the square of
-// their size. Those that a limit of its own keeps quick are large. The others
-// are smaller to keep the test short.
+// their size. Of a text four times as long, a parser that is quick takes four
+// times as long, and up to eight with what else goes on. One that is not takes
+// sixteen times as long, however quick the computer is.
+//
+// Some need to be large to be slow, or are kept quick by a limit that a small one
+// does not reach. Those have a limit in time.
 func TestHardTexts(t *testing.T) {
 	for _, c := range hard {
-		// Nearly all take less than half a second with the race detector and
-		// coverage, as mise run test has them, and up to twice that where CI runs.
-		limit := 5 * time.Second
-		size := maxBlock / 4
+		size, limit := 0, 5*time.Second
 		if strings.Contains(c.name, "definitions") || slices.Contains([]string{
 			"quote in quote", "quote in quote by line", "list in list", "list in list by line", "list, quote and number", "footnote in footnote",
 		}, c.name) {
@@ -226,9 +230,44 @@ func TestHardTexts(t *testing.T) {
 			limit = 20 * time.Second
 		}
 		t.Run(c.name, func(t *testing.T) {
-			if d := took(t, c.text(size)); d > limit {
-				t.Errorf("took %v", d)
+			if size > 0 {
+				if d := took(t, c.text(size)); d > limit {
+					t.Errorf("took %v", d)
+				}
+			}
+			if !strings.Contains(c.name, "hide") { // which only the limit keeps quick
+				grows(t, c.text)
 			}
 		})
+	}
+}
+
+// grows fails when the time grows with the square of the size. Up to maxBlock a
+// text can be one paragraph.
+func grows(t *testing.T, text func(n int) string) {
+	t.Helper()
+	least := func(n int) time.Duration {
+		src, d := text(n), time.Hour
+		for range 3 {
+			d = min(d, took(t, src))
+		}
+		return d
+	}
+	// What takes less than this is too short to tell. A busy computer can have one
+	// round look slow, but not each of them.
+	const most, unclear, rounds = 10, 50 * time.Millisecond, 3
+	for round := 1; ; round++ {
+		large := least(maxBlock - 1)
+		if large <= unclear {
+			return
+		}
+		small := least(maxBlock / 4)
+		if large <= most*small {
+			return
+		}
+		if round == rounds {
+			t.Errorf("four times as much takes %v instead of %v", large, small)
+			return
+		}
 	}
 }

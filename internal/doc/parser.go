@@ -43,6 +43,7 @@ type parsers struct {
 	containers  int
 	alerts      map[ast.Node]Alert
 	looked      map[string]looked
+	endless     map[string]looked           // lines without the end of a formula
 	ends        map[ast.Node]int            // of the blocks the library has not
 	codes       map[ast.Node][]mdtext.Index // the code in cells
 }
@@ -87,7 +88,7 @@ func newParsers() *parsers {
 				util.Prioritized(p.small(noTransform{}, p.tableTakesLong), 150)),
 			parser.WithInlineParsers(
 				util.Prioritized[parser.InlineParser](codeSpanParser{parser.NewCodeSpanParser(), p}, 100),
-				util.Prioritized[parser.InlineParser](inlineMathParser{}, 120),
+				util.Prioritized[parser.InlineParser](inlineMathParser{p}, 120),
 				util.Prioritized[parser.InlineParser](wikiParser{}, 140),
 				util.Prioritized[parser.InlineParser](noteRefParser{p}, 150),
 				util.Prioritized(parser.NewLinkParser(), 200),
@@ -114,7 +115,7 @@ func (p *parsers) forget() {
 // parse reads src, which starts at base in the source, with one of the
 // parsers. A fault in the library must not take the screen down with it.
 func (p *parsers) parse(with parser.Parser, pc parser.Context, src string, base int) (root ast.Node, err error) {
-	p.looked = map[string]looked{}
+	p.looked, p.endless = map[string]looked{}, map[string]looked{}
 	p.base, p.deep, p.large, p.many, p.containers = base, nil, nil, -1, 0
 	defer func() {
 		if r := recover(); r != nil {

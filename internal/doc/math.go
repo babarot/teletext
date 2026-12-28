@@ -143,11 +143,11 @@ func (n *mathNode) Dump([]byte) *ast.NodeDump { return ast.NewNodeDump(n, nil) }
 
 // inlineMathParser reads $x$, $`x`$, $$x$$, \(x\) and \[x\] in a line. For a
 // single $ what is around it counts, since it is a sign for money too.
-type inlineMathParser struct{}
+type inlineMathParser struct{ p *parsers }
 
 func (inlineMathParser) Trigger() []byte { return []byte{'$', '\\'} }
 
-func (inlineMathParser) Parse(_ ast.Node, r mdtext.Reader, _ parser.Context) ast.Node {
+func (m inlineMathParser) Parse(_ ast.Node, r mdtext.Reader, _ parser.Context) ast.Node {
 	line, _ := r.PeekLine()
 	var open, end string
 	for _, f := range [][2]string{{"$$", "$$"}, {"$`", "`$"}, {"$", "$"}, {`\(`, `\)`}, {`\[`, `\]`}} {
@@ -170,7 +170,7 @@ func (inlineMathParser) Parse(_ ast.Node, r mdtext.Reader, _ parser.Context) ast
 		if line == nil {
 			return nil
 		}
-		if i := endsMath(line, end); i >= 0 {
+		if i := m.p.endsMath(line, seg, end); i >= 0 {
 			n.parts = append(n.parts, mdtext.NewIndex(seg.Start, max(seg.Start, seg.Start-seg.Padding+i)))
 			r.Advance(i + len(end))
 			for _, p := range n.parts {
@@ -188,6 +188,22 @@ func (inlineMathParser) Parse(_ ast.Node, r mdtext.Reader, _ parser.Context) ast
 		r.AdvanceLine()
 	}
 	return nil
+}
+
+// endsMath looks through a line without an end only once, and not for each of the
+// formulas that open in it.
+func (p *parsers) endsMath(line []byte, seg mdtext.Segment, end string) int {
+	if end == "$" { // the next dollar tells, whatever comes after it
+		return endsMath(line, end)
+	}
+	if l, ok := p.endless[end]; ok && l.from <= seg.Start && seg.Stop == l.to {
+		return -1
+	}
+	i := endsMath(line, end)
+	if i < 0 {
+		p.endless[end] = looked{from: seg.Start, to: seg.Stop}
+	}
+	return i
 }
 
 // endsMath is where a formula ends in line, or -1. The next dollar ends one or
