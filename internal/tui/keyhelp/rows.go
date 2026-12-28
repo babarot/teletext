@@ -88,7 +88,7 @@ func (k Keys) Rows(f Folds, look Look) []Row {
 	about := k.about(look, blank(3), plain, muted, style(draw.Style{Ink: t.Added, Bold: true}))
 	for _, r := range about {
 		head(r...)
-		rows[len(rows)-1].News = k.FromSource || k.Out.String() != ""
+		rows[len(rows)-1].News = true
 	}
 	for _, m := range rest {
 		for _, l := range wrap(fromConfig(m), look.W-1) {

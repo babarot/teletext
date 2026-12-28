@@ -210,6 +210,23 @@ func TestNoNotes(t *testing.T) {
 	})
 }
 
+// TestNotesFromTheVersion presses what tells the version, also when no other is out.
+func TestNotesFromTheVersion(t *testing.T) {
+	t.Parallel()
+	for name, change := range map[string]func(setup){"none is out": func(setup) {}, "one is out": out, "built from source": fromSource} {
+		in(t, 76, 30, story(40), change, func(x *world) {
+			x.pass(time.Second)
+			x.keys("?")
+			r := x.m.over.box.Rect(x.m.popupScreen())
+			x.click(r.X+3, r.Y+1)
+			x.has("What's new", "v0.2.0  2027-01-28")
+			if x.keys("esc"); x.m.over == nil || x.m.over.kind != keysPopup {
+				t.Errorf("%s: it does not go back to the keys", name)
+			}
+		})
+	}
+}
+
 // TestNotesComeLate reads on while those of a newer version are on their way.
 func TestNotesComeLate(t *testing.T) {
 	t.Parallel()

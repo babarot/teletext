@@ -233,8 +233,8 @@ func TestAbout(t *testing.T) {
 			if r.Line.Width() > w {
 				t.Errorf("a row of %d cells on %d", r.Line.Width(), w)
 			}
-			if r.News != (k.FromSource || k.Out.String() != "") {
-				t.Errorf("%q leads to the notes: %v", r.Line.Plain(), r.News)
+			if !r.News {
+				t.Errorf("%q does not lead to the notes", r.Line.Plain())
 			}
 			b.WriteString(r.Line.Plain() + "\n")
 		}
