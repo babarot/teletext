@@ -13,7 +13,8 @@ import (
 )
 
 // job is something that goes on in the background. What it sends back names it,
-// so that whoever has begun another since can tell.
+// so that whoever has begun another since can tell. It is to be ended also when
+// it is done: the program keeps its context until then.
 type job struct {
 	ctx context.Context
 	end context.CancelFunc

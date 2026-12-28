@@ -1,0 +1,43 @@
+package tui
+
+import (
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+// TestJobsEnd has each job let go of its context once it is done. Those that do
+// not are kept until the program ends.
+func TestJobsEnd(t *testing.T) {
+	in(t, 80, 20, "# A\n\n```go\nfunc a\n```\n", nil, func(x *world) {
+		d := x.m.shown
+		done := func(what string, j *job) {
+			t.Helper()
+			if j == nil {
+				t.Fatalf("no %s has begun", what)
+			}
+			if x.pass(5 * time.Second); j.ctx.Err() == nil {
+				t.Errorf("a %s that is done keeps its context", what)
+			}
+		}
+		x.do(d.check(x.m))
+		done("check", d.checking)
+		x.do(d.open(x.m))
+		done("reading", d.loading)
+		j := d.looking
+		x.disk.write("# B\n\n```go\nfunc b\n```\n")
+		done("look", j)
+		x.send(tea.WindowSizeMsg{Width: 70, Height: 20})
+		if d.laying == nil {
+			t.Fatal("no layout has begun")
+		}
+		done("layout", d.laying.job)
+		clear(d.found)
+		x.do(d.findSyntax(x.m))
+		if d.finding == nil {
+			t.Fatal("no search for the syntax has begun")
+		}
+		done("search for the syntax", d.finding.job)
+	})
+}

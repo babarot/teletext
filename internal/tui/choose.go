@@ -193,7 +193,7 @@ func (d *document) onNow(m *model, msg nowMsg) tea.Cmd {
 	if msg.job != d.checking {
 		return nil
 	}
-	d.checking = nil
+	giveUp(&d.checking)
 	d.asks.stop()
 	// That a file is gone is not taken from this: one that is replaced can be
 	// gone for as long. Whoever follows it finds out.

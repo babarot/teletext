@@ -136,7 +136,7 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 	if msg.job != d.loading {
 		return nil
 	}
-	d.loading = nil
+	giveUp(&d.loading)
 	switch {
 	case msg.err != nil:
 		d.failed = msg.stamp
@@ -215,6 +215,7 @@ func (d *document) onLaid(m *model, msg laidMsg) tea.Cmd {
 	if msg.job != d.laying {
 		return nil
 	}
+	d.laying.end()
 	d.laying = nil
 	var says tea.Cmd
 	if msg.err == nil && msg.job.plan == m.plan() && msg.job.of == d.latest() {
@@ -321,6 +322,7 @@ func (d *document) onSyntax(msg syntaxMsg) {
 	if msg.job != d.finding {
 		return
 	}
+	d.finding.end()
 	d.finding = nil
 	d.rows.Color(msg.job.block, msg.code)
 }

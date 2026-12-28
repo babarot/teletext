@@ -69,7 +69,7 @@ func (d *document) onFound(m *model, msg foundMsg) tea.Cmd {
 	if msg.job != d.looking {
 		return nil
 	}
-	d.looking = nil
+	giveUp(&d.looking)
 	d.tried = false
 	switch d.there = msg.found; {
 	case d.there.Err != nil:
