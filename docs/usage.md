@@ -84,7 +84,7 @@ These tags of HTML do what they do in a browser:
 
 Of any other tag only the content is shown, and of `<script>`, `<style>` and comments nothing. A `<table>` is shown as it is written.
 
-A diagram that cannot be drawn is shown as its source, with the reason above it. So is a formula by itself. The [README](../README.md#terminals) tells which terminals show images.
+A diagram that cannot be drawn is shown as its source, with the reason above it. So is a formula by itself. The [README](../README.md#supported-terminals) tells which terminals show images.
 
 ## Moving around
 
