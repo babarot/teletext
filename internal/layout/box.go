@@ -395,8 +395,10 @@ func (l *Layout) marks(x *box) (first, rest string) {
 	return first, blanks[:min(len(blanks), utf8.RuneCountInString(first))]
 }
 
-// noteMark is the mark of a footnote, in the text and before what it says.
-func noteMark(n int) string { return "[" + strconv.Itoa(n) + "]" }
+// noteMark is the mark of a footnote, in the text and before what it says. The
+// brackets tell where it begins and ends when another follows it, and when it
+// comes after a number or a power, as that of m².
+func noteMark(n int) string { return inSmall("("+strconv.Itoa(n)+")", doc.Sup) }
 
 const blanks = "                                "
 

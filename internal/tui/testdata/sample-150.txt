@@ -5,7 +5,7 @@
     Sample heading                                                                            │   files.view                              ‹ tabs › │
     ━━━━━━━━━━━━━━                                                                            │   files.open_in                        ‹ new_tab › │
                                                                                               │   tabs.sort                               ‹ none › │
-    This text shows what a setting changes. It has bold, italic, struck, code, a link, a note[│   tabs.show                             ‹ always › │
+    This text shows what a setting changes. It has bold, italic, struck, code, a link, a note⁽│   tabs.show                             ‹ always › │
      Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and whe│  Theme                                             │
     lines wrap when the width, the alignment or the spacing changes.                          │   theme.mode                              ‹ auto › │
                                                                                               │   theme.dark                          ‹ terminal › │
@@ -82,7 +82,7 @@
 
     ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    [1] At the end of the text.
+    ⁽¹⁾ At the end of the text.
 
 
 

@@ -66,7 +66,7 @@ func TestDestinations(t *testing.T) {
 		{link: "[x](#nowhere)", says: "Heading not found: #nowhere"},
 		{link: "[x](a.md#below-it)", top: "Below it"},
 		{link: "[x](./a.md)", top: "Start"},
-		{link: "x[^1]", top: "[1] The note."},
+		{link: "x[^1]", top: "⁽¹⁾ The note."},
 
 		{link: "[x](b.md)", names: "b.md*", top: "Other"},
 		{link: "[x](b.md#deep)", names: "b.md*", top: "Deep"},
@@ -485,5 +485,29 @@ func TestOpenByTouch(t *testing.T) {
 		if x.names() != "a.md*" {
 			t.Errorf("a finger that scrolls opens %s", x.names())
 		}
+	})
+}
+
+// TestNoteByTouch presses the mark of a footnote. What it looks like is nothing
+// that a search, a bookmark or the place that is read goes by.
+func TestNoteByTouch(t *testing.T) {
+	src := "area 5 m²[^n][^m] end\n\n" + strings.Repeat("words\n\n", 40) + "[^n]: The first note.\n[^m]: The second note.\n\n" + strings.Repeat("    more\n\n", 20)
+	in(t, 80, 20, src, plainBar(t), func(x *world) {
+		x.has("area 5 m²⁽¹⁾⁽²⁾ end")
+		x.clickOn("⁽²⁾")
+		x.pass(time.Second)
+		if x.top() != "⁽²⁾ The second note." {
+			t.Errorf("it goes to %q", x.top())
+		}
+		x.keys("H")
+		x.pass(time.Second)
+		x.clickOn("⁽¹⁾")
+		x.pass(time.Second)
+		x.has("⁽¹⁾ The first note.")
+		x.keys("g", "/")
+		x.types("⁽")
+		x.keys("enter")
+		x.pass(time.Second)
+		x.has("No matches")
 	})
 }

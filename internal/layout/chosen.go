@@ -281,11 +281,7 @@ func (l *Layout) says(b *doc.Block, from, to, most int) (s string, fits bool) {
 			continue
 		case small(b.Text[start:end], which) != nil:
 			plain(start)
-			var is strings.Builder
-			for _, r := range small(in, which) {
-				is.WriteString(r.is)
-			}
-			in = is.String()
+			in = inSmall(in, which)
 		default:
 			plain(start)
 			in = sign(which) + in + ")"

@@ -6,7 +6,7 @@
   ━━━━━━━━━━━━━━
 
   This text shows what a setting changes. It has
-  bold, italic, struck, code, a link, a note[1]
+  bold, italic, struck, code, a link, a note⁽¹⁾
   and  Ctrl . The paragraph is long on purpose,
   so that you can see how wide the text is and
   where its lines wrap when the width, the

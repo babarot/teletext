@@ -9,7 +9,7 @@ A paragraph with bold,
 italic, code, gone,
  Ctrl + C , marked, x²,
 H₂O, a^(Q,2) and a
-link.[1]
+link.⁽¹⁾
 
 日本語の文章は、句読点や
 「かぎ括弧」を行の先頭や
@@ -141,9 +141,9 @@ Drawing…
 
 ────────────────────────
 
-[1] The first note,
+⁽¹⁾ The first note,
     which is long enough
     for two rows.
-[2] The second note.
-[3] Nothing refers to
+⁽²⁾ The second note.
+⁽³⁾ Nothing refers to
     this.

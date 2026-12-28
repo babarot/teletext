@@ -4,7 +4,7 @@ Every kind of block 見出し
 ────────────────────────────────────────────────────────────
 
 A paragraph with bold, italic, code, gone,  Ctrl + C ,
-marked, x², H₂O, a^(Q,2) and a link.[1]
+marked, x², H₂O, a^(Q,2) and a link.⁽¹⁾
 
 日本語の文章は、句読点や「かぎ括弧」を行の先頭や末尾に置かな
 いように折り返します。小さい「っ」や長音の「ー」も同じです。
@@ -108,6 +108,6 @@ Drawing…
 
 ────────────────────────────────────────────────────────────
 
-[1] The first note, which is long enough for two rows.
-[2] The second note.
-[3] Nothing refers to this.
+⁽¹⁾ The first note, which is long enough for two rows.
+⁽²⁾ The second note.
+⁽³⁾ Nothing refers to this.

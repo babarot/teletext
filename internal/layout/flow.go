@@ -187,6 +187,15 @@ func small(s string, which doc.Style) []smallRune {
 	return out
 }
 
+// inSmall is s in small characters, all of which there have to be.
+func inSmall(s string, which doc.Style) string {
+	var b strings.Builder
+	for _, r := range small(s, which) {
+		b.WriteString(r.is)
+	}
+	return b.String()
+}
+
 // textBody is text that is broken into rows.
 type textBody struct {
 	rows []row

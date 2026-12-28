@@ -8,7 +8,7 @@
     {on {57 68 77 255}| }{blue on {57 68 77 255} bold|Every kind of block 見出し}{on {57 68 77 255}|                                         }
 
     A paragraph with {bold|bold}, {italic|italic}, {cyan on code|code}, {gray strike|gone}, {on kbd| }{on kbd|Ctrl}{on kbd| }+{on kbd| }{on kbd|C}{on kbd| }, {on mark|marked}, x²,
-    H₂O, a^(Q,2) and a {cyan underline|link}{gray| (https://example.com/a/long/address)}.{cyan underline|[1]}
+    H₂O, a^(Q,2) and a {cyan underline|link}{gray| (https://example.com/a/long/address)}.{cyan underline|⁽¹⁾}
 
     日本語の文章は、句読点や「かぎ括弧」を行の先頭や末尾に置かないように
     折り返します。小さい「っ」や長音の「ー」も同じです。Latin words stay
@@ -76,7 +76,7 @@
 
     {blue|▾ }{bold|Closed }{bold|summary}
     {faint|│ }
-    {faint|│ }Hidden text.{cyan underline|[2]}
+    {faint|│ }Hidden text.{cyan underline|⁽²⁾}
 
     {blue|▾ }{bold|Open summary}
     {faint|│ }
@@ -119,6 +119,6 @@
 
     {line|────────────────────────────────────────────────────────────────────}
 
-    {blue|[1] }The first note, which is long enough for two rows.
-    {blue|[2] }The second note.
-    {blue|[3] }Nothing refers to this.
+    {blue|⁽¹⁾ }The first note, which is long enough for two rows.
+    {blue|⁽²⁾ }The second note.
+    {blue|⁽³⁾ }Nothing refers to this.

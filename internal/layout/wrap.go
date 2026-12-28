@@ -105,6 +105,9 @@ func wrap(out []row, pieces []piece, off, width int, pen Pen) []row {
 			if p.whole && at > 0 {
 				w.inside = uint16(min(p.n, math.MaxUint16))
 			}
+			if p.style&doc.NoteRef != 0 && at == 0 {
+				w.mark(here)
+			}
 			if g.r == ' ' && g.n == 1 && p.glued == loose {
 				w.space(here)
 			} else {
@@ -144,11 +147,17 @@ type wrapper struct {
 	to         spot
 	next       row
 	usedToNext int
+
+	// The last mark of a footnote with nothing before it to end the row at. It is
+	// better there than in the middle of that mark.
+	marked     bool
+	markAt     row
+	usedToMark int
 }
 
 func (w *wrapper) begin(at spot, off int32) {
 	w.row = row{from: at, off: off}
-	w.some, w.fresh, w.went, w.shown, w.used, w.spaces, w.stop = false, false, false, false, 0, 0, false
+	w.some, w.fresh, w.went, w.shown, w.used, w.spaces, w.stop, w.marked = false, false, false, false, 0, 0, false, false
 }
 
 // end ends the row, without the spaces at its end.
@@ -178,6 +187,13 @@ func (w *wrapper) space(at spot) {
 	w.used++
 }
 
+// mark is called before a mark of a footnote.
+func (w *wrapper) mark(at spot) {
+	if w.some && w.spaces == 0 {
+		w.marked, w.markAt, w.usedToMark = true, row{from: at, off: w.off}, w.used
+	}
+}
+
 func (w *wrapper) add(at spot, s side, cells, width int) {
 	here := row{from: at, off: w.off, inside: w.inside}
 	switch {
@@ -193,7 +209,12 @@ func (w *wrapper) add(at spot, s side, cells, width int) {
 		w.stop, w.to, w.next, w.usedToNext = true, at, here, w.used
 	}
 	for w.used+cells > width && (w.some || w.spaces > 0) {
+		if !w.stop && w.marked {
+			w.stop, w.to, w.next, w.usedToNext = true, w.markAt.from, w.markAt, w.usedToMark
+		}
 		if w.stop {
+			w.usedToMark -= w.usedToNext
+			w.marked = w.marked && w.usedToMark > 0
 			w.put(w.to)
 			w.row, w.used, w.stop = w.next, w.used-w.usedToNext, false
 			if w.next.from == at {
@@ -205,7 +226,7 @@ func (w *wrapper) add(at spot, s side, cells, width int) {
 			} else {
 				w.put(at)
 			}
-			w.row, w.used, w.some, w.spaces = here, 0, false, 0
+			w.row, w.used, w.some, w.spaces, w.marked = here, 0, false, 0, false
 		}
 		w.went = true
 	}

@@ -66,7 +66,8 @@ func TestCopied(t *testing.T) {
 		{"open front", "---\na: 1\n---\n\ntext", "a: 1\n\ntext", Options{Front: Shown}},
 		{"folded", "<details>\n<summary>sum</summary>\n\nin\n\n</details>\n\nend", "sum\n\nend", Options{}},
 		{"unfolded", "<details open>\n<summary>sum</summary>\n\nin\n\n</details>\n\nend", "sum\n\nin\n\nend", Options{}},
-		{"notes", "あ[^n]い[^m]\n\n[^n]: one\n[^m]: two", "あ[1]い[2]\n\none\ntwo", Options{}},
+		{"notes", "あ[^n]い[^m]\n\n[^n]: one\n[^m]: two", "あ⁽¹⁾い⁽²⁾\n\none\ntwo", Options{}},
+		{"notes side by side", "5 m²[^n][^m]\n\n|a[^m]|\n|-|\n\n[^n]: one\n[^m]: two", "5 m²⁽¹⁾⁽²⁾\n\na⁽²⁾\n\none\ntwo", Options{}},
 		{"small", "10<sup>2</sup> H<sub>2</sub>O x<sup>a**b**-Q</sup>.", "10² H₂O x^(ab-Q).", Options{}},
 		{"keys", "<kbd>Ctrl</kbd>+<kbd>C</kbd> [a](http://b)", "Ctrl+C a", Options{URLs: true}},
 		{"math in text", "a $x$ b $5x1$ c", "a x b 5x1 c", Options{Formula: formula, Picture: ready}},
@@ -209,7 +210,7 @@ func TestCopyLimit(t *testing.T) {
 	c := l.Chosen(l.CharAt(-1, 0), l.CharAt(99, 0))
 	for most := range 20 {
 		s, ok := c.Copy(most)
-		if want := "one[1]\n\ntwo\n\nx"; ok != (most >= len(want)) || ok && s != want {
+		if want := "one⁽¹⁾\n\ntwo\n\nx"; ok != (most >= len(want)) || ok && s != want {
 			t.Errorf("up to %d: %q, %v", most, s, ok)
 		}
 	}

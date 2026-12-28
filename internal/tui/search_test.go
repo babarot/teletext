@@ -10,12 +10,14 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
 )
 
 // current is what is marked as the match gone to, all is what is marked at all,
@@ -463,7 +465,7 @@ func textsOf(t testing.TB, src string) []layout.Text {
 	if err != nil {
 		t.Fatal(err)
 	}
-	l, err := layout.New(t.Context(), d, layout.Options{Width: 80})
+	l, err := layout.New(t.Context(), d, layout.Options{Width: 80, Pen: draw.Pen{Widths: ansi.GraphemeWidth}})
 	if err != nil {
 		t.Fatal(err)
 	}

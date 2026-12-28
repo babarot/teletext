@@ -763,3 +763,55 @@ func TestStops(t *testing.T) {
 		t.Error("no error")
 	}
 }
+
+// TestNotes has the mark of a footnote be told from what is beside it, and never
+// be broken into two rows.
+func TestNotes(t *testing.T) {
+	var many, says strings.Builder
+	for i := range 12 {
+		fmt.Fprintf(&many, "[^%d]", i)
+		fmt.Fprintf(&says, "[^%d]: note %d\n", i, i)
+	}
+	for _, tt := range []struct {
+		name, src string
+		width     int
+		want      string
+	}{
+		{"side by side", "a[^n][^m] b\n\n[^n]: one\n[^m]: two", 40, "a⁽¹⁾⁽²⁾ b\n\n────────────────────────────────────────\n\n⁽¹⁾ one\n⁽²⁾ two\n"},
+		{"after a power", "5 m²[^n] and x<sup>2</sup>[^n]\n\n[^n]: one", 40, "5 m²⁽¹⁾ and x²⁽¹⁾\n\n────────────────────────────────────────\n\n⁽¹⁾ one\n"},
+		{"in a table", "|a[^n]|b|\n|-|-|\n|1|2[^n]|\n\n[^n]: one", 40, "┌──────┬──────┐\n│ a⁽¹⁾ │ b    │\n├──────┼──────┤\n│ 1    │ 2⁽¹⁾ │\n└──────┴──────┘\n\n────────────────────────────────────────\n\n⁽¹⁾ one\n"},
+		{"in a list", "- a[^n]\n\n[^n]: one", 40, "• a⁽¹⁾\n\n────────────────────────────────────────\n\n⁽¹⁾ one\n"},
+		{"two rows of a note", "a[^n]\n\n[^n]: one two three four\n\n    more", 16, "a⁽¹⁾\n\n────────────────\n\n⁽¹⁾ one two\n    three four\n\n    more\n"},
+	} {
+		if got := screen(lay(t, parse(t, tt.src), Options{Width: tt.width})); got != tt.want {
+			t.Errorf("%s:\n%s\nwant\n%s", tt.name, got, tt.want)
+		}
+	}
+	d := parse(t, "words "+many.String()+"\n\n"+says.String())
+	for width := 5; width < 60; width++ {
+		text, notes, _ := strings.Cut(screen(lay(t, d, Options{Width: width})), "─")
+		for row := range strings.SplitSeq(text, "\n") {
+			if strings.Count(row, "⁽") != strings.Count(row, "⁾") {
+				t.Errorf("%d cells: a mark is broken:\n%s", width, text)
+				break
+			}
+		}
+		for _, want := range []string{"\n⁽⁹⁾ note", "\n⁽¹²⁾ note"} {
+			if width >= minText+len("(12) ") && !strings.Contains(notes, want) {
+				t.Errorf("%d cells: no %q in\n%s", width, want, notes)
+			}
+		}
+	}
+	// A word stays with its mark, and where the row has nothing before the word
+	// the mark goes on below it
+	for src, want := range map[string]string{
+		"one words[^n]\n\n[^n]: x":  "one\nwords⁽¹⁾\n",
+		"longwords[^n]\n\n[^n]: x":  "longwords\n⁽¹⁾\n",
+		"a longwor[^n]\n\n[^n]: x":  "a\nlongwor⁽¹⁾\n",
+		"a longword[^n]\n\n[^n]: x": "a\nlongword\n⁽¹⁾\n",
+	} {
+		if got := screen(lay(t, parse(t, src), Options{Width: 10})); !strings.HasPrefix(got, want+"\n") {
+			t.Errorf("%q:\n%s\nwant\n%s", src, got, want)
+		}
+	}
+}
