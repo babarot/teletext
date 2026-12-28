@@ -97,7 +97,7 @@ func (m *model) learn(f config.File) bool {
 	if f.Reading < m.reading {
 		return false
 	}
-	m.reading, m.problems = f.Reading, f.Problems
+	m.reading, m.problems, m.news.fileSays = f.Reading, f.Problems, f.Settings.Release.Check
 	return true
 }
 

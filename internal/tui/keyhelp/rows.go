@@ -30,6 +30,8 @@ type Row struct {
 	ID   ID
 	// Folds is the title of the section that a press folds, or empty.
 	Folds string
+	// News tells that a press leads to the release notes.
+	News bool
 }
 
 // ID is what a row is of, however wide the screen is. The heading of a section is
@@ -72,7 +74,7 @@ func (k Keys) Rows(f Folds, look Look) []Row {
 	var rows []Row
 	add := func(id ID, folds string, runs ...draw.Run) {
 		l := look.Pen.Line(runs...)
-		rows = append(rows, Row{look.Pen.Fit(l, min(l.Width(), look.W), t.Popup.Ground), id, folds})
+		rows = append(rows, Row{look.Pen.Fit(l, min(l.Width(), look.W), t.Popup.Ground), id, folds, false})
 	}
 	wrap := func(l text.Line, w int) []text.Line { return look.Pen.WrapWords(l, max(w, 1)) }
 	blank := func(n int) draw.Run { return draw.Run{Text: text.Const(" ").Repeat(max(n, 0)), Style: plain} }
@@ -83,8 +85,10 @@ func (k Keys) Rows(f Folds, look Look) []Row {
 		add(ID{Line: top}, "", append([]draw.Run{blank(1)}, runs...)...)
 		top++
 	}
-	for _, r := range k.about(plain) {
-		head(r)
+	about := k.about(look, blank(3), plain, muted, style(draw.Style{Ink: t.Added, Bold: true}))
+	for _, r := range about {
+		head(r...)
+		rows[len(rows)-1].News = k.FromSource || k.Out.String() != ""
 	}
 	for _, m := range rest {
 		for _, l := range wrap(fromConfig(m), look.W-1) {
@@ -148,9 +152,31 @@ func (k Keys) Rows(f Folds, look Look) []Row {
 	return rows
 }
 
-// about are the rows at the top, which tell what runs.
-func (k Keys) about(plain draw.Style) []draw.Run {
-	return []draw.Run{{Text: text.Concat(text.Const("teletext "), k.Version), Style: plain}}
+// about are the rows at the top, which tell what runs and whether a newer version
+// is out: all in one, or in as many as it needs.
+func (k Keys) about(look Look, space draw.Run, plain, muted, news draw.Style) [][]draw.Run {
+	is := draw.Run{Text: text.Concat(text.Const("teletext "), k.Version), Style: plain}
+	var more []draw.Run
+	switch {
+	case k.FromSource:
+		more = []draw.Run{{Text: text.Const("built from source"), Style: muted}}
+	case k.Out.String() != "":
+		more = []draw.Run{{Text: k.Out, Style: news}, {Text: text.Concat(text.Const(" · "), k.How), Style: muted}}
+	default:
+		return [][]draw.Run{{is}}
+	}
+	one := append([]draw.Run{is, space}, more...)
+	switch room := look.W - 1; {
+	case look.Pen.Line(one...).Width() <= room:
+		return [][]draw.Run{one}
+	case look.Pen.Line(more...).Width() <= room || k.FromSource:
+		return [][]draw.Run{{is}, more}
+	}
+	rows := [][]draw.Run{{is}, more[:1]}
+	for _, l := range look.Pen.WrapWords(k.How, max(look.W-1, 1)) {
+		rows = append(rows, []draw.Run{{Text: l, Style: muted}})
+	}
+	return rows
 }
 
 func fromConfig(m text.Line) text.Line { return text.Concat(text.Const("config.toml: "), m) }

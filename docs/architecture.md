@@ -174,13 +174,15 @@ Layer 3. What is laid over the document: where it goes and how large it is, its 
 
 ### `internal/tui/whatsnew`
 
-Layer 3, not written yet. The release notes on the screen.
+Layer 3. The release notes on the screen.
+
+- Imports: `internal/release`, `internal/text`, `internal/tui/draw`, `internal/tui/theme`
 
 ### `internal/tui`
 
 Layer 4. The program on the screen: the tabs, the lists of files, the keys and the mouse.
 
-- Imports: `internal/config`, `internal/doc`, `internal/editor`, `internal/files`, `internal/formula`, `internal/highlight`, `internal/layout`, `internal/logging`, `internal/match`, `internal/migemo`, `internal/picture`, `internal/picture/render`, `internal/text`, `internal/tui/draw`, `internal/tui/field`, `internal/tui/keyhelp`, `internal/tui/keymap`, `internal/tui/popup`, `internal/tui/theme`
+- Imports: `internal/config`, `internal/doc`, `internal/editor`, `internal/files`, `internal/formula`, `internal/highlight`, `internal/layout`, `internal/logging`, `internal/match`, `internal/migemo`, `internal/picture`, `internal/picture/render`, `internal/release`, `internal/text`, `internal/tui/draw`, `internal/tui/field`, `internal/tui/keyhelp`, `internal/tui/keymap`, `internal/tui/popup`, `internal/tui/theme`, `internal/tui/whatsnew`
 - Outside modules: `charm.land/bubbletea/v2`, `github.com/charmbracelet/ultraviolet`, `github.com/charmbracelet/x/ansi`
 
 ### `internal/app`

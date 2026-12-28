@@ -23,11 +23,18 @@ type keyList struct {
 // keysPlace is the heading of a section, which a press folds.
 type keysPlace struct{ section string }
 
+// newsPlace is what the list of keys says of the releases, and leads to the notes.
+type newsPlace struct{}
+
 func (k *keyList) about() keyhelp.Keys {
 	m := k.m
 	is := keyhelp.Keys{
 		Map: m.settings.Keys, Version: m.version, Narrow: m.w < narrow,
-		Does: func(a keymap.Action) bool { return m.actions[a] != nil },
+		Does:       func(a keymap.Action) bool { return m.actions[a] != nil },
+		FromSource: m.news.from != nil && m.news.running.IsZero(),
+	}
+	if out := m.newer(); !out.IsZero() {
+		is.Out, is.How = text.Concat(out.Line(), text.Const(" is out")), m.news.how
 	}
 	for _, p := range m.problems {
 		if p.Setting != keymap.Table && !strings.HasPrefix(p.Setting, keymap.Table+".") {
@@ -74,6 +81,7 @@ func (k *keyList) Hints() []popup.Hint {
 		all = text.Const("unfold all")
 	}
 	return []popup.Hint{
+		{Key: "w", Says: text.Const("w"), Does: text.Const("what's new")},
 		{Key: "z", Says: text.Const("z"), Does: all},
 		{Key: "esc", Says: text.Const("Esc"), Does: text.Const("close")},
 	}
@@ -82,6 +90,8 @@ func (k *keyList) Hints() []popup.Hint {
 func (k *keyList) Key(name string, _ int) (tea.Cmd, bool) {
 	action, _ := k.m.settings.Keys.Lookup(name)
 	switch {
+	case name == "w":
+		return k.openWhatsNew(), true
 	case name == "z":
 		k.m.keyFolds.Turn(k.about())
 		k.m.over.box.Choice.First()
@@ -94,8 +104,11 @@ func (k *keyList) Key(name string, _ int) (tea.Cmd, bool) {
 }
 
 func (k *keyList) Press(target any) tea.Cmd {
-	if t, ok := target.(keysPlace); ok {
+	switch t := target.(type) {
+	case keysPlace:
 		k.m.keyFolds.Press(t.section, k.m.w < narrow)
+	case newsPlace:
+		return k.openWhatsNew()
 	}
 	return nil
 }
@@ -105,6 +118,9 @@ func (k *keyList) Row(i int, l popup.Look) draw.View {
 	v := draw.View{Lines: []draw.Line{r.Line}}
 	if r.Folds != "" {
 		v.Places = draw.Places{{W: l.W, H: 1, Target: keysPlace{r.Folds}}}
+	}
+	if r.News {
+		v.Places = draw.Places{{W: l.W, H: 1, Target: newsPlace{}}}
 	}
 	return v
 }

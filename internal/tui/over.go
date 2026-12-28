@@ -18,6 +18,7 @@ const (
 	settingsPopup
 	outlinePopup
 	commandsPopup
+	whatsNewPopup
 	keysPopup
 	popupKinds // how many there are
 )
@@ -34,6 +35,8 @@ func (m *model) newPopup(k popupKind) popup.Popup {
 		return &outline{m: m}
 	case commandsPopup:
 		return newCommandList(m)
+	case whatsNewPopup:
+		return &whatsNew{m: m}
 	case keysPopup:
 		return &keyList{m: m}
 	case popupKinds:
@@ -66,7 +69,11 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 		return m.lookAround()
 	case treePopup:
 		return m.showTree()
-	case settingsPopup, outlinePopup, commandsPopup, keysPopup, popupKinds:
+	case whatsNewPopup:
+		return m.readNotes()
+	case keysPopup:
+		return m.readKnown()
+	case settingsPopup, outlinePopup, commandsPopup, popupKinds:
 	}
 	return nil
 }

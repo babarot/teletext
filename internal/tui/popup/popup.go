@@ -140,6 +140,10 @@ func New(p Popup) *Box {
 	return b
 }
 
+// Like has a sheet be as high as that of another popup, which it takes the place
+// of.
+func (b *Box) Like(o *Box) { b.full = o.full || o.writing }
+
 // Popup is what is shown in it.
 func (b *Box) Popup() Popup { return b.of }
 

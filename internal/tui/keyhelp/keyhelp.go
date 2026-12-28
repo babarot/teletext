@@ -17,7 +17,11 @@ type Keys struct {
 	Does     func(keymap.Action) bool
 	Mistakes []Mistake // those in the keys of the config file
 	Version  text.Line // which one runs
-	Narrow   bool
+	// FromSource tells that it is no release. Out says that a newer version is out,
+	// or is empty, and How is the way to get it.
+	FromSource bool
+	Out, How   text.Line
+	Narrow     bool
 }
 
 // Mistake is what is wrong with the keys of an action, or with a name that is no

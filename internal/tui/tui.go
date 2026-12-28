@@ -41,8 +41,12 @@ type Options struct {
 	OpenURL func(ctx context.Context, url string) error
 	Log     *slog.Logger
 	Version string // which one runs, as the list of keys tells it
-	Env     []string
-	Out     io.Writer // the terminal
+	// Releases knows about the releases, or is nil. UpdateHint tells how to get a
+	// newer one, and is called in the background.
+	Releases   Releases
+	UpdateHint func() text.Line
+	Env        []string
+	Out        io.Writer // the terminal
 	// Root is the directory that the program was started in, and Disk where the
 	// files are that are not open. Without it only those that are open are
 	// listed.
@@ -106,5 +110,7 @@ func Run(ctx context.Context, o Options) error {
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
 		err = nil // it was asked to end from outside
 	}
-	return errors.Join(err, m.finishSave())
+	err = errors.Join(err, m.finishSave())
+	m.finishTelling()
+	return err
 }

@@ -188,6 +188,39 @@ var steps = []step{
 		}
 		return keyOf("z", "z", "j", "space", "G", "g", "k")(s)
 	}},
+	{"what's new", 6, false, func(s *sim) string {
+		switch {
+		case s.m.over == nil:
+			return keyOf("?")(s)
+		case s.m.over.kind == keysPopup:
+			return keyOf("w")(s)
+		case s.m.over.kind == whatsNewPopup:
+			return keyOf("o", "j", "space", "G", "g", "k", "esc", "q")(s)
+		}
+		return "it cannot be"
+	}},
+	{"a release", 3, false, func(s *sim) string {
+		is := site()[s.r.IntN(2)].Version
+		s.rel.releasing(is)
+		if s.r.IntN(2) == 0 { // another teletext finds it
+			s.kept(func(k *record) { k.known = is })
+		}
+		return is.String()
+	}},
+	{"the network", 3, false, func(s *sim) string {
+		s.rel.mu.Lock()
+		defer s.rel.mu.Unlock()
+		s.rel.lag, s.rel.down = time.Duration(s.r.IntN(3))*time.Second, s.r.IntN(3) == 0
+		s.rel.slow = time.Duration(s.r.IntN(3)) * 300 * time.Millisecond
+		return fmt.Sprint(s.rel.lag, " ", s.rel.down)
+	}},
+	{"an hour", 2, false, func(s *sim) string {
+		s.rel.mu.Lock()
+		s.rel.lookAt = time.Time{} // as if it were a day
+		s.rel.mu.Unlock()
+		s.send(hourMsg{})
+		return ""
+	}},
 	{"press", 8, false, func(s *sim) string {
 		if s.m.over != nil && s.m.over.kind == commandsPopup {
 			return "one would not know what it does"
@@ -212,7 +245,7 @@ var steps = []step{
 	{"setting", 5, false, func(s *sim) string {
 		var b strings.Builder
 		for _, d := range config.All() {
-			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar images tabs files", strings.Split(d.Name, ".")[0]) {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar images tabs files release", strings.Split(d.Name, ".")[0]) {
 				continue
 			}
 			var v any = 20 + s.r.IntN(120)
@@ -372,6 +405,9 @@ var steps = []step{
 	}},
 	{"focus", 2, false, func(s *sim) string {
 		s.send(tea.BlurMsg{})
+		if s.r.IntN(2) == 0 {
+			return "it is away"
+		}
 		s.send(tea.FocusMsg{})
 		return ""
 	}},
@@ -537,6 +573,22 @@ var tabChecks = []struct {
 			}
 		}
 		return "it is not"
+	}},
+	{"a release is told once, and only when it may be", func(s *sim) string {
+		is := s.m.news
+		if s.rel.tells() > 3 {
+			return fmt.Sprintf("%d were told", s.rel.tells())
+		}
+		if (is.net != nil) != s.m.mayAsk() {
+			return "the network is not as the settings have it"
+		}
+		if s := s.screen(); is.net == nil && (strings.Contains(s, "v0.3.0 is out") || strings.Contains(s, "v0.4.0 is out") || strings.Contains(s, "Reading the notes of")) {
+			return "it tells of one while nobody may look"
+		}
+		if s.m.message.news && s.m.over != nil && s.m.over.kind == whatsNewPopup {
+			return "it leads to what is there"
+		}
+		return ""
 	}},
 	{"what is not shown is not read", func(s *sim) string {
 		for d, of := range s.of {
@@ -839,7 +891,7 @@ func (s *sim) anew() string {
 
 // besidePanel are the steps that the panel of the settings does not get, and
 // that leave the sample where it is.
-var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "edit", "add lines", "save", "lose", "close", "back", "time"}
+var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "what's new", "a release", "the network", "an hour", "edit", "add lines", "save", "lose", "close", "back", "time"}
 
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
@@ -900,6 +952,14 @@ func simulate(t *testing.T, seed int, open []string) {
 	shows := []tea.ImageProtocol{tea.ImageProtocolKitty, tea.ImageProtocolKitty, tea.ImageProtocolSixel, tea.ImageProtocolHalfBlocks, tea.ImageProtocolAuto}[r.IntN(5)]
 	begin(t, 40+r.IntN(100), 5+r.IntN(40), open[0], func(x setup) {
 		x.options.Sources[0].Dir = "/k"
+		switch seed % 4 {
+		case 0:
+			fromSource(x)
+		case 1:
+			afterUpdate(x)
+		case 2:
+			out(x)
+		}
 		for i, src := range open[1:] {
 			beside(fmt.Sprintf("/k/%d/%s.md", i%2, strings.Repeat("name", 1+i/2)), src)(x)
 		}
@@ -983,7 +1043,11 @@ func simulate(t *testing.T, seed int, open []string) {
 		for _, d := range x.folder.files {
 			d.back()
 		}
-		x.keys("esc", "esc") // out of a question, and of the list
+		x.keys("esc", "esc", "esc") // out of a question, and of the lists
+		x.pass(5 * time.Second)
+		if x.m.news.claiming || len(x.rel.kept.right) != 0 {
+			x.t.Error("the right to tell of a release is kept")
+		}
 		if x.m.over != nil || x.m.aside != nil || x.m.saving != nil {
 			x.t.Fatal("the list, the sample or a save stays")
 		}

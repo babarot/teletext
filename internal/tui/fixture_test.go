@@ -71,6 +71,7 @@ type world struct {
 	disks  []*disk // of all documents, that one the first
 	conf   *configFile
 	colors *finder
+	rel    *releases
 
 	// each is called after every message.
 	each func(tea.Msg)
@@ -431,6 +432,8 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 			Version: "v0.2.0",
 			Log:     slog.New(slog.NewJSONHandler(&x.log, nil)),
 		}
+		x.rel = newReleases(t)
+		o.Releases, o.UpdateHint = x.rel, func() text.Line { return text.Const("update with Nix") }
 		x.disks = []*disk{x.disk}
 		// Most tests are of one document, and need no row that says so
 		trying(t, o.Live, "tabs.show", "auto")

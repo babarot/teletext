@@ -33,7 +33,7 @@
                                        │   s                   Switch the order of tabs                       │
                          Paragraph 15. │                                                                      │
                                        │ ▾ Edit and settings                                                  │
-                         Paragraph 16. │ z unfold all   Esc close                                             │
+                         Paragraph 16. │ w what's new   z unfold all   Esc close                              │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.
 
@@ -77,7 +77,7 @@
                                        │   s                   Switch the order of tabs                       │
                          Paragraph 15. │                                                                      │
                                        │ ▾ Edit and settings                                                  │
-                         Paragraph 16. │ z fold all   Esc close                                               │
+                         Paragraph 16. │ w what's new   z fold all   Esc close                                │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.
 
@@ -121,7 +121,7 @@
                                        │   ⇧wheel              Scroll code that is not wrapped                ┃
                          Paragraph 15. │   click               Open a link, fold a section, pick a tab        ┃
                                        │   ^click              Open the link in a new tab                     ┃
-                         Paragraph 16. │ z fold all   Esc close                                               │
+                         Paragraph 16. │ w what's new   z fold all   Esc close                                │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.
 

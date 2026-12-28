@@ -1,0 +1,120 @@
+                     ‹ a.md ›               1/1
+
+  Story
+  ━━━━━
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+
+  Paragraph 7.
+
+  Paragraph 8.
+
+  Paragraph 9.
+
+  Paragraph 10.
+
+  Paragraph 11.
+
+  Paragraph 12.
+
+  Paragraph 13.
+
+  Paragraph 14.
+
+  Paragraph 15.
+ teletext v0.3.0 is out · ? w what's new
+
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+
+                     ‹ a.md ›               1/1
+
+  Story
+  ━━━━━
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+╭─ Keys ─────────────━━━━━───────────────── × ─╮
+│ teletext v0.2.0                              │
+│ v0.3.0 is out · update with Nix              │
+│                                              │
+│ ▾ Touch                                      │
+│   swipe             Scroll                   │
+│   press             Open a link, or fold a   │
+│                     section                  │
+│   ‹ ›               Previous, next tab       │
+│   ≡ Files           Open or switch files     │
+│   ⋯                 Every command, by name   │
+│   Deleted           What happened to the     │
+│                     file                     │
+│                                              │
+│ ▸ Move 5                                     │
+│ ▸ Read 7                                     │
+│ ▸ Files 6                                    │
+│ ▸ Edit and settings 6                        │
+│ ▸ In a list 7                                │
+│                                              │
+│ w what's new   z unfold all   Esc close      │
+ teletext v0.3.0 is out · ? w what's new ──────╯
+                     ‹ a.md ›               1/1
+
+  Story
+  ━━━━━
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+╭─ What's new ───────━━━━━───────────────── × ─╮
+│ Could not read the notes of v0.3.0. They are ┃
+│ at                                           ┃
+│ github.com/babarot/teletext/releases         ┃
+│                                              ┃
+│ v0.2.0  2027-01-28  installed                ┃
+│   New Features                               ┃
+│   • Add bookmarks #12                        ┃
+│   • Search Japanese text by typing romaji    ┃
+│     #15                                      ┃
+│   Bug fixes                                  ┃
+│   • Fix the colors after the system turns    ┃
+│     dark #17                                 ┃
+│                                              ┃
+│ v0.1.0  2027-01-10                           ┃
+│   The first release of teletext: read        │
+│   Markdown in the terminal, with its         │
+│   diagrams, math and images drawn in place.  │
+│   Reading                                    │
+│   • GitHub's Markdown, with alerts, details  │
+│ o open on GitHub   Esc back to keys          │
+╰──────────────────────────────────────────────╯

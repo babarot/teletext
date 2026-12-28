@@ -89,6 +89,8 @@ func TestKeysOfLists(t *testing.T) {
 	other := map[string]string{
 		"y": "it is there only while the settings cannot be saved, and told there",
 		"z": "it is for the list of keys, and told there",
+		"w": "it is for the list of keys, and told there",
+		"o": "it is for the release notes, and told there",
 		"P": "it is the key of an action",
 	}
 	in(t, 150, 200, "text\n", nil, func(x *world) {

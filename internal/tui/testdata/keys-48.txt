@@ -40,7 +40,7 @@
 │                                              │
 │                                              │
 │                                              │
-│ z unfold all   Esc close                     │
+│ w what's new   z unfold all   Esc close      │
 ╰──────────────────────────────────────────────╯
                      ‹ a.md ›               1/2
 
@@ -84,7 +84,7 @@
 │                                              │
 │ ▾ Read                                       │
 │   n p               Next, previous link or   │
-│ z fold all   Esc close                       │
+│ w what's new   z fold all   Esc close        │
 ╰──────────────────────────────────────────────╯
                      ‹ a.md ›               1/2
 
@@ -128,5 +128,5 @@
 │                     revert, sample, edit the ┃
 │                     file                     ┃
 │   Esc               Close                    ┃
-│ z fold all   Esc close                       │
+│ w what's new   z fold all   Esc close        │
 ╰──────────────────────────────────────────────╯

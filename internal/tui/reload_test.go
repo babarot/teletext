@@ -499,14 +499,14 @@ func TestSameAgain(t *testing.T) {
 }
 
 // TestNothingHappens has a program that nobody uses do nothing: no message comes,
-// so nothing is drawn.
+// so nothing is drawn, but for the look at what is known of releases each hour.
 func TestNothingHappens(t *testing.T) {
 	in(t, 70, 16, story(40), nil, func(x *world) {
 		x.pass(time.Minute)
 		n := 0
 		x.each = func(tea.Msg) { n++ }
 		x.pass(time.Hour)
-		if n > 0 {
+		if n > 2 { // that the hour is over, and what is known
 			t.Errorf("%d messages came", n)
 		}
 	})

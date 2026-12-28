@@ -68,6 +68,8 @@ type model struct {
 	version  text.Line
 	keyFolds keyhelp.Folds // of the list of keys, also while it is closed
 
+	news news
+
 	message message
 	editing editing
 	mark    mark
@@ -85,7 +87,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
-		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{},
+		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o),
 		openURL: o.OpenURL,
 	}
 	if err := m.chooseTheme(); err != nil {
@@ -128,9 +130,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.arrive()
 	m.takeAim()
 	m.setTabs()
+	asks := m.askNews()
 	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, sample, lists, m.seek(), m.showLost(), m.showBar(), m.doc().findSyntax(m))
+	cmd = tea.Batch(cmd, sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.followNews(), m.doc().findSyntax(m))
 	if _, ok := msg.(drawnMsg); ok {
 		m.pictures.pace.update(began)
 	}
@@ -154,7 +157,10 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onTurn(theme.Dark)
 	case uv.LightColorSchemeEvent:
 		return m.onTurn(theme.Light)
+	case tea.BlurMsg:
+		m.news.away = true
 	case tea.FocusMsg:
+		m.news.away = false
 		// Its colors may have changed without a word, and the files too
 		return tea.Batch(m.ask(), m.listAgain())
 	case tea.KeyPressMsg:
@@ -211,6 +217,18 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onReread(msg.file)
 	case savedMsg:
 		return m.onSaved(msg.of)
+	case startedMsg:
+		return m.onStarted(msg)
+	case hourMsg:
+		return m.onHour()
+	case knownMsg:
+		m.onKnown(msg)
+	case claimedMsg:
+		return m.onClaimed(msg)
+	case notesMsg:
+		m.news.notes, m.news.hasNotes = msg.notes, true
+	case newerMsg:
+		m.onNewer(msg)
 	}
 	return nil
 }

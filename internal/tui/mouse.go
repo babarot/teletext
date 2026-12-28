@@ -13,8 +13,11 @@ const wheelRows = 3
 // foldPlace is what folds and unfolds when it is pressed.
 type foldPlace struct{ block *doc.Block }
 
-// messagePlace is what the screen has to say.
-type messagePlace struct{}
+// messagePlace is what the screen has to say. News of a release leads to the
+// release notes.
+type messagePlace struct {
+	news string // what it says, or empty when it is something else
+}
 
 // press is a button of the mouse that is down.
 type press struct {
@@ -99,6 +102,9 @@ func (m *model) pressed(p press) tea.Cmd {
 		}
 	case messagePlace:
 		m.message.clear()
+		if t.news != "" {
+			return m.openPopup(whatsNewPopup)
+		}
 	case tabPlace:
 		return m.choose(t.of)
 	case searchPlace:

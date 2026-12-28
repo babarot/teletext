@@ -218,3 +218,50 @@ func TestNear(t *testing.T) {
 		t.Errorf("what is not there comes to %d", got)
 	}
 }
+
+// TestAbout has what runs and what is out be in one row, or in as many as it
+// needs, and all of them lead to the release notes.
+func TestAbout(t *testing.T) {
+	is := func(w int, change func(*Keys)) string {
+		k := keys(t)
+		change(&k)
+		var b strings.Builder
+		for _, r := range k.Rows(Folds{}, look(t, w)) {
+			if r.ID.Section != "" {
+				break
+			}
+			if r.Line.Width() > w {
+				t.Errorf("a row of %d cells on %d", r.Line.Width(), w)
+			}
+			if r.News != (k.FromSource || k.Out.String() != "") {
+				t.Errorf("%q leads to the notes: %v", r.Line.Plain(), r.News)
+			}
+			b.WriteString(r.Line.Plain() + "\n")
+		}
+		return b.String()
+	}
+	out := func(k *Keys) {
+		k.Out, k.How = text.Const("v0.3.0 is out"), text.Const("github.com/babarot/teletext/releases")
+	}
+	source := func(k *Keys) { k.Version, k.FromSource = text.Const("a1b2c3d"), true }
+	for _, tt := range []struct {
+		w      int
+		change func(*Keys)
+		want   string
+	}{
+		{70, func(*Keys) {}, " teletext v0.2.0\n"},
+		{75, out, " teletext v0.2.0   v0.3.0 is out · github.com/babarot/teletext/releases\n"},
+		{60, out, " teletext v0.2.0\n v0.3.0 is out · github.com/babarot/teletext/releases\n"},
+		{40, out, " teletext v0.2.0\n v0.3.0 is out\n github.com/babarot/teletext/releases\n"},
+		{45, source, " teletext a1b2c3d   built from source\n"},
+		{30, source, " teletext a1b2c3d\n built from source\n"},
+	} {
+		if got := is(tt.w, tt.change); got != tt.want {
+			t.Errorf("on %d:\n%s\nwant\n%s", tt.w, got, tt.want)
+		}
+	}
+	for w := 1; w < 80; w++ {
+		is(w, out)
+		is(w, source)
+	}
+}

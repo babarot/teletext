@@ -194,7 +194,11 @@ func (m *model) drawMessage(v *draw.View) {
 		x = 0
 	}
 	v.Lines[y] = m.pen.Over(v.Lines[y], x, l)
-	v.Places = append(v.Places, draw.Place{X: x, Y: y, W: l.Width(), H: 1, Target: messagePlace{}})
+	var is messagePlace
+	if m.message.tellsNews() {
+		is.news = says.String()
+	}
+	v.Places = append(v.Places, draw.Place{X: x, Y: y, W: l.Width(), H: 1, Target: is})
 	v.Cover(image.Rect(x, y, x+l.Width(), y+1))
 }
 

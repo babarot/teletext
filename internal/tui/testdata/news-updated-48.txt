@@ -1,0 +1,120 @@
+                     ‹ a.md ›               1/1
+
+  Story
+  ━━━━━
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+
+  Paragraph 7.
+
+  Paragraph 8.
+
+  Paragraph 9.
+
+  Paragraph 10.
+
+  Paragraph 11.
+
+  Paragraph 12.
+
+  Paragraph 13.
+
+  Paragraph 14.
+
+  Paragraph 15.
+ Updated to v0.3.0 · 1 new setting · ? w what's…
+
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+
+                     ‹ a.md ›               1/1
+
+  Story
+  ━━━━━
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+╭─ Keys ─────────────━━━━━───────────────── × ─╮
+│ teletext v0.3.0                              │
+│                                              │
+│ ▾ Touch                                      │
+│   swipe             Scroll                   │
+│   press             Open a link, or fold a   │
+│                     section                  │
+│   ‹ ›               Previous, next tab       │
+│   ≡ Files           Open or switch files     │
+│   ⋯                 Every command, by name   │
+│   Deleted           What happened to the     │
+│                     file                     │
+│                                              │
+│ ▸ Move 5                                     │
+│ ▸ Read 7                                     │
+│ ▸ Files 6                                    │
+│ ▸ Edit and settings 6                        │
+│ ▸ In a list 7                                │
+│                                              │
+│                                              │
+│ w what's new   z unfold all   Esc close      │
+ Updated to v0.3.0 · 1 new setting · ? w what's…
+                     ‹ a.md ›               1/1
+
+  Story
+  ━━━━━
+
+  Paragraph 0.
+
+  Paragraph 1.
+
+  Paragraph 2.
+
+  Paragraph 3.
+
+  Paragraph 4.
+
+  Paragraph 5.
+
+  Paragraph 6.
+╭─ What's new ───────━━━━━───────────────── × ─╮
+│ New settings in v0.3.0                       ┃
+│   scrollbar   , shows it                     ┃
+│                                              ┃
+│ v0.3.0  2027-02-14  installed                ┃
+│   New Features                               ┃
+│   • Open a file in a viewer that is already  ┃
+│     running #31                              ┃
+│   • Follow links and go back #33             ┃
+│   • Show an image in the size of the screen  ┃
+│     #36                                      ┃
+│   Bug fixes                                  │
+│   • Keep the place in the text when an image │
+│     above it is drawn later than the text    │
+│     below it #35                             │
+│                                              │
+│ v0.2.0  2027-01-28                           │
+│   New Features                               │
+│   • Add bookmarks #12                        │
+│   • Search Japanese text by typing romaji    │
+│ o open on GitHub   Esc back to keys          │
+╰──────────────────────────────────────────────╯

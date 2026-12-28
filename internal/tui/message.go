@@ -8,8 +8,13 @@ import (
 	"github.com/babarot/teletext/internal/text"
 )
 
-// messageTime is how long the screen says what a key did.
-const messageTime = 3 * time.Second
+const (
+	// messageTime is how long the screen says what a key did.
+	messageTime = 3 * time.Second
+	// newsTime is that for news of a release, which nobody asked for and which
+	// comes only once.
+	newsTime = 10 * time.Second
+)
 
 // subject is what a warning is about. There is one for each, and they stand
 // beside each other in this order.
@@ -30,6 +35,7 @@ const (
 // is something.
 type message struct {
 	result   text.Line           // what a key did, for a while
+	news     bool                // the result is news of a release
 	warnings [subjects]text.Line // what is wrong, until the next key
 	over     timer
 }
@@ -64,14 +70,22 @@ func (m *message) unwarn(typed bool) {
 
 func (m *message) clear() {
 	m.unwarn(false)
-	m.result = text.Line{}
+	m.result, m.news = text.Line{}, false
+}
+
+// tellsNews reports whether news of a release is what is shown.
+func (m *message) tellsNews() bool {
+	_, wrong := m.line()
+	return m.news && !wrong
 }
 
 // say tells what a key did.
-func (m *model) say(l text.Line) tea.Cmd {
-	m.message.result = l
-	return m.message.over.after(messageTime, func() tea.Cmd {
-		m.message.result = text.Line{}
+func (m *model) say(l text.Line) tea.Cmd { return m.sayFor(l, messageTime, false) }
+
+func (m *model) sayFor(l text.Line, d time.Duration, news bool) tea.Cmd {
+	m.message.result, m.message.news = l, news
+	return m.message.over.after(d, func() tea.Cmd {
+		m.message.result, m.message.news = text.Line{}, false
 		return nil
 	})
 }
