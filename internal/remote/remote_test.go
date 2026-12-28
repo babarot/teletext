@@ -540,11 +540,12 @@ func TestSilent(t *testing.T) {
 	}
 	until(t, "they are given up", func() bool { return len(s.talks) == 0 && call(t, at, "/k/a.md", "") == nil })
 	until(t, "nothing is left of them", func() bool { return runtime.NumGoroutine() <= before })
-	s.mu.Lock()
-	if n := len(s.conns); n > 0 {
-		t.Errorf("%d are held", n)
-	}
-	s.mu.Unlock()
+	// The last one is let go only after its answer
+	until(t, "none is held", func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return len(s.conns) == 0
+	})
 	for _, c := range held {
 		_ = c.Close()
 	}
