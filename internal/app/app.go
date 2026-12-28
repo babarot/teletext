@@ -39,10 +39,22 @@ type several []error
 
 func (s several) Error() string { return errors.Join(s...).Error() }
 
+// Build is what this teletext was built with.
+type Build struct {
+	// Changelog is its CHANGELOG.md.
+	Changelog string
+
+	// as has it be another build, for tests, and is nil in a real one.
+	as *released
+}
+
+// released is a build of the release workflow, with what stands in for GitHub.
+type released struct{ version, site, files string }
+
 // Run runs teletext with args, the command line without the program's name,
 // in the environment env, and returns the exit code.
-func Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr io.Writer) int {
-	root := newRootCommand(env, stdin)
+func (b Build) Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr io.Writer) int {
+	root := newRootCommand(b, env, stdin)
 	// Given nil, cobra would take the arguments of the process
 	root.SetArgs(append([]string{}, args...))
 	root.SetOut(stdout)
@@ -70,7 +82,7 @@ func Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr io.Writer) 
 	return code
 }
 
-func newRootCommand(env xdg.Env, stdin io.Reader) *cobra.Command {
+func newRootCommand(b Build, env xdg.Env, stdin io.Reader) *cobra.Command {
 	var v view
 	root := &cobra.Command{
 		// The name stays the same when it is run by another, such as a link
@@ -87,7 +99,7 @@ diagrams, math and images drawn in place.`,
 		Args:          cobra.ArbitraryArgs,
 		SilenceErrors: true,
 		SilenceUsage:  true,
-		RunE:          func(cmd *cobra.Command, args []string) error { return start(cmd, args, v, env, stdin) },
+		RunE:          func(cmd *cobra.Command, args []string) error { return start(cmd, args, v, b, env, stdin) },
 	}
 	root.SetVersionTemplate("teletext {{.Version}}\n")
 	root.Flags().StringVarP(&v.theme, "theme", "t", "", "a built-in theme, or one from the config file, in\nplace of the one in the settings")

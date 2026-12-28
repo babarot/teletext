@@ -20,6 +20,8 @@ import (
 	"github.com/babarot/teletext/internal/near"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
+	"github.com/babarot/teletext/internal/release"
+	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui"
 	"github.com/babarot/teletext/internal/tui/theme"
 	"github.com/babarot/teletext/internal/version"
@@ -107,7 +109,7 @@ func (v view) try(l *config.Live) error {
 
 // start shows what the arguments name until the user quits. What can fail does
 // so before the screen opens, where it can be read.
-func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Reader) error {
+func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdin io.Reader) error {
 	if len(args) == 0 {
 		if stdin == nil || isTerminal(stdin) {
 			return errNothingToRead
@@ -176,11 +178,12 @@ func start(cmd *cobra.Command, args []string, v view, env xdg.Env, stdin io.Read
 		root = ""
 	}
 	err = tui.Run(ctx, tui.Options{
-		Sources: shown, Live: live, Problems: file.Problems, Config: follower, Colors: highlight.New(), Version: version.Shown(), Log: log, Env: env, Out: out,
+		Sources: shown, Live: live, Problems: file.Problems, Config: follower, Colors: highlight.New(), Version: b.shown(), Log: log, Env: env, Out: out,
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
 		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent}, Romaji: dictionary(env), OpenURL: openURL(env),
+		Releases: b.releases(state), UpdateHint: func() text.Line { return release.UpdateHint(self) },
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)

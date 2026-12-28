@@ -74,7 +74,7 @@ func TestConfig(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if code := Run(append([]string{"config"}, tt.args...), tt.env, strings.NewReader(""), &stdout, &stderr); code != tt.code {
+			if code := (Build{}).Run(append([]string{"config"}, tt.args...), tt.env, strings.NewReader(""), &stdout, &stderr); code != tt.code {
 				t.Errorf("exit code %d, want %d", code, tt.code)
 			}
 			check(t, "stdout", stdout.String(), tt.stdout)
@@ -96,7 +96,7 @@ func TestConfigOutputFails(t *testing.T) {
 	w.Close()
 	for _, name := range []string{"reference", "schema"} {
 		var stderr bytes.Buffer
-		if code := Run([]string{"config", name}, nil, strings.NewReader(""), w, &stderr); code != 1 || !strings.HasPrefix(stderr.String(), "teletext: ") {
+		if code := (Build{}).Run([]string{"config", name}, nil, strings.NewReader(""), w, &stderr); code != 1 || !strings.HasPrefix(stderr.String(), "teletext: ") {
 			t.Errorf("%s exits with %d and says %q", name, code, stderr.String())
 		}
 	}
@@ -140,7 +140,7 @@ func TestConfigEdit(t *testing.T) {
 			}
 			env := append([]string{"PATH=" + bin + ":/usr/bin:/bin", "XDG_CONFIG_HOME=" + home}, tt.env...)
 			var stdout, stderr bytes.Buffer
-			if code := Run([]string{"config", "edit"}, env, strings.NewReader("maybe\n"), &stdout, &stderr); code != tt.code {
+			if code := (Build{}).Run([]string{"config", "edit"}, env, strings.NewReader("maybe\n"), &stdout, &stderr); code != tt.code {
 				t.Errorf("exit code %d, want %d", code, tt.code)
 			}
 			check(t, "stdout", stdout.String(), tt.stdout)
@@ -174,7 +174,7 @@ func TestConfigEditRunsNothingOfTheFile(t *testing.T) {
 	env := []string{"PATH=" + dir + ":/usr/bin:/bin", "XDG_CONFIG_HOME=" + dir}
 	edit := func(path string) (int, string) {
 		var out bytes.Buffer
-		return Run([]string{"config", "edit", "--config", path}, env, strings.NewReader(""), &out, &out), out.String()
+		return Build{}.Run([]string{"config", "edit", "--config", path}, env, strings.NewReader(""), &out, &out), out.String()
 	}
 	if code, out := edit(named); code != 1 || !strings.Contains(out, "no editor") {
 		t.Errorf("without an editor of the user it exits with %d and prints\n%s", code, out)
@@ -213,7 +213,7 @@ func TestConfigEditRunsNothingOfTheFile(t *testing.T) {
 // every sh gives its place to the last command by itself.
 func TestConfigEditSignals(t *testing.T) {
 	if os.Getenv("TELETEXT_TEST_EDIT") != "" { // the process that gets the signal
-		os.Exit(Run([]string{"config", "edit"}, os.Environ(), os.Stdin, os.Stdout, os.Stderr))
+		os.Exit(Build{}.Run([]string{"config", "edit"}, os.Environ(), os.Stdin, os.Stdout, os.Stderr))
 	}
 	t.Parallel()
 	// ctrl+c goes to all that run in the terminal. It is for the editor, and

@@ -29,12 +29,20 @@ func String() string {
 }
 
 // Shown is the version as the screen has it: that of a release as its tag is
-// called, and of another build what String tells.
+// called, and of another build the commit, as its number says little.
 func Shown() string {
 	if IsRelease() {
 		return "v" + Version
 	}
-	return String()
+	return commit(String())
+}
+
+// commit is the commit in what String tells, or all of it when there is none.
+func commit(s string) string {
+	if _, in, ok := strings.Cut(s, " ("); ok {
+		return strings.TrimSuffix(in, ")")
+	}
+	return s
 }
 
 func format(version string, info *debug.BuildInfo) string {

@@ -71,7 +71,7 @@ func TestHelp(t *testing.T) {
 func TestNoArguments(t *testing.T) {
 	for _, args := range [][]string{nil, {"--"}} {
 		var out, wrong strings.Builder
-		code := Run(args, []string{"HOME=" + t.TempDir()}, nil, &out, &wrong)
+		code := Build{}.Run(args, []string{"HOME=" + t.TempDir()}, nil, &out, &wrong)
 		stdout, stderr := out.String(), wrong.String()
 		if code != 2 || stdout != "" || !strings.HasPrefix(stderr, "Usage:\n  teletext [flags] <file>[#heading]...\n") {
 			t.Errorf("with %q got %d, %q, %q", args, code, stdout, stderr)
@@ -92,6 +92,6 @@ func TestCompletion(t *testing.T) {
 
 func call(args ...string) (code int, stdout, stderr string) {
 	var out, err bytes.Buffer
-	code = Run(args, []string{"HOME=/nonexistent"}, strings.NewReader(""), &out, &err)
+	code = Build{}.Run(args, []string{"HOME=/nonexistent"}, strings.NewReader(""), &out, &err)
 	return code, out.String(), err.String()
 }

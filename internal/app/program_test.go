@@ -39,6 +39,7 @@ var build = sync.OnceValues(func() (string, error) {
 })
 
 func TestMain(m *testing.M) {
+	asRelease()
 	code := m.Run()
 	if path, err := build(); err == nil {
 		_ = os.RemoveAll(filepath.Dir(path))
@@ -71,6 +72,10 @@ type opening struct {
 	editor string
 	// late is how long the terminal takes to tell that it is quiet.
 	late time.Duration
+	// hub has it be a release of this version, with a site for GitHub.
+	hub     *hub
+	version string
+	w, h    int // of the terminal, or that of most
 }
 
 func open(t testing.TB, o opening) *program {
@@ -79,20 +84,23 @@ func open(t testing.TB, o opening) *program {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if o.w == 0 {
+		o.w, o.h = 100, 30
+	}
 	if o.home == "" {
 		o.home = t.TempDir()
 	}
 	for name, content := range o.files {
 		put(t, o.home, name, content)
 	}
-	p := &program{t: t, home: o.home, emu: vt.NewEmulator(100, 30)}
+	p := &program{t: t, home: o.home, emu: vt.NewEmulator(o.w, o.h)}
 	p.emu.SetDefaultBackgroundColor(color.RGBA{0x10, 0x10, 0x10, 0xff})
 	master, slave, err := pty.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
 	p.pty = master
-	if err := pty.Setsize(master, &pty.Winsize{Cols: 100, Rows: 30}); err != nil {
+	if err := pty.Setsize(master, &pty.Winsize{Cols: uint16(o.w), Rows: uint16(o.h)}); err != nil {
 		t.Fatal(err)
 	}
 	if p.before, err = term.GetState(slave.Fd()); err != nil {
@@ -101,6 +109,10 @@ func open(t testing.TB, o opening) *program {
 	p.cmd = exec.Command(path, o.args...) //nolint:gosec // it was just built
 	p.cmd.Dir = o.home
 	p.cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + o.home, "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8", "TEA_TRACE=" + filepath.Join(o.home, "trace")}
+	if o.hub != nil {
+		p.cmd.Path = o.hub.self
+		p.cmd.Env = append(p.cmd.Env, releaseEnv+"="+o.version+" "+o.hub.URL, "HTTP_PROXY="+o.hub.proxy, "HTTPS_PROXY="+o.hub.proxy)
+	}
 	if o.editor != "" {
 		bin := filepath.Join(o.home, "bin")
 		put(t, bin, "vi", "#!/bin/sh\n"+o.editor)

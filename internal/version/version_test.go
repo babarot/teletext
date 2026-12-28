@@ -27,3 +27,11 @@ func TestFormat(t *testing.T) {
 		})
 	}
 }
+
+func TestCommit(t *testing.T) {
+	for s, want := range map[string]string{"1.2.3 (80bb60c-dirty)": "80bb60c-dirty", "1.2.3": "1.2.3", "0.0.0-20261008123456-b78655f1abcd": "0.0.0-20261008123456-b78655f1abcd"} {
+		if got := commit(s); got != want {
+			t.Errorf("%q is shown as %q", s, got)
+		}
+	}
+}

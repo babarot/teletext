@@ -265,7 +265,8 @@ var packages = []pkg{
 		does:  "Putting it together: the command line, and what each part is given",
 		local: []string{
 			"internal/config", "internal/editor", "internal/files", "internal/highlight", "internal/logging", "internal/migemo", "internal/near",
-			"internal/picture", "internal/picture/render", "internal/run", "internal/text", "internal/tui", "internal/tui/theme", "internal/version", "internal/xdg",
+			"internal/picture", "internal/picture/render", "internal/release", "internal/run", "internal/text", "internal/tui", "internal/tui/theme",
+			"internal/version", "internal/xdg",
 		},
 		external: []string{"github.com/charmbracelet/x/term", "github.com/spf13/cobra"},
 		std:      []string{"syscall"},
