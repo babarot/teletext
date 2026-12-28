@@ -698,9 +698,11 @@ func run(t *testing.T, n int, what, dir, site string) (told int) {
 	errs := make([]error, n)
 	var all sync.WaitGroup
 	for i := range n {
-		all.Go(func() {
-			out[i], errs[i] = exec.CommandContext(t.Context(), exe, "child", what, dir, site).CombinedOutput() //nolint:gosec // it is this test
-		})
+		cmd := exec.CommandContext(t.Context(), exe, "child", what, dir, site) //nolint:gosec // it is this test
+		// With coverage each writes a file at its end, and two at the same moment would
+		// take the same name for it
+		cmd.Env = append(os.Environ(), "GOCOVERDIR="+t.TempDir())
+		all.Go(func() { out[i], errs[i] = cmd.CombinedOutput() })
 	}
 	all.Wait()
 	for i := range out {
