@@ -702,3 +702,32 @@ func TestOpenAsChosen(t *testing.T) {
 		})
 	}
 }
+
+// TestWheelOverTheList has the wheel move the list all over it, also where it is
+// under a message, and the document nowhere.
+func TestWheelOverTheList(t *testing.T) {
+	t.Parallel()
+	in(t, 110, 20, story(60), manyFiles(60), func(x *world) {
+		x.popup(filesPopup)
+		r := x.m.over.box.Rect(x.m.popupScreen())
+		x.m.say(text.Name(strings.Repeat("news ", 20)))
+		for y := r.Y; y < r.Y+r.H; y++ {
+			for _, at := range []int{r.X, r.X + r.W - 1} {
+				was := x.m.over.box.Choice.Row()
+				if x.send(tea.MouseWheelMsg{X: at, Y: y, Button: tea.MouseWheelDown}); x.m.over.box.Choice.Row() == was {
+					t.Errorf("at %d, %d the list stays", at, y)
+				}
+				x.send(tea.MouseWheelMsg{X: at, Y: y, Button: tea.MouseWheelUp})
+			}
+		}
+		if x.m.doc().top != 0 {
+			t.Error("the document moved")
+		}
+		for _, at := range [][2]int{{r.X - 1, r.Y}, {r.X + r.W, r.Y}, {r.X, r.Y - 1}, {r.X, r.Y + r.H}} {
+			was := x.m.over.box.Choice.Row()
+			if x.send(tea.MouseWheelMsg{X: at[0], Y: at[1], Button: tea.MouseWheelDown}); x.m.over.box.Choice.Row() != was {
+				t.Errorf("beside it, at %v, the list moves", at)
+			}
+		}
+	})
+}

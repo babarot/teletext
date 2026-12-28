@@ -155,7 +155,8 @@ func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 		rows, code = 0, rows
 	}
 	if m.over != nil {
-		if _, ok := m.hit(e.X, e.Y).Target.(popup.At); ok {
+		// To look for what is there would draw the whole screen for each step
+		if m.over.box.Rect(m.popupScreen()).Has(e.X, e.Y) {
 			m.over.box.Wheel(rows)
 			return nil
 		}

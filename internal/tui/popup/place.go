@@ -33,6 +33,9 @@ func (s Screen) narrow() bool { return s.W < Narrow }
 // Rect is a part of the screen.
 type Rect struct{ X, Y, W, H int }
 
+// Has reports whether a cell of the screen is in it.
+func (r Rect) Has(x, y int) bool { return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H }
+
 // Spot is where on the screen a popup is. The ones besides Middle are for a few
 // that have a reason for it.
 type Spot uint8
