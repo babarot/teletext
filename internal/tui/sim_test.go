@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 	"unsafe"
 
@@ -70,7 +71,8 @@ type memory struct {
 	// file it has been coming to it.
 	seen, coming bool
 	since        int64
-	before       int // how often the file was read and looked at until it was opened
+	before       int  // how often the file was read and looked at until it was opened
+	listed       bool // the list of bookmarks still reads it, for its headings
 }
 
 // follow has the memory be that of the document on the screen.
@@ -81,7 +83,11 @@ func (s *sim) follow() {
 			if d == s.m.aside {
 				f = newDisk(sampleText) // nobody reads or writes it
 			}
-			s.of[d] = &memory{file: f, shapes: map[string]int{}, before: f.asked()}
+			synctest.Wait() // a look that was given up may still come to the file
+			s.of[d] = &memory{file: f, shapes: map[string]int{}, before: f.asked(), listed: true}
+		}
+		if of, lists := s.of[d], s.m.book.asking == d.src.Path; of.listed || lists {
+			of.before, of.listed = of.file.asked(), lists
 		}
 	}
 	for d := range s.of {
@@ -737,7 +743,7 @@ var tabChecks = []struct {
 	}},
 	{"what is not shown is not read", func(s *sim) string {
 		for d, of := range s.of {
-			if d != s.m.sample && !of.seen && of.file.asked() > of.before {
+			if d != s.m.sample && !of.seen && !of.listed && of.file.asked() > of.before {
 				return "one was"
 			}
 		}
