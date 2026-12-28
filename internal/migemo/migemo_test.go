@@ -5,6 +5,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -133,6 +134,17 @@ func TestManyWords(t *testing.T) {
 	}
 }
 
+// used is how much of the processors the program has taken so far. That is of all
+// its tests, so one that looks at it may not run beside another.
+func used(t *testing.T) time.Duration {
+	t.Helper()
+	var u syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &u); err != nil {
+		t.Fatal(err)
+	}
+	return time.Duration(u.Utime.Nano() + u.Stime.Nano())
+}
+
 // TestSlowDictionary has one with words that begin alike take no longer. To go
 // through all of them at each character took minutes.
 func TestSlowDictionary(t *testing.T) {
@@ -147,7 +159,7 @@ func TestSlowDictionary(t *testing.T) {
 	}
 	for name, src := range map[string]string{"alike": alike.String(), "longer": longer.String()} {
 		m, s := dict(t, src).Matcher("ka"), strings.Repeat("漢", 20_000)+"x"
-		began := time.Now()
+		began := used(t)
 		if from, _ := m.Next(s, len(s)-1, len(s)); from >= 0 {
 			t.Errorf("%s: something is found", name)
 		}
@@ -160,7 +172,7 @@ func TestSlowDictionary(t *testing.T) {
 		if name == "longer" && n != 20_000 {
 			t.Errorf("%s: it finds %d", name, n)
 		}
-		if is := time.Since(began); is > 2*time.Second {
+		if is := used(t) - began; is > 2*time.Second {
 			t.Errorf("%s: it took %v", name, is)
 		}
 	}

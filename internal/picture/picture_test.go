@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 	"unsafe"
@@ -340,10 +341,23 @@ func TestMemoryOfOld(t *testing.T) {
 	}
 }
 
+// used is how much of the processors the program has taken so far. That is of all
+// its tests, so one that looks at it may not run beside another.
+func used(t *testing.T) time.Duration {
+	t.Helper()
+	var u syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &u); err != nil {
+		t.Fatal(err)
+	}
+	return time.Duration(u.Utime.Nano() + u.Stime.Nano())
+}
+
 // TestMany is over in a moment, unless each picture has all the others looked
 // at. That takes minutes.
+//
+// It is the time of the processors that it looks at, which does not depend on what
+// else the computer does, but counts all tests. So it runs beside none.
 func TestMany(t *testing.T) {
-	t.Parallel()
 	for name, change := range map[string]func(p *Pictures, i int, w *Want){
 		"files":   func(_ *Pictures, i int, w *Want) { w.Source = render.Source{File: fmt.Sprint(i)} },
 		"no room": func(p *Pictures, _ int, _ *Want) { p.keep = 100 },
@@ -353,7 +367,6 @@ func TestMany(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
 			p := pictures(t)
 			wants := make([]Want, 50_000)
 			for i := range wants {
@@ -363,11 +376,11 @@ func TestMany(t *testing.T) {
 			}
 			p.Want(wants)
 			pic := drawnAt(1, 1)
-			began := time.Now()
+			began := used(t)
 			if n := drawAll(t, p, func(render.Request) render.Picture { return pic }); n != len(wants) {
 				t.Errorf("drew %d", n)
 			}
-			if took := time.Since(began); took > 10*time.Second {
+			if took := used(t) - began; took > 10*time.Second {
 				t.Errorf("it took %v", took)
 			}
 		})

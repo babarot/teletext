@@ -92,6 +92,14 @@ func call(t *testing.T, socket, path, heading string) error {
 	return Open(ctx, socket, path, heading)
 }
 
+// callNext is call, once the server is done with one before. That has its answer
+// a moment earlier, and who asks too much in between is told that it is busy.
+func callNext(t *testing.T, s *Server, at, path string) error {
+	t.Helper()
+	until(t, "it hears another", func() bool { return len(s.talks) < mostTalks })
+	return call(t, at, path, "")
+}
+
 func until(t *testing.T, what string, is func() bool) {
 	t.Helper()
 	for end := time.Now().Add(stuckAfter); !is(); time.Sleep(time.Millisecond) {
@@ -163,7 +171,7 @@ func TestInOrder(t *testing.T) {
 	var want, got []string
 	for i := range 50 {
 		want = append(want, fmt.Sprintf("/k/%d.md", i))
-		if err := call(t, at, want[i], ""); err != nil {
+		if err := callNext(t, s, at, want[i]); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -621,22 +629,22 @@ func TestMostWaiting(t *testing.T) {
 	at := filepath.Join(folder(t), "s")
 	s := listen(t, at, Options{})
 	for range mostWaiting {
-		if err := call(t, at, "/k/a.md", ""); err != nil {
+		if err := callNext(t, s, at, "/k/a.md"); err != nil {
 			t.Fatal(err)
 		}
 	}
 	const full = "100 files are waiting to be opened"
-	if err := call(t, at, "/k/a.md", ""); err == nil || err.Error() != full {
+	if err := callNext(t, s, at, "/k/a.md"); err == nil || err.Error() != full {
 		t.Errorf("one more: %v", err)
 	}
 	asks := next(t, s) // to have been taken is not to be open
-	if err := call(t, at, "/k/a.md", ""); err == nil || err.Error() != full {
+	if err := callNext(t, s, at, "/k/a.md"); err == nil || err.Error() != full {
 		t.Errorf("one more: %v", err)
 	}
 	for i, a := range asks {
 		a.Opened(i == 0)
 	}
-	if err := call(t, at, "/k/a.md", ""); err != nil {
+	if err := callNext(t, s, at, "/k/a.md"); err != nil {
 		t.Errorf("once they are open: %v", err)
 	}
 }
@@ -644,7 +652,7 @@ func TestMostWaiting(t *testing.T) {
 func TestMostTabs(t *testing.T) {
 	at := filepath.Join(folder(t), "s")
 	s := listen(t, at, Options{})
-	ask := func(i int) error { return call(t, at, fmt.Sprintf("/k/%d.md", i), "") }
+	ask := func(i int) error { return callNext(t, s, at, fmt.Sprintf("/k/%d.md", i)) }
 	var tabs []Ask
 	for i := range mostTabs {
 		must(t, ask(i))
@@ -662,7 +670,7 @@ func TestMostTabs(t *testing.T) {
 		t.Errorf("one more: %v", err)
 	}
 	s.Shows([]string{"/k/mine.md"}) // which the user has opened
-	must(t, call(t, at, "/k/mine.md", ""))
+	must(t, callNext(t, s, at, "/k/mine.md"))
 	next(t, s)[0].Opened(false)
 	tabs[3].Closed()
 	must(t, ask(mostTabs))

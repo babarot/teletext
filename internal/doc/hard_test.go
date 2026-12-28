@@ -248,28 +248,20 @@ func TestHardTexts(t *testing.T) {
 // text can be one paragraph.
 func grows(t *testing.T, text func(n int) string) {
 	t.Helper()
-	least := func(n int) time.Duration {
-		src, d := text(n), time.Hour
-		for range 3 {
-			d = min(d, took(t, src))
-		}
-		return d
-	}
-	// What takes less than this is too short to tell. A busy computer can have one
-	// round look slow, but not each of them.
-	const most, unclear, rounds = 10, 50 * time.Millisecond, 3
-	for round := 1; ; round++ {
-		large := least(maxBlock - 1)
-		if large <= unclear {
+	// What takes less than this is too short to tell. A busy computer can have a
+	// text look slow, so then it is looked at again, and the least time counts.
+	const most, unclear, rounds = 10, 50 * time.Millisecond, 5
+	small, large := time.Hour, time.Hour
+	for range rounds {
+		if large = min(large, took(t, text(maxBlock-1))); large <= unclear {
 			return
 		}
-		small := least(maxBlock / 4)
+		for range 2 {
+			small = min(small, took(t, text(maxBlock/4)))
+		}
 		if large <= most*small {
 			return
 		}
-		if round == rounds {
-			t.Errorf("four times as much takes %v instead of %v", large, small)
-			return
-		}
 	}
+	t.Errorf("four times as much takes %v instead of %v", large, small)
 }
