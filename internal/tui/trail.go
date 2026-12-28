@@ -227,6 +227,7 @@ type recalledMsg struct {
 	old   *doc.Doc
 	now   *doc.Doc // the version that moves lead to, or nil
 	moves *doc.Moves
+	known *known // or nil
 	err   error
 }
 
@@ -250,13 +251,16 @@ func (d *document) resume(m *model) tea.Cmd {
 		b = d.basis
 		giveUp(&d.loading) // the file is looked at after that
 	}
-	j, src := m.newJob(), b.text
+	j, src, learns := m.newJob(), b.text, !d.learned
 	d.recalling = j
 	return m.background(func() tea.Msg {
 		old, err := doc.Parse(j.ctx, src)
 		msg := recalledMsg{of: d, job: j, old: old, now: now, err: err}
 		if err == nil && now != nil {
 			msg.moves = doc.Match(old, now)
+		}
+		if err == nil && now == nil && learns {
+			msg.known = d.recall(j.ctx, m, old)
 		}
 		return msg
 	})
@@ -289,7 +293,7 @@ func (d *document) onRecalled(m *model, msg recalledMsg) tea.Cmd {
 	case msg.now == nil:
 		b = d.basis
 		d.doc, d.stamp, d.there, d.tried, d.failed, d.err = msg.old, b.stamp, b.there, b.tried, b.failed, b.err
-		d.recalled = true
+		d.recalled, d.came = true, msg.known
 		return d.layOut(m)
 	}
 	moved := *b
@@ -302,7 +306,7 @@ func (d *document) onRecalled(m *model, msg recalledMsg) tea.Cmd {
 
 // arriveAt has the rows that are there be as they were at a place.
 func (d *document) arriveAt(m *model, b *been) {
-	d.reviving = nil
+	d.reviving, d.touched = nil, true
 	held := b.in(d.full())
 	if e := d.before; e != nil { // which has it be so once there is text again
 		if b.folds != nil {

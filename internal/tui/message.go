@@ -27,6 +27,7 @@ const (
 	aboutFonts
 	aboutEditor
 	aboutLink
+	aboutBookmarks
 	aboutRomaji
 	subjects
 )

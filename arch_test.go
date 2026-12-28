@@ -253,7 +253,7 @@ var packages = []pkg{
 		does:  "The program on the screen: the tabs, the lists of files, the keys and the mouse",
 		local: []string{
 			"internal/config", "internal/doc", "internal/editor", "internal/files", "internal/formula", "internal/highlight", "internal/layout",
-			"internal/logging", "internal/match", "internal/migemo", "internal/picture", "internal/picture/render", "internal/release", "internal/remote", "internal/text",
+			"internal/logging", "internal/match", "internal/migemo", "internal/picture", "internal/picture/render", "internal/release", "internal/remote", "internal/state", "internal/text",
 			"internal/tui/draw", "internal/tui/field", "internal/tui/keyhelp", "internal/tui/keymap", "internal/tui/pick", "internal/tui/popup", "internal/tui/theme",
 			"internal/tui/whatsnew",
 		},
@@ -266,7 +266,7 @@ var packages = []pkg{
 		does:  "Putting it together: the command line, and what each part is given",
 		local: []string{
 			"internal/config", "internal/editor", "internal/files", "internal/highlight", "internal/logging", "internal/migemo", "internal/near",
-			"internal/picture", "internal/picture/render", "internal/release", "internal/remote", "internal/run", "internal/text", "internal/tui", "internal/tui/theme",
+			"internal/picture", "internal/picture/render", "internal/release", "internal/remote", "internal/run", "internal/state", "internal/text", "internal/tui", "internal/tui/theme",
 			"internal/version", "internal/xdg",
 		},
 		external: []string{"github.com/charmbracelet/x/term", "github.com/spf13/cobra"},

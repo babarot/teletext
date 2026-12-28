@@ -21,6 +21,7 @@ import (
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/release"
+	"github.com/babarot/teletext/internal/state"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui"
 	"github.com/babarot/teletext/internal/tui/theme"
@@ -130,11 +131,11 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 	if err != nil {
 		return failure{err}
 	}
-	state, err := xdg.StateDir(env)
+	dir, err := xdg.StateDir(env)
 	if err != nil {
 		return failure{err}
 	}
-	follower, file := config.Follow(path, filepath.Join(state, "config.lock"))
+	follower, file := config.Follow(path, filepath.Join(dir, "config.lock"))
 	live := config.NewLive(file.Settings)
 	if v.theme == "" && cmd.Flags().Changed("theme") {
 		return errors.New("--theme: no name is given")
@@ -183,7 +184,7 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 		defer server.Close()
 		requests = server
 	}
-	log, closeLog := openLog(state)
+	log, closeLog := openLog(dir)
 	defer closeLog()
 	log.Info("start", logging.KeyVersion, version.String())
 	root, err := os.Getwd()
@@ -196,8 +197,8 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
-		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent, opened}, Romaji: dictionary(env), OpenURL: openURL(env, opened),
-		Releases: b.releases(state), UpdateHint: func() text.Line { return release.UpdateHint(self) },
+		Root: root, Disk: disk{root}, State: state.New(filepath.Join(dir, "documents")), Editor: editors{ctx, env, lent, opened}, Romaji: dictionary(env), OpenURL: openURL(env, opened),
+		Releases: b.releases(dir), UpdateHint: func() text.Line { return release.UpdateHint(self) },
 		Requests: requests,
 	})
 	if err != nil {

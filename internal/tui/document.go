@@ -46,6 +46,7 @@ type document struct {
 
 	closed func() // called once its tab is, or nil
 
+	remembered
 	trail trail
 	// reviving is the place in the history that the document is on its way to, or
 	// nil. Until there are rows, basis is the version to begin with, if that is
@@ -82,6 +83,7 @@ type loadedMsg struct {
 	job   *job
 	stamp files.Stamp // with an error, the one there was before
 	doc   *doc.Doc
+	known *known   // or nil
 	next  *version // when there was one before that is not the same
 	err   error
 }
@@ -116,6 +118,7 @@ func (d *document) open(m *model) tea.Cmd {
 		was = d.before.doc
 	}
 	d.loading = j
+	learns := !d.learned
 	return m.background(func() tea.Msg {
 		var is files.Found
 		if d.src.Look != nil {
@@ -127,6 +130,9 @@ func (d *document) open(m *model) tea.Cmd {
 		}
 		now, err := doc.Parse(j.ctx, src)
 		msg := loadedMsg{of: d, job: j, stamp: stamp, doc: now, err: err}
+		if err == nil && learns {
+			msg.known = d.recall(j.ctx, m, now)
+		}
 		if err == nil && shown != nil && shown.Source() != now.Source() {
 			msg.next = &version{doc: now, moves: doc.Match(was, now), what: changed(shown.Source(), now.Source())}
 		}
@@ -156,6 +162,9 @@ func (d *document) onLoaded(m *model, msg loadedMsg) tea.Cmd {
 	d.err, d.stamp, d.there = nil, msg.stamp, files.Found{Stamp: msg.stamp}
 	d.failed = files.Stamp{}
 	look := d.follow(m, d.there)
+	if msg.known != nil && !d.learned {
+		d.came = msg.known
+	}
 	switch {
 	case d.rows == nil:
 		d.doc, d.unsure = msg.doc, false
@@ -235,8 +244,9 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 		rows.Refresh()
 		d.rows, d.plan = rows, p
 		d.basis = nil
+		at := d.learn(m)
 		if d.reviving == nil {
-			d.begin(m)
+			d.begin(m, at)
 			return nil
 		}
 		goes := d.resume(m)
@@ -268,6 +278,9 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 		d.code = rows.Shift(d.code)
 	})
 	if v != nil {
+		if at := d.learn(m); at != nil { // it was empty until now
+			d.arriveAt(m, at)
+		}
 		d.unsure = false
 		if d == m.doc() {
 			return tea.Batch(m.markChange(d, v.what), d.tell(m, v))
@@ -276,9 +289,14 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	return nil
 }
 
-// begin goes to where the document is to be read from.
-func (d *document) begin(m *model) {
+// begin goes to where the document is to be read from: at is where it was read the
+// last time, or nil.
+func (d *document) begin(m *model, at *been) {
 	if d.src.Heading == "" {
+		if at != nil {
+			d.arriveAt(m, at)
+		}
+		d.touched = false
 		return
 	}
 	p, ok := d.doc.Target(d.src.Heading)
@@ -292,6 +310,7 @@ func (d *document) begin(m *model) {
 	d.rows.Reveal(p)
 	d.held = &spot{at: p}
 	d.settle(m)
+	d.folds = d.rows.State().Folds
 }
 
 // findSyntax looks for the syntax of the code that is on the screen, or soon will

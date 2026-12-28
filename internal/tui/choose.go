@@ -76,6 +76,7 @@ func (m *model) bring(d *document, change func()) tea.Cmd {
 	m.unpick()
 	m.stopFollowing()
 	m.keep()
+	kept := m.keepDoc(was, nil, false)
 	var left tea.Cmd
 	if was == m.sample || slices.Contains(m.docs, was) {
 		left = was.leave(m)
@@ -93,7 +94,7 @@ func (m *model) bring(d *document, change func()) tea.Cmd {
 	m.warn(aboutHeading, text.Line{})
 	m.warn(aboutEditor, text.Line{})
 	m.warn(aboutLink, text.Line{})
-	return tea.Batch(left, d.enter(m))
+	return tea.Batch(kept, left, d.enter(m))
 }
 
 // keep takes the text off the screen that is to stay until that of the next
@@ -258,13 +259,14 @@ func (d *document) warn(m *model) {
 
 // leave has the document go to the back as it was seen last.
 func (d *document) leave(m *model) tea.Cmd {
+	if d.rows != nil {
+		at := d.reads(m)
+		d.held = &at
+	}
 	d.hasCome()
 	d.unsure, d.edited = false, nil
 	if d.aim != nil && (!d.aim.sure || d.aim.in != nil) { // else it was asked for, and is gone to later
 		d.aim = nil
-	}
-	if d.rows != nil && d.held == nil {
-		d.held = d.read(m)
 	}
 	if d.src.Look == nil {
 		return nil // it cannot be read again
@@ -273,6 +275,7 @@ func (d *document) leave(m *model) tea.Cmd {
 	if d.rows == nil && (d.doc != nil || d.err == nil) { // as if it had not been chosen
 		giveUp(&d.looking)
 		d.doc, d.err, d.found = nil, nil, map[doc.Key]bool{}
+		d.came = nil
 		d.stamp, d.there, d.tried, d.recalled = files.Stamp{}, files.Found{}, false, false
 		return nil
 	}

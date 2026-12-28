@@ -51,8 +51,9 @@ type Options struct {
 	// Root is the directory that the program was started in, and Disk where the
 	// files are that are not open. Without it only those that are open are
 	// listed.
-	Root string
-	Disk Disk
+	Root  string
+	Disk  Disk
+	State Keeper // what is known of the documents from another time, or nil
 }
 
 // Source is a document to show.
@@ -65,6 +66,9 @@ type Source struct {
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
 	Dir     string    // the full path that those of its images start from
+	// Vague tells that Path may name another document too, so that nothing may be
+	// kept by it.
+	Vague bool
 	// Images are those that come with it, by what it calls them. No file is
 	// looked for then.
 	Images map[string]string
@@ -119,6 +123,9 @@ func Run(ctx context.Context, o Options) error {
 	}
 	// What was sent to it last may have come after the renderer put it back
 	_, _ = io.WriteString(o.Out, quiet)
+	if !errors.Is(err, tea.ErrProgramPanic) { // after which nothing is sure
+		m.finishKeeping()
+	}
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
 		err = nil // it was asked to end from outside
 	}

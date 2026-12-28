@@ -321,7 +321,7 @@ func TestProgram(t *testing.T) {
 	}
 
 	p = open(t, opening{args: []string{"letter.md#later"}, home: p.home})
-	p.wants("Later", "▸ More", "config.toml has 1 mistake") // it starts all the same
+	p.wants("Later", "▾ More", "config.toml has 1 mistake") // it starts all the same, and what was unfolded is
 	p.types("q")
 	p.ends(0)
 }

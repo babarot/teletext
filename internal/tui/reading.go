@@ -67,6 +67,7 @@ func (d *document) scroll(m *model, row int) {
 	was := d.top
 	d.top = min(max(row, 0), d.maxTop(m))
 	d.held, d.aim, d.reviving = nil, nil, nil // one is on the way elsewhere now
+	d.touched = true
 	giveUp(&d.recalling)
 	if d.top != was {
 		m.bar.moved = true

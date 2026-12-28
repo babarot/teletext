@@ -74,6 +74,7 @@ type model struct {
 	asked asking
 
 	message message
+	keeping keeping
 	editing editing
 	mark    mark
 	press   press
@@ -93,7 +94,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o),
-		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests},
+		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests}, keeping: keeping{keeper: newKeeper(o.State)},
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -139,7 +140,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	asks := m.askNews()
 	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m))
+	cmd = tea.Batch(cmd, sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
 	if _, ok := msg.(drawnMsg); ok {
 		m.pictures.pace.update(began)
 	}
@@ -234,6 +235,10 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onClaimed(msg)
 	case notesMsg:
 		m.news.notes, m.news.hasNotes = msg.notes, true
+	case writtenMsg:
+		return m.onWritten(msg)
+	case tidiedMsg:
+		m.onTidied(msg)
 	case newerMsg:
 		m.onNewer(msg)
 	case askedMsg:

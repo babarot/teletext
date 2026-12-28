@@ -25,6 +25,7 @@ type document struct {
 	read    string // the path to read it by
 	file    string // that as a full one
 	heading string // to begin at, or empty
+	vague   bool   // the links before a ".." in it cannot be followed
 	stdin   bool   // it is the standard input, and has no path
 }
 
@@ -87,6 +88,7 @@ func (d *document) place() error {
 		return nil
 	}
 	if in, err = filepath.EvalSymlinks(in); err != nil {
+		d.vague = true
 		return nil //nolint:nilerr // it cannot be read now either, and that is told later
 	}
 	d.full = filepath.Join(in, name)
@@ -159,7 +161,7 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 			}
 			s.Read = once(func() (string, error) { return src, err })
 		} else {
-			s.Path, s.File, s.Dir = d.full, d.file, filepath.Dir(d.full)
+			s.Path, s.File, s.Dir, s.Vague = d.full, d.file, filepath.Dir(d.full), d.vague
 			if err = found[i].err; found[i].again {
 				s.Read, s.Look = files.At(d.read).Read, files.At(d.read).Look
 			} else {

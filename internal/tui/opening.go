@@ -104,11 +104,13 @@ func (m *model) closeMany() tea.Cmd {
 		m.docs = slices.DeleteFunc(m.docs, is)
 		m.tabs.given = slices.DeleteFunc(m.tabs.given, is)
 	})
+	var kept []tea.Cmd
 	for d := range gone {
+		kept = append(kept, m.keepDoc(d, nil, false))
 		d.drop()
 	}
 	m.nameTabs()
-	return m.say(text.Concat(text.Const("Closed "), fileCount(len(gone))))
+	return tea.Batch(tea.Batch(kept...), m.say(text.Concat(text.Const("Closed "), fileCount(len(gone)))))
 }
 
 func fileCount(n int) text.Line {
