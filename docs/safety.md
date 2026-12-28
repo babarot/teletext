@@ -1,54 +1,62 @@
-# Documents of others, and what teletext keeps
+# Security and privacy
 
-A README can come from anyone. This page tells what a document can and cannot do when you open it, what teletext writes to your disk, and what it sends over the network.
+A Markdown file can come from anyone. This page describes what a document can and cannot do when you open it, what teletext stores on your disk, and what it sends over the network.
+
+- [What a document cannot do](#what-a-document-cannot-do)
+- [What a document can do](#what-a-document-can-do)
+- [Limits](#limits)
+- [Stored files](#stored-files)
+- [Network access](#network-access)
 
 ## What a document cannot do
 
-- Run anything. There is no script in a document that runs, and `<script>` is left out. A Mermaid diagram is drawn by a program of its own, built into teletext.
-- Write to the terminal. Control characters are replaced by symbols that you can see, and so are the characters that turn the direction of the text to hide what it says. This holds for the text, the names of files and the addresses of links.
-- Open what you did not ask for. Only a link that you open yourself goes to the browser, only with `http`, `https` or `mailto`, and no shell reads its address.
-- Hold up the viewer. Pictures are drawn in a process apart. When one takes too long or too much memory, that process is ended, and the text goes on.
+- Run code. Scripts in a document are never run, and `<script>` is hidden. Mermaid diagrams are drawn by a renderer that is built into teletext.
+- Send escape sequences to the terminal. Control characters are replaced by visible symbols, and so are bidirectional control characters, which can disguise text. This applies to text, file names and link addresses.
+- Open anything on its own. Only links that you open yourself are passed to the browser, only with `http`, `https` or `mailto`, and never through a shell.
+- Block the viewer. Images are drawn in a separate process. If one takes too long or uses too much memory, that process is stopped, and you can keep reading.
 
 ## What a document can do
 
-- Have images be fetched from the web, which are on by default. The server then sees your IP address, as with a page in a browser. `images.remote = false` in the [settings](settings.md#all-settings), or `--no-remote-images` for one run, stops that. The flag holds until you change `images.remote`, or drop the changes with `r` in the settings. Both stop nothing but the images: a released build still asks for new versions, unless `release.check = false` is set too.
-- Show an image from your disk, when it names one. It is shown to you and sent to nobody.
+- Load images from the web. This is on by default, and lets the server see your IP address, as when you visit a web page. To turn it off, set `images.remote = false` in the [settings](settings.md#all-settings), or use `--no-remote-images` for a single run.
+- Show an image from your disk if it refers to one. The image is only shown to you and not sent anywhere.
 
-An image from the web is only fetched from the public internet. An address of your own machine or a private one, as those in a home network, is refused, also when a name or a redirect leads there. Because of that check, no proxy is used for images. The request says that it is from teletext and which formats it can draw, and has no cookies and no page it came from. An SVG cannot load anything else.
+The flag applies until you change `images.remote` or revert your changes with `r` in the settings. Both the setting and the flag only stop images. Release builds still check for new versions unless you also set `release.check = false`.
+
+Images are only fetched from the public internet. Addresses of your own machine and private addresses, such as those in a home network, are refused, even if a host name or a redirect leads to them. For this reason, proxies are not used for images. Requests identify teletext and the image formats it supports, but contain no cookies and no referrer. SVG images cannot load other resources.
 
 ## Limits
 
-| What | Limit | Beyond it |
+| What | Limit | If exceeded |
 |---|---|---|
-| A file | 8 MB or 50,000 lines | shown as it is written |
+| File | 8 MB or 50,000 lines | shown as source |
 | | 64 MB | not opened |
-| One block, such as a paragraph or a table | 64 KB | shown as it is written |
-| Quotes and lists in each other | 12 levels | shown as they are written |
-| A table | about 40,000 cells, and 400,000 in all tables | shown as it is written |
-| An image | 100 MB, and 50 million pixels if it is not an SVG | not drawn |
-| An image from the web | 10 MB and 10 seconds | not drawn |
-| Drawing one picture | 10 seconds | its source is shown |
+| Single block, such as a paragraph or a table | 64 KB | shown as source |
+| Nested quotes and lists | 12 levels | shown as source |
+| Table | about 40,000 cells, and 400,000 in all tables | shown as source |
+| Image | 100 MB, and 50 million pixels unless it is an SVG | not drawn |
+| Image from the web | 10 MB and 10 seconds | not drawn |
+| Drawing one image | 10 seconds | source shown instead |
 
-## What teletext keeps
+## Stored files
 
-These files are in `~/.local/state/teletext`, or in `$XDG_STATE_HOME/teletext`. Only your user can read them. You can delete any of them while teletext is not running; what is lost is told here.
+teletext stores these files in `~/.local/state/teletext`, or `$XDG_STATE_HOME/teletext` if that variable is set to an absolute path. Only your user can read them. You can delete any of them while teletext is not running, but you lose what is described here.
 
-| File | What is in it |
+| File | Contents |
 |---|---|
-| `documents/` | a file for each document you read: its path, when you last read it, the place you were at, what you folded, and your bookmarks. The text is not in it, only checksums of it. |
-| `logs/teletext.log` | when teletext started and ended, and what went wrong, with the paths of files. What a document says and what you search for are never in it. |
-| `release.json`, `last_version` | which version is the latest, when teletext last asked, and which ones you were told of |
-| `known_settings` | the names of the settings there were, to tell which are new |
-| `*.lock` | nothing, they are for several teletext at once |
-| `documents/*.broken` | one of those files that could not be read, put aside |
+| `documents/` | one file per document: its path, when you last read it, your position, folded sections and bookmarks. It contains checksums of the text, but not the text itself. |
+| `logs/teletext.log` | when teletext started and exited, and errors, including file paths. It never contains document text or search terms. |
+| `release.json`, `last_version` | the latest known version, the time of the last check, and the versions you have been told about |
+| `known_settings` | the names of known settings, to detect new ones |
+| `*.lock` | empty files that coordinate several running instances |
+| `documents/*.broken` | backups of files in `documents/` that could not be read |
 
-The place is kept for the last 1,000 documents or a few more. One with a bookmark is not forgotten. When the log is over 10 MB at the start of teletext, a new one is begun, and three old ones are kept.
+teletext remembers the 1,000 most recently read documents, or slightly more. Documents with bookmarks are never removed. If the log is over 10 MB when teletext starts, a new one is started, and the three previous logs are kept.
 
-The settings are in `~/.config/teletext/config.toml`, in `$XDG_CONFIG_HOME/teletext/config.toml`, or in the file that `--config` names. It is only written when you save in the settings, and made when you open it in your editor from there or with `teletext config edit`. With `--socket`, there are a socket and a `.lock` file at that path while teletext runs.
+Settings are stored in `~/.config/teletext/config.toml`, in `$XDG_CONFIG_HOME/teletext/config.toml`, or in the file given with `--config`. teletext only writes to this file when you save in the settings. It creates the file if needed when you open it in your editor, from the settings or with `teletext config edit`. With `--socket`, a socket and a `.lock` file exist at that path while teletext is running.
 
-## What goes over the network
+## Network access
 
-- The images from the web in the documents you open, as told above. `images.remote = false` or `--no-remote-images` stops them.
-- Once a day, the question whether there is a new version: a released build asks `github.com` which release is the latest. When you open "What's new" while there is a newer one, its notes are fetched from GitHub. The requests say nothing about you or your documents. `release.check = false` stops both.
+- Images from the web in the documents you open, as described above. Turn this off with `images.remote = false` or `--no-remote-images`.
+- A check for a new version, once a day. Release builds ask `github.com` for the latest release. If you open "What's new" when there is a newer version, its release notes are fetched from GitHub. These requests contain nothing about you or your documents. Turn both off with `release.check = false`.
 
-A build from the source, `go install` among them, does not ask. teletext never replaces itself: it tells you once that a new version came out, and `?` tells how to get it.
+Builds from source, including `go install`, do not check for new versions. teletext never updates itself. It tells you once when a new version is out, and `?` shows how to get it.

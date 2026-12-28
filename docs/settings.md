@@ -1,57 +1,57 @@
 # Settings
 
-The settings are in `~/.config/teletext/config.toml`, or in `$XDG_CONFIG_HOME/teletext/config.toml`. teletext runs without the file, and what is not in it has its default. `--config` names another file for one run.
+Settings are stored in `~/.config/teletext/config.toml`, or `$XDG_CONFIG_HOME/teletext/config.toml` if that variable is set to an absolute path. The file is optional, and any setting that is not in it uses its default. Use `--config` to run teletext with another file.
 
-A teletext that runs follows the file, so a change is there as soon as you save it. Only what changed in the file takes effect: a value that you try on the screen stays.
+A running teletext picks up changes to the file as soon as you save it. Only the settings that changed in the file are applied, so values you are trying out in the viewer are kept.
 
-- [Changing them on the screen](#changing-them-on-the-screen)
-- [On the command line](#on-the-command-line)
+- [Changing settings in the viewer](#changing-settings-in-the-viewer)
+- [Config commands](#config-commands)
 - [All settings](#all-settings)
-- [Keys](#keys)
-- [A theme of your own](#a-theme-of-your-own)
+- [Key bindings](#key-bindings)
+- [Custom themes](#custom-themes)
 - [Fonts](#fonts)
 - [Editor and browser](#editor-and-browser)
 
-## Changing them on the screen
+## Changing settings in the viewer
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="demo/settings-light.gif">
   <img src="demo/settings-dark.gif" alt="The settings are open over a document: the theme and the headings change while the text stays in sight, and the values are saved">
 </picture>
 
-`,` opens the settings that are a choice of a few. The text stays in sight, and changes with them.
+Press `,` to open the settings that have a fixed set of choices. The text stays visible and updates as you change them.
 
-| In the settings | What it does |
+| In the settings | Action |
 |---|---|
-| `j` `k` | choose a setting |
+| `j` `k` | select a setting |
 | `h` `l` or `enter` | change its value |
-| `s` | save what you changed |
-| `r` | drop what you changed and did not save |
-| `p` | show a sample that has one of everything, and return from it |
-| `e` | open the file in your editor |
-| `esc` | close the settings; what you changed lasts until teletext quits |
+| `s` | save your changes |
+| `r` | revert unsaved changes |
+| `p` | switch between the document and a sample with one of everything |
+| `e` | open the config file in your editor |
+| `esc` | close the settings. Unsaved changes last until teletext exits. |
 
-A `●` marks a value that is not saved. What the flags `--theme`, `--width` and `--no-remote-images` set counts as such a value too, and so does the width that `<` and `>` change, so `s` can save them.
+Unsaved values are marked with `●`. This includes values set by `--theme`, `--width` and `--no-remote-images`, and the width set with `<` and `>`, so you can save those with `s` as well.
 
-Saving writes only the values that you changed. Your comments and everything else in the file stay. When the file cannot be written, as one in the Nix store, teletext shows the lines to add by hand, and `y` copies them.
+Saving writes only the values you changed. Comments and everything else in the file are kept. If the file is not writable, for example because it is in the Nix store, teletext shows the lines to add yourself, and `y` copies them.
 
-## On the command line
+## Config commands
 
-| Command | What it does |
+| Command | Description |
 |---|---|
-| `teletext config edit` | opens the file in your editor, and checks it afterwards. It makes the file when there is none, except one that `--config` names. |
-| `teletext config check` | prints the mistakes in the file, and exits with 1 when there is one |
-| `teletext config show` | prints the settings in effect, or with `--diff` those that are not at their default |
-| `teletext config reference` | prints what each setting does and its default |
-| `teletext config schema` | prints the JSON Schema |
+| `teletext config edit` | open the config file in your editor and check it afterwards. Creates the file if it does not exist, unless it is given with `--config`. |
+| `teletext config check` | print the mistakes in the file, and exit with 1 if there are any |
+| `teletext config show` | print the current settings, or only those that differ from the defaults with `--diff` |
+| `teletext config reference` | print all settings with their descriptions and defaults |
+| `teletext config schema` | print the JSON Schema |
 
-The first line of a file that teletext makes names that schema. An editor with a language server for TOML that reads `#:schema` completes and checks the file by it. The schema comes with each release.
+Config files created by teletext start with a `#:schema` line. Editors with a TOML language server that supports it use the schema for completion and validation. The schema is published with each release.
 
-A mistake never keeps teletext from starting. The setting with the mistake has its default, or stays as it was in a teletext that runs, and the others are used. When the file is not TOML at all, as with a quote that is missing, that goes for all of them. The last row of the screen tells how many mistakes there are, `,` tells the first ones, and `teletext config check` all of them.
+A mistake in the file never keeps teletext from starting. Only the setting with the mistake is ignored: it uses its default, or keeps its previous value if teletext is already running. If the file is not valid TOML, for example because of a missing quote, this applies to all settings. The bottom row shows the number of mistakes, `,` lists the first ones, and `teletext config check` lists them all.
 
 ## All settings
 
-The name of a setting is its table and its key. The first three are in no table, and have to be above all tables of the file:
+A name such as `code.wrap` stands for the key `wrap` in the table `[code]`. The first three settings do not belong to a table and must come before all tables in the file:
 
 ```toml
 scrollbar = "always"
@@ -61,43 +61,43 @@ wrap = false
 ```
 
 <!-- settings:start -->
-| Setting | Default | What it does |
+| Setting | Default | Description |
 |---|---|---|
-| `front_matter` | `"folded"` | the YAML or TOML at the top of a document: `folded` to one line, `shown` or `hidden` |
-| `scrollbar` | `"auto"` | `auto` shows it while the text moves, `always` and `never` do what they say. A press on the last column moves the text also while nothing is seen there, but not with `never`. |
-| `end_space` | `true` | leave space below the end of a document, so that its last lines can be read higher up |
-| `theme.mode` | `"auto"` | `auto` follows the background of the terminal, also when that changes; `dark` and `light` always take the theme for that background |
-| `theme.dark` | `"terminal"` | the theme on a dark background: `terminal`, which has the colors of the terminal itself, `github-dark`, `catppuccin-mocha`, `tokyonight`, `gruvbox-dark`, `nord`, or [one of your own](#a-theme-of-your-own) |
-| `theme.light` | `"terminal"` | the theme on a light background: `terminal`, `github-light`, `catppuccin-latte`, `tokyonight-day`, `gruvbox-light`, or one of your own |
-| `text.width` | `100` | the columns of the text at most: a whole number, 20 or more, or `"full"` for the whole screen |
-| `text.align` | `"center"` | where the text is on a wider screen: `left` or `center` |
-| `text.spacing` | `"normal"` | the blank lines between blocks: `compact` has them only above headings, `normal` has one, `relaxed` two |
-| `text.headings` | `"underline"` | how headings look: `underline` has a line below those of the first two levels, `band` a ground of their own, `hashes` the # before them, and `plain` has them only bold |
-| `text.urls` | `false` | show the URL after a link |
-| `code.frame` | `"bar"` | what is around code: a `bar` at its left, a `box`, a `fill` of its own, or `none` |
-| `code.numbers` | `false` | number the lines of code |
-| `code.wrap` | `true` | wrap long lines of code. Without it they are cut, and scroll sideways. |
-| `table.frame` | `"grid"` | the lines of a table: `grid` has all, `lines` those at its top, below its head and at its bottom, `none` has none |
-| `details.start` | `"auto"` | how `<details>` are at first: `auto` opens those that the document says are open, `open` opens all, `closed` none |
-| `images.size` | `"normal"` | the size of diagrams and math, which goes with that of the font of the terminal: `small`, `normal` or `large` |
-| `images.remote` | `true` | get images from the web |
-| `files.view` | `"tabs"` | how to go from file to file: `tabs` at the top, a `sidebar` with a tree, which stays if there are 72 columns or more, or an `overlay`, where the button of the files opens the tree over the text |
-| `files.open_in` | `"new_tab"` | where a file opens that you choose in the tree or a list: `new_tab` or `same_tab` |
-| `tabs.show` | `"always"` | `always` shows the tabs, `auto` when there are two or more |
-| `tabs.sort` | `"none"` | the order of the tabs at first: `none` has them as they were given, `name` sorts them |
-| `release.check` | `true` | ask GitHub once a day whether there is a new version, in a released build, see [safety.md](safety.md#what-goes-over-the-network) |
-| `fonts.latin` | `""` | the font of diagrams, see [Fonts](#fonts) |
-| `fonts.japanese` | `""` | the font of the Japanese in diagrams and formulas |
-| `open.editor` | `""` | the command that opens a file at a line, see [Editor and browser](#editor-and-browser) |
-| `open.url` | `""` | the command that opens a URL |
-| `search.migemo_dict` | `""` | the dictionary for [finding Japanese by Latin letters](usage.md#japanese-by-latin-letters), as a full path or one from `~/`. Empty, there is no such search. |
+| `front_matter` | `"folded"` | how to show YAML or TOML front matter: `folded` to one line, `shown` or `hidden` |
+| `scrollbar` | `"auto"` | when to show the scrollbar: `auto` while scrolling, `always` or `never`. With `auto` you can click its column even while it is hidden, but not with `never`. |
+| `end_space` | `true` | leave space after the end of a document, so that the last lines can be scrolled up |
+| `theme.mode` | `"auto"` | `auto` follows the terminal background, even when it changes. `dark` and `light` always use the dark or the light theme. |
+| `theme.dark` | `"terminal"` | theme for dark backgrounds: `terminal` (uses the terminal's own colors), `github-dark`, `catppuccin-mocha`, `tokyonight`, `gruvbox-dark`, `nord`, or a [custom theme](#custom-themes) |
+| `theme.light` | `"terminal"` | theme for light backgrounds: `terminal`, `github-light`, `catppuccin-latte`, `tokyonight-day`, `gruvbox-light`, or a custom theme |
+| `text.width` | `100` | maximum text width in columns: a whole number, 20 or more, or `"full"` for the whole screen |
+| `text.align` | `"center"` | position of the text on wider screens: `left` or `center` |
+| `text.spacing` | `"normal"` | blank lines between blocks: `compact` only above headings, `normal` one, `relaxed` two |
+| `text.headings` | `"underline"` | heading style: `underline` below the first two levels, `band` with a background color, `hashes` with the # characters, or `plain` for bold only |
+| `text.urls` | `false` | show the URL after a link, unless the link text already shows it |
+| `code.frame` | `"bar"` | code block style: a `bar` on the left, a `box`, a `fill` with a background color, or `none` |
+| `code.numbers` | `false` | show line numbers in code blocks |
+| `code.wrap` | `true` | wrap long lines of code. If off, they are cut off and can be scrolled horizontally. |
+| `table.frame` | `"grid"` | table borders: `grid` for all, `lines` for the top, the bottom and below the header, or `none` |
+| `details.start` | `"auto"` | initial state of `<details>`: `auto` follows the document, `open` unfolds all, `closed` folds all |
+| `images.size` | `"normal"` | size of diagrams and math, relative to the terminal font: `small`, `normal` or `large` |
+| `images.remote` | `true` | fetch images from the web |
+| `files.view` | `"tabs"` | how to switch files: `tabs` at the top, a permanent `sidebar` with the file tree (needs at least 72 columns), or an `overlay`, where the Files button opens the tree over the text |
+| `files.open_in` | `"new_tab"` | where to open files selected in the tree or a list: `new_tab` or `same_tab` |
+| `tabs.show` | `"always"` | show the tabs `always`, or with `auto` only if there are two or more |
+| `tabs.sort` | `"none"` | initial tab order: `none` as given on the command line, or by `name` |
+| `release.check` | `true` | check GitHub for a new version once a day. Release builds only, see [Network access](safety.md#network-access). |
+| `fonts.latin` | `""` | font for diagrams, see [Fonts](#fonts) |
+| `fonts.japanese` | `""` | font for Japanese text in diagrams and math |
+| `open.editor` | `""` | command to open a file at a line, see [Editor and browser](#editor-and-browser) |
+| `open.url` | `""` | command to open a URL |
+| `search.migemo_dict` | `""` | dictionary for [Japanese search by romaji](usage.md#japanese-search-by-romaji), as an absolute path or starting with `~/`. If empty, this search is off. |
 <!-- settings:end -->
 
-There are no settings in the environment.
+Settings cannot be set with environment variables.
 
-## Keys
+## Key bindings
 
-Each action has a list of keys, and `[]` leaves it without one:
+Each action takes a list of keys. Use `[]` to remove its keys:
 
 ```toml
 [keys]
@@ -106,12 +106,14 @@ sort_tabs = []
 whats_new = ["ctrl+n"]
 ```
 
-A key is a character, or a name such as `space`, `pgup`, `home` or `f1`, with `ctrl+`, `alt+` or `shift+` before it. A letter with `shift` alone is written as the capital, `A`, and one with more as `ctrl+shift+a`. `?` shows the keys as they are now, with a `●` at those that you changed. When two actions want the same key, `,` tells so, and an action that cannot have its key has its default ones, or those it had before in a teletext that runs.
+A key is a character or a name such as `space`, `pgup`, `home` or `f1`, optionally with `ctrl+`, `alt+` or `shift+` in front. For `shift` with a letter, write the capital letter, such as `A`. With other modifiers, write `ctrl+shift+a`.
 
-These are the actions with their default keys. One without a key is found by its name with `:`.
+Press `?` to see the current key bindings, with `●` marking those you changed. If two actions use the same key, `,` shows the conflict, and an action that cannot have its key falls back to its default keys, or to its previous ones if teletext is already running.
+
+These are all actions with their default keys. Actions without a key can be run by name with `:`.
 
 <!-- keys:start -->
-| Action | Keys | What it does |
+| Action | Keys | Description |
 |---|---|---|
 | `down` | `j` `down` | Down one line |
 | `up` | `k` `up` | Up one line |
@@ -155,11 +157,11 @@ These are the actions with their default keys. One without a key is found by its
 | `quit` | `q` | Quit |
 <!-- keys:end -->
 
-`enter`, `esc` and `ctrl+c` cannot be given to another action. `ctrl+c` quits at once, wherever you are.
+`enter`, `esc` and `ctrl+c` cannot be reassigned. `ctrl+c` always quits immediately.
 
-## A theme of your own
+## Custom themes
 
-A theme is a table below `themes`, with the name you choose. `base` is the built-in theme that it is made from, `terminal` when you leave it out. Then come the colors that are to be different. Name it in `theme.dark`, `theme.light` or both:
+Define a theme as a table under `themes`, with a name of your choice. `base` is the built-in theme to start from (`terminal` if omitted), followed by the colors to override. Then use the name in `theme.dark`, `theme.light` or both:
 
 ```toml
 [theme]
@@ -171,33 +173,33 @@ heading = "#ff9e64"
 tab_active_bg = "#7aa2f7"
 ```
 
-It is then among the choices of `,` as well, and `teletext --theme mine README.md` uses it for one run. Keep teletext open beside your editor: each time you save the file, the colors change.
+The theme also appears in the settings (`,`), and you can use it for a single run with `teletext --theme mine README.md`. To see your changes as you work, keep teletext open next to your editor: the colors update each time you save the file.
 
-A color is written as `#` and six digits, in quotes. These can be set:
+Colors are written as `#` and six hex digits, in quotes. These colors can be set:
 
 <!-- colors:start -->
-| Color | What it is for | When it is left out |
+| Color | Used for | Default |
 |---|---|---|
-| `text` `background` | the text and the ground of the whole screen | that of `base` |
-| `heading` | headings, and what else stands out, such as the chosen tab | that of `base` |
-| `link` | links | that of `base` |
-| `muted` | what matters less, such as comments in code | that of `base` |
-| `code` | code in a sentence | that of `base` |
-| `keyword` `string` `number` `function` | the parts of code | that of `base` |
-| `tab_active` `tab_active_bg` | the chosen tab: its text and its ground | the background on the color of headings |
-| `tab` `tab_bg` | the other tabs | the muted color, on no ground |
-| `button` `button_bg` | the button of the files | the text, on a mix of background and text |
-| `selected` `selected_bg` | the chosen row of a list | the text, on a mix of background and text |
-| `line` | frames, rules and the scrollbar | a mix of background and text |
+| `text` `background` | text and background of the whole screen | from `base` |
+| `heading` | headings and other accents, such as the active tab | from `base` |
+| `link` | links | from `base` |
+| `muted` | less important text, such as comments in code | from `base` |
+| `code` | inline code | from `base` |
+| `keyword` `string` `number` `function` | syntax highlighting | from `base` |
+| `tab_active` `tab_active_bg` | text and background of the active tab | the background color on the heading color |
+| `tab` `tab_bg` | text and background of the other tabs | the muted color, without a background |
+| `button` `button_bg` | text and background of the Files button | the text color on a mix of background and text |
+| `selected` `selected_bg` | text and background of the selected row in a list | the text color on a mix of background and text |
+| `line` | borders, rules and the scrollbar | a mix of background and text |
 <!-- colors:end -->
 
-A text color that you leave out is chosen so that it can be read on its ground. One that you set is used as it is.
+If you do not set a text color, teletext picks one that is readable on its background. Colors that you set are used as they are.
 
-The `github-dark` and `github-light` themes look like github.com in more than their colors: with a rule across the page below headings, while `text.headings` is `underline`, and with a ground for code, while `code.frame` is `bar`.
+The `github-dark` and `github-light` themes also follow the layout of github.com: headings have a rule across the page if `text.headings` is `underline`, and code blocks have a background color if `code.frame` is `bar`.
 
 ## Fonts
 
-The text has the font of your terminal. Only what is inside of diagrams and formulas has fonts of its own:
+Text uses the font of your terminal. These settings are only for text inside diagrams and math:
 
 ```toml
 [fonts]
@@ -205,19 +207,22 @@ latin = "Avenir Next"
 japanese = "IBM Plex Sans JP"
 ```
 
-`fonts.latin` is for diagrams, and for the Japanese in them as well when that font has it. Empty, it is Helvetica or Arial, or else a font that the system has. `fonts.japanese` is for the Japanese that `fonts.latin` does not have, in diagrams and in formulas. Empty, it is IBM Plex Sans JP or Hiragino Kaku Gothic, or else a font that the system has. When there is no font of the name you set, teletext tells so and uses the one it would use without the setting. Formulas have a font of their own, which comes with teletext.
+- `fonts.latin` is used for diagrams, including Japanese text if the font has it. The default is Helvetica or Arial, or another system font if neither is installed.
+- `fonts.japanese` is used for Japanese text that `fonts.latin` does not cover, in diagrams and math. The default is IBM Plex Sans JP or Hiragino Kaku Gothic, or another system font if neither is installed.
+
+If a font is not found, teletext tells you and uses the default. Math itself uses a font that is built into teletext.
 
 ## Editor and browser
 
-`e` opens the file with `open.editor`, or else with `$VISUAL` or `$EDITOR`. teletext knows how to tell the line to the common editors. For another one, say where the file and the line go:
+`e` opens the file with `open.editor`, or else with `$VISUAL` or `$EDITOR`. teletext knows how to pass the line number to common editors. For other editors, use `{file}` and `{line}` in the command:
 
 ```toml
 [open]
 editor = "code -g {file}:{line}"
 ```
 
-The command is run by a shell. In quotes with other words, as in `sh -c '…'`, write `"$TELETEXT_FILE"` and `"$TELETEXT_LINE"`, with the double quotes, in place of `{file}` and `{line}`. For `teletext config edit`, `$VISUAL` and `$EDITOR` come first.
+The command is run by a shell. Inside a quoted script, such as `sh -c '…'`, use `"$TELETEXT_FILE"` and `"$TELETEXT_LINE"`, including the double quotes, instead of `{file}` and `{line}`. `teletext config edit` tries `$VISUAL` and `$EDITOR` before `open.editor`.
 
-`open.url` opens a web address, with `{url}` where it goes, or at the end when there is no `{url}`. No shell reads this command. Empty, it is `open` on macOS and `xdg-open` on Linux, or `rex open` inside Rex, which opens it on the machine that you look at.
+`open.url` is the command to open web addresses. `{url}` is replaced by the address, which is added at the end if there is no `{url}`. This command is not run by a shell. The default is `open` on macOS and `xdg-open` on Linux. Inside Rex it is `rex open`, which opens the address on the machine you are using.
 
-Both are only read from your own config file, and not from one that `--config` names. So nobody can have a command run by giving you a config file.
+For security, both settings are only read from your own config file, never from a file given with `--config`. This way, a config file from someone else cannot run commands.

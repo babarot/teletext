@@ -12,16 +12,16 @@ teletext is made for reading, for a long time and in Japanese as much as in Engl
 ## Features
 
 - **Mermaid diagrams, math and images** drawn in place, without Node.js or a browser ([supported terminals](#supported-terminals))
-- **GitHub Flavored Markdown**: tables, task lists, alerts, footnotes, and HTML such as `<details>` ([full list](docs/usage.md#what-it-reads))
+- **GitHub Flavored Markdown**: tables, task lists, alerts, footnotes, and HTML such as `<details>` ([full list](docs/usage.md#supported-markdown))
 - **Live reload** that keeps your place and marks what changed
 - **Tabs, a file finder and a file tree** for reading many files
 - **Search and outline**, and links between files with back and forward
 - **Bookmarks and reading position** saved for each file
-- **Themes and settings** with a live preview, and [themes of your own](docs/settings.md#a-theme-of-your-own)
+- **Themes and settings** with a live preview, and [themes of your own](docs/settings.md#custom-themes)
 - **Editor integration**: open the file at the line you are reading
-- **Mouse support**, and a [layout for narrow screens](docs/usage.md#on-a-phone) such as phones
-- **Japanese line breaking**, and search by romaji with a [Migemo dictionary](docs/usage.md#japanese-by-latin-letters)
-- **Scriptable**: open files in a running viewer with [`teletext open`](docs/usage.md#opening-a-file-from-outside)
+- **Mouse support**, and a [layout for narrow screens](docs/usage.md#narrow-screens) such as phones
+- **Japanese line breaking**, and search by romaji with a [Migemo dictionary](docs/usage.md#japanese-search-by-romaji)
+- **Scriptable**: open files in a running viewer with [`teletext open`](docs/usage.md#opening-files-from-scripts)
 
 ## Install
 
