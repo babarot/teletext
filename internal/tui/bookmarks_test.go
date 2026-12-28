@@ -25,6 +25,7 @@ func parts(name string, n int) string {
 }
 
 func TestBookmarks(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	src := parts("Part", 9)
 	disk := all(kept.keeps, beside("/k/b.md", parts("Other", 9)), among("c.md", parts("Third", 9)), func(x setup) { x.options.Sources[0].Dir = "/k" })
@@ -92,6 +93,7 @@ func TestBookmarks(t *testing.T) {
 
 // TestBookmarksOfOthers goes to those of files that are not open.
 func TestBookmarksOfOthers(t *testing.T) {
+	t.Parallel()
 	for _, how := range []string{"new_tab", "same_tab"} {
 		t.Run(how, func(t *testing.T) {
 			kept := newMemory(t)
@@ -136,6 +138,7 @@ func TestBookmarksOfOthers(t *testing.T) {
 // TestBookmarksMove has the document change, and the bookmarks be at the same
 // text.
 func TestBookmarksMove(t *testing.T) {
+	t.Parallel()
 	kept, src := newMemory(t), parts("Part", 9)
 	in(t, 100, 24, src, kept.keeps, func(x *world) {
 		x.keys("]", "]", "]", "j", "j", "m")
@@ -172,6 +175,7 @@ func TestBookmarksMove(t *testing.T) {
 // TestBookmarksBehind goes to one in a tab whose file has changed since it was
 // seen.
 func TestBookmarksBehind(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	in(t, 100, 24, parts("Part", 9), all(kept.keeps, beside("/k/b.md", parts("Other", 9))), func(x *world) {
 		x.keys("]", "]", "m", "g", "tab")
@@ -187,6 +191,7 @@ func TestBookmarksBehind(t *testing.T) {
 
 // TestBookmarkInFold is for what is folded away, and for the settings at the top.
 func TestBookmarkInFold(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	src := "---\ntitle: One\n---\n\nWords\n\n<details><summary>More</summary>\n\nHidden words\n\n</details>\n\n" + sentences(0, 40)
 	in(t, 100, 24, src, all(kept.keeps, with(t, "front_matter", "folded")), func(x *world) {
@@ -211,6 +216,7 @@ func TestBookmarkInFold(t *testing.T) {
 
 // TestTwoWithBookmarks has another teletext add and take away some.
 func TestTwoWithBookmarks(t *testing.T) {
+	t.Parallel()
 	kept, src := newMemory(t), parts("Part", 9)
 	in(t, 100, 24, src, kept.keeps, func(x *world) {
 		x.keys("]", "m")
@@ -244,6 +250,7 @@ func TestTwoWithBookmarks(t *testing.T) {
 // TestBookmarkRefused tells why there is none, and has those that cannot be
 // written be there for as long as the program runs.
 func TestBookmarkRefused(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name, says string
 		change     func(kept *memoryOf, s *Source)
@@ -275,6 +282,7 @@ func TestBookmarkRefused(t *testing.T) {
 
 // TestSlowBookmarks opens the list with what is known while the rest is read.
 func TestSlowBookmarks(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	in(t, 100, 24, parts("Part", 9), all(kept.keeps, among("c.md", parts("Third", 9))), func(x *world) {
 		x.do(x.m.openFile("/k/c.md"))
@@ -321,6 +329,7 @@ func TestSlowBookmarks(t *testing.T) {
 
 // TestBookmarksNarrow adds one and goes there with a finger.
 func TestBookmarksNarrow(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	in(t, 48, 40, parts("Part", 9), kept.keeps, func(x *world) {
 		run := func(name string) {
@@ -352,6 +361,7 @@ func TestBookmarksNarrow(t *testing.T) {
 
 // TestEveryAction does all there is, on a wide and on a narrow screen.
 func TestEveryAction(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{48, 150} {
 		for _, d := range keymap.CommandDefs() {
 			t.Run(fmt.Sprint(w, " ", d.Action), func(t *testing.T) {
@@ -375,6 +385,7 @@ func TestEveryAction(t *testing.T) {
 // TestAskedReadsOn has another process open documents that were read before, one
 // that has no tab and one that has, with a heading and without.
 func TestAskedReadsOn(t *testing.T) {
+	t.Parallel()
 	kept, was := newMemory(t), ""
 	src := parts("Part", 9)
 	in(t, 100, 24, src, all(kept.keeps, func(x setup) { x.options.Sources[0].Path, x.options.Sources[0].File = "/k/b.md", "/k/b.md" }), func(x *world) {

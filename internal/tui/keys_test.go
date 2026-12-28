@@ -10,6 +10,7 @@ import (
 )
 
 func TestKeyList(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{48, 76, 150} {
 		in(t, w, 44, story(40), all(plain, beside("/k/b.md", "# Beside\n")), func(x *world) {
 			x.keys("j", "j", "?")
@@ -51,6 +52,7 @@ func TestKeyList(t *testing.T) {
 // TestKeyListIsWhole has all actions that do something, with the real table of
 // them: a pair of which one is missing would be told as two.
 func TestKeyListIsWhole(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 200, "text\n", nil, func(x *world) {
 		for _, g := range keymap.Listed() {
 			n := 0
@@ -86,6 +88,7 @@ func TestKeyListIsWhole(t *testing.T) {
 
 // TestKeysOfLists has the keys that the lists tell of be in the list of keys.
 func TestKeysOfLists(t *testing.T) {
+	t.Parallel()
 	other := map[string]string{
 		"y": "it is there only while the settings cannot be saved, and told there",
 		"z": "it is for the list of keys, and told there",
@@ -115,6 +118,7 @@ func TestKeysOfLists(t *testing.T) {
 
 // TestKeyListFollowsTheFile has the keys and the mistakes of the config file.
 func TestKeyListFollowsTheFile(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 60, "text\n", nil, func(x *world) {
 		x.keys("?")
 		x.hasNot("●", "config.toml")
@@ -139,6 +143,7 @@ func TestKeyListFollowsTheFile(t *testing.T) {
 
 // TestKeyListStays has the same be read in it on a screen of another width.
 func TestKeyListStays(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 30, story(40), nil, func(x *world) {
 		x.keys("?", "z")
 		first := func() string {

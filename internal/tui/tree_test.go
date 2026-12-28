@@ -40,6 +40,7 @@ func (x *world) isTree(want string) {
 }
 
 func TestSide(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 24, "# The start\n", all(notes(24), with(t, "files.view", "sidebar")), func(x *world) {
 		x.pass(time.Second)
 		if n := x.folder.listed("/k"); n != 1 {
@@ -89,6 +90,7 @@ func TestSide(t *testing.T) {
 
 // TestTreeRun folds a long run of files, but for those that are open.
 func TestTreeRun(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 40, "# The start\n", all(beside("/k/notes/2026-12.md", "# Open\n", "/k/notes/odd.txt", "no Markdown\n"), notes(24), with(t, "files.view", "sidebar")), func(x *world) {
 		x.clickOn("▸ notes/")
 		x.has("▾ notes/")
@@ -121,6 +123,7 @@ func TestTreeRun(t *testing.T) {
 
 // TestTreeReveals has the file on the screen be in sight, whatever is folded.
 func TestTreeReveals(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 24, "# The start\n", all(beside("/k/guide/deep/er.md", "# Deeper\n", "/elsewhere/b.md", "# Other\n", "/k/.git/c.md", "# Hidden\n"),
 		notes(24), with(t, "files.view", "sidebar")), func(x *world) {
 		x.folder.wait = func() time.Duration { return 300 * time.Millisecond }
@@ -151,6 +154,7 @@ func TestTreeReveals(t *testing.T) {
 // TestTreeAgain has the tree follow the disk, also where the terminal does not
 // tell that it is looked at again.
 func TestTreeAgain(t *testing.T) {
+	t.Parallel()
 	for name, again := range map[string]func(x *world){
 		"the terminal tells": func(x *world) { x.send(tea.FocusMsg{}) },
 		"the key":            func(x *world) { x.keys("esc", "f") },
@@ -186,6 +190,7 @@ func TestTreeAgain(t *testing.T) {
 // TestTreeKeepsLost has a file that was taken away stay in the tree while it is
 // open.
 func TestTreeKeepsLost(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 24, "# The start\n", all(notes(3), with(t, "files.view", "sidebar")), func(x *world) {
 		x.disk.lose(errGone)
 		x.send(tea.FocusMsg{})
@@ -199,6 +204,7 @@ func TestTreeKeepsLost(t *testing.T) {
 }
 
 func TestTreeNotes(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 24, "# The start\n", all(notes(3), with(t, "files.view", "sidebar")), func(x *world) {
 		x.clickOn("▸ empty/")
 		x.has("No Markdown files")
@@ -234,6 +240,7 @@ func TestTreeNotes(t *testing.T) {
 
 // TestSideEdge drags the edge of the column, and the same text stays the first.
 func TestSideEdge(t *testing.T) {
+	t.Parallel()
 	in(t, 130, 20, story(60), notes(24), func(x *world) {
 		x.sets("[files]\nview = \"sidebar\"\n")
 		x.to("Paragraph 25.")
@@ -276,6 +283,7 @@ func TestSideEdge(t *testing.T) {
 }
 
 func TestSideNarrow(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 40, "# The start\n", all(beside("/k/b.md", "# Beside\n"), notes(24), with(t, "files.view", "sidebar")), func(x *world) {
 		x.hasNot("≡ Files")
 		x.keys("f")
@@ -297,6 +305,7 @@ func TestSideNarrow(t *testing.T) {
 }
 
 func TestSideScrolls(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 12, story(60), all(notes(24), with(t, "files.view", "sidebar")), func(x *world) {
 		x.clickOn("▸ notes/")
 		x.clickOn("⋯ 19 more")
@@ -324,6 +333,7 @@ func TestSideScrolls(t *testing.T) {
 }
 
 func TestOverlay(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 24, "# The start\n", all(notes(24), with(t, "files.view", "overlay", "tabs.show", "always")), func(x *world) {
 		x.clickOn("≡ Files")
 		x.pass(time.Second)
@@ -349,6 +359,7 @@ func TestOverlay(t *testing.T) {
 
 // TestChooseOverlay has the setting show what it is, since nothing else changes.
 func TestChooseOverlay(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 24, "# The start\n", notes(24), func(x *world) {
 		x.sets("[files]\nview = \"overlay\"\n")
 		x.has("─ k/ ─")
@@ -365,6 +376,7 @@ func TestChooseOverlay(t *testing.T) {
 // TestPopups is what has to be true of every popup. There is one entry of the
 // table for each that is not in the middle, with the reason.
 func TestPopups(t *testing.T) {
+	t.Parallel()
 	apart := map[popupKind]string{
 		filesPopup:    "it hangs from its button",
 		treePopup:     "it takes the place of the column",
@@ -446,6 +458,7 @@ func TestPopups(t *testing.T) {
 
 // TestSheets has the lists on a narrow screen.
 func TestSheets(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), notes(24)), func(x *world) {
 		x.pass(time.Second)
 		var b strings.Builder
@@ -469,6 +482,7 @@ func TestSheets(t *testing.T) {
 
 // TestEveryWidth draws the lists on screens of every width.
 func TestEveryWidth(t *testing.T) {
+	t.Parallel()
 	for _, view := range []string{"tabs", "sidebar", "overlay"} {
 		in(t, 100, 24, sample(t, walkthrough), all(ten(), notes(24), with(t, "files.view", view)), func(x *world) {
 			for _, keys := range [][]string{nil, {"P"}, {"esc", "f"}} {
@@ -489,6 +503,7 @@ func TestEveryWidth(t *testing.T) {
 
 // TestListNames has nothing of a name get to the terminal as anything but text.
 func TestListNames(t *testing.T) {
+	t.Parallel()
 	name := "odd\x1b[31m\u202e\n.md"
 	in(t, 100, 24, "# The start\n", all(among(name, "# Title \x1b]0;x\x07 \u009b2J\n", "dir\x1b[2J/a.md", ""), with(t, "files.view", "sidebar")), func(x *world) {
 		x.keys("P")

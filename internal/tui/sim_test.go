@@ -1061,6 +1061,7 @@ var besidePanel = []string{"size", "turn the phone", "setting", "edit the settin
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
 func TestSimulation(t *testing.T) {
+	t.Parallel()
 	seeds, from := 30, 1
 	if s := os.Getenv("SIM"); s != "" {
 		if n, ok := strings.CutPrefix(s, "x"); ok {
@@ -1073,7 +1074,10 @@ func TestSimulation(t *testing.T) {
 	docs := []string{links + sample(t, walkthrough) + links, links + sample(t, blocks), strings.Repeat(sample(t, blocks)+"\n\n", 5) + links, "", "a\n"}
 	for seed := from; seed < from+seeds; seed++ {
 		open := slices.Concat(docs[seed%len(docs):], docs)[:1+seed%6]
-		t.Run(fmt.Sprint(seed), func(t *testing.T) { simulate(t, seed, open) })
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			simulate(t, seed, open)
+		})
 	}
 }
 

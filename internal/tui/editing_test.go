@@ -23,6 +23,7 @@ func lineWith(src, s string) int { return 1 + strings.Count(src[:strings.Index(s
 
 // TestEditLine opens the editor from places of every kind.
 func TestEditLine(t *testing.T) {
+	t.Parallel()
 	long := "# Start\n\n" + strings.Repeat("Words that fill a row of the screen and more. ", 3) + "\n" +
 		strings.Repeat("Another line of the same paragraph, long too. ", 6) + "\n\n" +
 		"```go\none()\ntwo()\nthree()\n```\n\n| a | b |\n|---|---|\n| c | d |\n| e | f |\n\n" + story(20)
@@ -58,6 +59,7 @@ func TestEditLine(t *testing.T) {
 // TestEdit changes the file in the editor. The paragraph that was read is at the
 // same height afterwards.
 func TestEdit(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	for _, tt := range []struct {
 		name, now, says string
@@ -118,6 +120,7 @@ func TestEdit(t *testing.T) {
 
 // TestEditFails has editors that do not start.
 func TestEditFails(t *testing.T) {
+	t.Parallel()
 	for err, says := range map[error]string{
 		editor.ErrNone:                     "No editor is set (set $EDITOR, or open.editor in config.toml)",
 		errors.New("foo is not installed"): "Cannot open the editor: foo is not installed",
@@ -146,6 +149,7 @@ func TestEditFails(t *testing.T) {
 
 // TestCannotEdit has documents that no editor can open.
 func TestCannotEdit(t *testing.T) {
+	t.Parallel()
 	add := func(src Source) func(setup) {
 		return func(s setup) { s.options.Sources = append(s.options.Sources, src) }
 	}
@@ -203,6 +207,7 @@ func TestCannotEdit(t *testing.T) {
 // TestEditBeforeThereAreRows presses the key when a file that could not be read
 // has come, and nothing of it is on the screen yet.
 func TestEditBeforeThereAreRows(t *testing.T) {
+	t.Parallel()
 	in(t, 90, 16, "The first.\n", beside("/k/b.md", "Second.\n"), func(x *world) {
 		x.disks[1].lose(errGone)
 		x.keys("tab")
@@ -224,6 +229,7 @@ func TestEditBeforeThereAreRows(t *testing.T) {
 // TestEditTakesTheFileAway deletes the file in the editor, and has it be there
 // again later.
 func TestEditTakesTheFileAway(t *testing.T) {
+	t.Parallel()
 	in(t, 90, 16, story(9), nil, func(x *world) {
 		x.editor.do = func() { x.disk.lose(errGone) }
 		x.keys("e")
@@ -261,6 +267,7 @@ func TestEditTakesTheFileAway(t *testing.T) {
 // TestEditGoneMeanwhile has the file go away while the terminal is waited for. An
 // editor would make an empty one.
 func TestEditGoneMeanwhile(t *testing.T) {
+	t.Parallel()
 	for _, late := range []time.Duration{2 * time.Second, 150 * time.Millisecond} {
 		in(t, 90, 16, diagram+story(9), drawsAll(drawn(200, 100), 0), func(x *world) {
 			x.pass(time.Second)
@@ -285,6 +292,7 @@ func TestEditGoneMeanwhile(t *testing.T) {
 // TestEditOnce presses the key again and again, and other keys before the editor
 // is there and right after it.
 func TestEditOnce(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(40), nil, func(x *world) {
 		x.to("Paragraph 9.")
 		x.editor.ready = func() time.Duration { return 300 * time.Millisecond }
@@ -323,6 +331,7 @@ func TestEditOnce(t *testing.T) {
 
 // TestEditWithoutAnswers has a disk and a terminal that do not answer.
 func TestEditWithoutAnswers(t *testing.T) {
+	t.Parallel()
 	end := func(x *world) {
 		x.t.Helper()
 		x.send(tea.KeyPressMsg(keyNamed("ctrl+c")))
@@ -405,6 +414,7 @@ func TestEditWithoutAnswers(t *testing.T) {
 // TestEditAnswersOfBefore tries again while the answer to the first question is
 // still to come. It says nothing of the second.
 func TestEditAnswersOfBefore(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(40), nil, func(x *world) {
 		answers := 0
 		x.each = func(msg tea.Msg) {
@@ -432,6 +442,7 @@ func TestEditAnswersOfBefore(t *testing.T) {
 // TestEditorStuck has the editor never be ready, as when the settings are on a
 // disk that does not answer. One call is left behind.
 func TestEditorStuck(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(9), nil, func(x *world) {
 		x.editor.ready = func() time.Duration { return time.Minute }
 		for range 9 {
@@ -448,6 +459,7 @@ func TestEditorStuck(t *testing.T) {
 // TestEditBetween has everything arrive that was on its way while the editor was
 // open, in several orders.
 func TestEditBetween(t *testing.T) {
+	t.Parallel()
 	src := story(40) + diagram
 	now := "New.\n\n" + src
 	screens := map[string]bool{}
@@ -507,6 +519,7 @@ func TestEditBetween(t *testing.T) {
 // TestEditTakesColors has the terminal turn while the editor is open. What was
 // asked before that does not count.
 func TestEditTakesColors(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(9), wearing(night, with(t, "theme.light", "github-light", "theme.dark", "nord")), func(x *world) {
 		x.editor.do = func() { x.wears(day) }
 		x.keys("e")
@@ -526,6 +539,7 @@ func TestEditTakesColors(t *testing.T) {
 
 // TestEditPictures has the images be there again.
 func TestEditPictures(t *testing.T) {
+	t.Parallel()
 	in(t, 60, 20, diagram, drawsAll(drawn(200, 100), 0), func(x *world) {
 		x.pass(time.Second)
 		if len(x.view.Images) == 0 {
@@ -540,6 +554,7 @@ func TestEditPictures(t *testing.T) {
 
 // TestEditInAWindow leaves the screen to the reader.
 func TestEditInAWindow(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(40), nil, func(x *world) {
 		x.editor.window = true
 		x.editor.do = func() { time.Sleep(500 * time.Millisecond) }
@@ -565,6 +580,7 @@ func TestEditInAWindow(t *testing.T) {
 // TestEditAnotherFile is for a file that is no document: whoever opens it says
 // what is done afterwards.
 func TestEditAnotherFile(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(9), nil, func(x *world) {
 		var got []string
 		e := errand{path: "/k/config.toml", line: 7,
@@ -596,6 +612,7 @@ func TestEditAnotherFile(t *testing.T) {
 
 // TestEditThenSlow has the disk not answer after the editor.
 func TestEditThenSlow(t *testing.T) {
+	t.Parallel()
 	in(t, 90, 16, story(9), nil, func(x *world) {
 		x.editor.ends = Exited(1)
 		x.editor.do = func() { x.disk.write("New.\n\n" + story(9)); x.disk.hangs(3 * time.Second) }
@@ -612,6 +629,7 @@ func TestEditThenSlow(t *testing.T) {
 
 // TestTerminalLost ends the program when no key can be read any more.
 func TestTerminalLost(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, "a\n", nil, func(x *world) {
 		x.send(lentMsg{errors.New("no terminal")})
 		if x.settle(); !x.quit {
@@ -623,6 +641,7 @@ func TestTerminalLost(t *testing.T) {
 // TestEditGone does not read a document again that has no tab any more, as when a
 // link took its place while the editor was on its way.
 func TestEditGone(t *testing.T) {
+	t.Parallel()
 	for _, ends := range []error{nil, Exited(1)} {
 		in(t, 100, 20, "[b](b.md)\n\nwords\n", all(with(t, "files.open_in", "same_tab"), linking("b.md", "# B\n")), func(x *world) {
 			x.hushes = func() time.Duration { return 100 * time.Millisecond }

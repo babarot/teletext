@@ -40,6 +40,7 @@ func far() string {
 }
 
 func TestOutline(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 24, far(), with(t, "scrollbar", "never"), func(x *world) {
 		x.keys("]", "]", "j", "j", "o")
 		golden(t, "outline", x.screen())
@@ -71,6 +72,7 @@ func TestOutline(t *testing.T) {
 }
 
 func TestOutlineByRomaji(t *testing.T) {
+	t.Parallel()
 	dict, _ := dictionaries(map[string]string{"/dict": kana})
 	in(t, 100, 24, far(), all(dict, with(t, "scrollbar", "never")), func(x *world) {
 		x.keys("o")
@@ -86,6 +88,7 @@ func TestOutlineByRomaji(t *testing.T) {
 // TestOutlineFollows has the list be that of the version on the screen, with the
 // same heading chosen.
 func TestOutlineFollows(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 40, far(), with(t, "scrollbar", "never"), func(x *world) {
 		x.keys("o", "down", "down")
 		x.disk.write("# New\n\nzero\n\n" + far())

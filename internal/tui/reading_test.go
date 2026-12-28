@@ -74,6 +74,7 @@ func atSummary(d *document) bool { return frontSummary(d.rows.Rows(d.top, d.top+
 // TestResize is at every row of a document, and makes the screen narrower and
 // wider again.
 func TestResize(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{walkthrough, blocks} {
 		in(t, 110, 30, sample(t, path), with(t, "details.start", "open"), func(x *world) {
 			d := x.m.doc()
@@ -99,6 +100,7 @@ func TestResize(t *testing.T) {
 
 // TestHeight has the place survive a screen that has no room for it.
 func TestHeight(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 20, sample(t, walkthrough), with(t, "end_space", false), func(x *world) {
 		d := x.m.doc()
 		d.scroll(x.m, d.maxTop(x.m)-3)
@@ -116,6 +118,7 @@ func TestHeight(t *testing.T) {
 
 // TestEnd stays at the end, unless something folds.
 func TestEnd(t *testing.T) {
+	t.Parallel()
 	src := sample(t, walkthrough) + "\n<details><summary>more</summary>\n\n" + strings.Repeat("words of it\n\n", 30) + "</details>\n"
 	for _, space := range []bool{true, false} {
 		in(t, 100, 30, src, with(t, "end_space", space), func(x *world) {
@@ -140,6 +143,7 @@ func TestEnd(t *testing.T) {
 // TestEndAndFolds has the settings fold and unfold what is long while the end is
 // on the screen.
 func TestEndAndFolds(t *testing.T) {
+	t.Parallel()
 	src := sample(t, walkthrough) + "\n<details><summary>more</summary>\n\n" + strings.Repeat("words of it\n\n", 200) + "</details>\n\nlast\n"
 	for _, space := range []bool{true, false} {
 		in(t, 100, 30, src, with(t, "end_space", space, "details.start", "closed"), func(x *world) {
@@ -158,6 +162,7 @@ func TestEndAndFolds(t *testing.T) {
 
 // TestSettingsKeepThePlace changes every setting to each of its values.
 func TestSettingsKeepThePlace(t *testing.T) {
+	t.Parallel()
 	src := sample(t, blocks)
 	for _, s := range config.All() {
 		values := s.Choices(config.Default())
@@ -195,6 +200,7 @@ func TestSettingsKeepThePlace(t *testing.T) {
 }
 
 func TestFold(t *testing.T) {
+	t.Parallel()
 	src := "---\ntitle: a\ntags: b\n---\n\n# Top\n\n<details><summary>first</summary>\n\nin the first\n\n<details><summary>inner</summary>\n\ndeep\n\n</details>\n\n</details>\n\n" +
 		strings.Repeat("some text\n\n", 40)
 	in(t, 60, 20, src, nil, func(x *world) {
@@ -260,6 +266,7 @@ func TestFold(t *testing.T) {
 }
 
 func TestScroll(t *testing.T) {
+	t.Parallel()
 	var b strings.Builder
 	for i := range 100 {
 		fmt.Fprintf(&b, "%d. item\n", i+1)
@@ -302,6 +309,7 @@ func TestScroll(t *testing.T) {
 }
 
 func TestHeadings(t *testing.T) {
+	t.Parallel()
 	src := "# One\n\n" + strings.Repeat("a\n\n", 20) + "## Two\n\n" + strings.Repeat("b\n\n", 20) +
 		"<details><summary>folded</summary>\n\n## Hidden\n\n</details>\n\n## Three\n\n" + strings.Repeat("c\n\n", 30)
 	in(t, 60, 20, src, nil, func(x *world) {
@@ -337,6 +345,7 @@ func TestHeadings(t *testing.T) {
 // TestLongSummary is in the middle of the summary at the top of a file, which
 // has several rows on a narrow screen.
 func TestLongSummary(t *testing.T) {
+	t.Parallel()
 	src := "---\nsome: 1\nmore: 2\nnames: 3\nthan: 4\nfit: 5\n---\n\n# Title\n\n" + strings.Repeat("words\n\n", 40)
 	in(t, 16, 10, src, nil, func(x *world) {
 		x.keys("j", "j")

@@ -25,6 +25,7 @@ const panicEnv = "TELETEXT_TEST_PANIC"
 // TestPanicGivesTheTerminalBack runs this test once more in a terminal of its
 // own, where the program panics once its screen is there.
 func TestPanicGivesTheTerminalBack(t *testing.T) {
+	t.Parallel()
 	const secret = "the words of a document"
 	if path := os.Getenv(panicEnv); path != "" {
 		log, err := os.Create(path) //nolint:gosec // the test names it

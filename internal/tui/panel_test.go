@@ -79,6 +79,7 @@ func (x *world) says(name, want string) {
 // TestPanelIsWhole has every setting that is a choice have its place, and no
 // place be for none.
 func TestPanelIsWhole(t *testing.T) {
+	t.Parallel()
 	var want, got []string
 	for _, d := range config.All() {
 		if d.Choices(config.Default()) != nil {
@@ -106,6 +107,7 @@ func TestPanelIsWhole(t *testing.T) {
 }
 
 func TestPanel(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.keys("j", "j", "j", "j", "j", "j")
 		x.pass(5 * time.Second)
@@ -157,6 +159,7 @@ func TestPanel(t *testing.T) {
 
 // TestPanelMouse presses the arrows, the rows and the hints.
 func TestPanelMouse(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.keys(",")
 		at := func(name, s string) (int, int) {
@@ -194,6 +197,7 @@ func TestPanelMouse(t *testing.T) {
 
 // TestPanelOddWidth has a width that is not among the values.
 func TestPanelOddWidth(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ now, next, before any }{
 		{90, 100, 80}, {30, 60, config.FullWidth}, {200, config.FullWidth, 120}, {60, 80, config.FullWidth}, {config.FullWidth, 60, 120},
 	} {
@@ -215,6 +219,7 @@ func TestPanelOddWidth(t *testing.T) {
 // TestPanelTellsOfAll has what the flags and the other keys changed be marked
 // too, and follow the file.
 func TestPanelTellsOfAll(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", all(beside("/k/0.md", "# B\n"), with(t, "theme.dark", "nord")), func(x *world) {
 		x.keys(">", "s", ",")
 		x.says("theme.dark", "● theme.dark ‹ nord ›")
@@ -235,6 +240,7 @@ func TestPanelTellsOfAll(t *testing.T) {
 
 // TestPanelThemes chooses a theme of the user, whose name can be anything.
 func TestPanelThemes(t *testing.T) {
+	t.Parallel()
 	long := "mine-" + strings.Repeat("e", 60)
 	in(t, 150, 44, "# Title\n", nil, func(x *world) {
 		x.sets("theme.mode = \"dark\"\n[themes.\"odd\\u001b[2J\\u202e\"]\n[themes." + long + "]\nbase = \"nord\"\n[themes.other]\nbase = \"tokyonight\"\nheading = \"#ff0000\"\n")
@@ -257,6 +263,7 @@ func TestPanelThemes(t *testing.T) {
 // TestEverySettingChangesTheScreen tries every value of every setting there is,
 // with the panel, and looks at the screen without it.
 func TestEverySettingChangesTheScreen(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("many words ", 40)
 	code := "# Title\n\nwords\n\n```go\nfunc a() { " + long + " }\nreturn\n```\n"
 	type scene struct {
@@ -359,6 +366,7 @@ func TestEverySettingChangesTheScreen(t *testing.T) {
 
 // TestPanelKeepsThePlace changes everything, and stays at what is read.
 func TestPanelKeepsThePlace(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{60, 100, 170} {
 		in(t, w, 30, sample(t, walkthrough)+"\n\n"+story(60), all(beside("/k/b.md", "# Beside\n"), manyFiles(3)), func(x *world) {
 			for range 6 {
@@ -398,6 +406,7 @@ func TestPanelKeepsThePlace(t *testing.T) {
 
 // TestPanelMistakes tells above the settings what is wrong in the file.
 func TestPanelMistakes(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{50, 150} {
 		in(t, w, 44, "text\n", nil, func(x *world) {
 			x.keys(",")
@@ -421,6 +430,7 @@ func TestPanelMistakes(t *testing.T) {
 }
 
 func TestPanelScreens(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{50, 100, 150} {
 		in(t, w, 44, sample(t, walkthrough), plain, func(x *world) {
 			x.pass(time.Second)
@@ -442,6 +452,7 @@ func TestPanelScreens(t *testing.T) {
 // TestPanelTellsTheKeysInUse has a key that was written wrong while the program
 // runs, which leaves the one from before.
 func TestPanelTellsTheKeysInUse(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "config.toml")
 	write := func(src string) {
 		if err := os.WriteFile(path, []byte(src), 0o600); err != nil {

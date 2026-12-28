@@ -26,6 +26,7 @@ func (x *world) tabRun(name string) (ink color.Color, strike bool) {
 // TestChangedInTheBack has the file of a tab in the back change, which its tab
 // tells, and nothing else does until it is chosen.
 func TestChangedInTheBack(t *testing.T) {
+	t.Parallel()
 	src := story(60)
 	for _, w := range []int{150, 80, 48} {
 		in(t, w, 20, src, beside("/k/b.md", story(3)), func(x *world) {
@@ -89,6 +90,7 @@ func TestChangedInTheBack(t *testing.T) {
 // TestDeleted takes away the file that is read. All that was read of it stays,
 // and one is told until it is back.
 func TestDeleted(t *testing.T) {
+	t.Parallel()
 	src := story(60)
 	for _, w := range []int{150, 48} {
 		in(t, w, 30, src, beside("/k/b.md", "The other.\n"), func(x *world) {
@@ -172,6 +174,7 @@ func TestDeleted(t *testing.T) {
 // TestDeletedMeanwhile has the file be taken away while its next version is laid
 // out, and the tab left before that is done.
 func TestDeletedMeanwhile(t *testing.T) {
+	t.Parallel()
 	src := story(20)
 	in(t, 100, 30, src, beside("/k/b.md", "The other.\n"), func(x *world) {
 		x.layout = func() time.Duration { return 4 * time.Second }
@@ -195,6 +198,7 @@ func TestDeletedMeanwhile(t *testing.T) {
 
 // TestUnreadable has a file that is there and cannot be read.
 func TestUnreadable(t *testing.T) {
+	t.Parallel()
 	denied := &fs.PathError{Op: "open", Path: "/k/a.md", Err: fs.ErrPermission}
 	in(t, 100, 30, story(60), beside("/k/b.md", "The other.\n"), func(x *world) {
 		x.disk.closed = denied
@@ -257,6 +261,7 @@ var errClosedLong = longError{}
 
 // TestLostOnSmallScreens has no box where there is no room for one.
 func TestLostOnSmallScreens(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(20), beside("/k/b.md", "The other.\n"), func(x *world) {
 		x.disk.lose(errGone)
 		x.pass(aSecond)
@@ -283,6 +288,7 @@ func TestLostOnSmallScreens(t *testing.T) {
 
 // TestLostScreen has the box and the label as they are drawn.
 func TestLostScreen(t *testing.T) {
+	t.Parallel()
 	var b strings.Builder
 	for _, w := range []int{100, 60} {
 		in(t, w, 16, story(20), beside("/k/b.md", "The other.\n"), func(x *world) {

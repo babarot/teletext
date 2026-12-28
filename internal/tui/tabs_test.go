@@ -60,6 +60,7 @@ func (x *world) chosen() string {
 }
 
 func TestTabNames(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("設定", 10) + ".md"
 	for _, tt := range []struct {
 		paths []string // after /k/a.md
@@ -100,6 +101,7 @@ func TestTabNames(t *testing.T) {
 }
 
 func TestTabsShown(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 12, "Words.", nil, func(x *world) { // the setting is auto in tests
 		if !strings.Contains(x.lines()[1], "Words.") {
 			t.Errorf("one tab has a row:\n%s", x.screen())
@@ -128,6 +130,7 @@ func TestTabsShown(t *testing.T) {
 
 // TestTabRowMoves has more tabs than the row has room for.
 func TestTabRowMoves(t *testing.T) {
+	t.Parallel()
 	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
 		row := x.tabRow
 		x.keys("shift+tab") // around the end
@@ -188,6 +191,7 @@ func TestTabRowMoves(t *testing.T) {
 
 // TestTabRowWidths has every place be on a screen of any width, and seen.
 func TestTabRowWidths(t *testing.T) {
+	t.Parallel()
 	in(t, 1, 8, "words", all(ten(), beside("/k/"+strings.Repeat("設定", 9), "words")), func(x *world) {
 		for w := 1; w <= 330; w++ {
 			x.resize(w, 8)
@@ -208,6 +212,7 @@ func TestTabRowWidths(t *testing.T) {
 }
 
 func TestTabKeys(t *testing.T) {
+	t.Parallel()
 	files := beside("/k/b10.md", "Ten.\n", "/k/b2.md", "Two.\n", "/k/C.md", "See.\n")
 	in(t, 100, 12, "First.\n", files, func(x *world) {
 		is := func(chosen string, tabs ...string) {
@@ -273,6 +278,7 @@ func TestTabKeys(t *testing.T) {
 }
 
 func TestTabClick(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 12, "First.\n", beside("/k/b.md", "Second.\n", "/k/c.md", "Third.\n"), func(x *world) {
 		for _, tt := range [][2]string{{"c.md", "Third."}, {"a.md", "First."}, {"b.md", "Second."}, {"b.md", "Second."}} {
 			x.clickOn(tt[0])
@@ -292,6 +298,7 @@ func TestTabClick(t *testing.T) {
 
 // TestTabScreen has the row with more tabs than fit, with all of its colors.
 func TestTabScreen(t *testing.T) {
+	t.Parallel()
 	in(t, 110, 6, "Words of 1.\n", ten(), func(x *world) {
 		var b strings.Builder
 		for range 3 {

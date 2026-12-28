@@ -38,6 +38,7 @@ func (x *world) unmarked() []string {
 // TestMark has what changed be marked: whole paragraphs, and of code and tables
 // the lines.
 func TestMark(t *testing.T) {
+	t.Parallel()
 	const src = "# Start\n\nOne two three four five six seven eight nine ten.\nEleven.\n\n- a\n- b\n  - c\n\n" +
 		"```go\nx := 1\ny := 2\nz := 3\n```\n\n| k | v |\n|---|---|\n| p | q |\n| r | s |\n\n" +
 		"<details><summary>More</summary>\n\nHidden.\n\n</details>\n\n> [!NOTE]\n> Noted.\n\nEnd.\n"
@@ -88,6 +89,7 @@ func TestMark(t *testing.T) {
 // TestMarkOfCodeInParts has the settings at the top of a file and a frame around
 // the code, and the text folded open.
 func TestMarkOfCodeInParts(t *testing.T) {
+	t.Parallel()
 	const src = "---\na: 1\nb: 2\n---\n\n```go\nx := 1\n```\n\n<details open><summary>More</summary>\n\nHidden.\n\n</details>\n"
 	in(t, 60, 40, src, with(t, "code.frame", "box", "front_matter", "shown"), func(x *world) {
 		x.changes(strings.Replace(src, "b: 2", "b: 3", 1))
@@ -114,6 +116,7 @@ func TestMarkOfCodeInParts(t *testing.T) {
 
 // TestMarkFades has the mark go into the background, if that is known.
 func TestMarkFades(t *testing.T) {
+	t.Parallel()
 	const src, now = "One.\n\nTwo.\n", "One.\n\nThree.\n"
 	for name, g := range map[string]*ground{"night": &night, "day": &day, "unknown": nil} {
 		wearing := func(s setup) {
@@ -157,6 +160,7 @@ func TestMarkFades(t *testing.T) {
 // TestMarkIsOfOneVersion has another change take the place of the mark, and
 // another tab have none.
 func TestMarkIsOfOneVersion(t *testing.T) {
+	t.Parallel()
 	in(t, 60, 20, "One.\n\nTwo.\n", beside("/k/b.md", "Other.\n"), func(x *world) {
 		x.changes("One, new.\n\nTwo.\n")
 		x.changes("One, new.\n\nTwo, new.\n")

@@ -31,6 +31,7 @@ func (x *world) kind() popupKind {
 }
 
 func TestNarrow(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 50, sample(t, walkthrough), all(plain, ten(), manyFiles(3)), func(x *world) {
 		x.pass(5 * time.Second)
 		golden(t, "narrow", x.screen())
@@ -85,6 +86,7 @@ func TestNarrow(t *testing.T) {
 
 // TestNarrowLimit has the form of a narrow screen begin below 72 columns.
 func TestNarrowLimit(t *testing.T) {
+	t.Parallel()
 	in(t, 72, 30, "text\n", ten(), func(x *world) {
 		x.hasNot("⋯", "1/10")
 		x.resize(71, 30)
@@ -96,6 +98,7 @@ func TestNarrowLimit(t *testing.T) {
 
 // TestTitle has the name of the document at the top, whatever is told of it.
 func TestTitle(t *testing.T) {
+	t.Parallel()
 	long := "/k/" + strings.Repeat("長い名前", 10) + ".md"
 	in(t, 48, 30, "text\n", beside("/k/b.md", "Other.\n", long, "Long.\n"), func(x *world) {
 		ink := func(name string) (is string) {
@@ -141,6 +144,7 @@ func TestTitle(t *testing.T) {
 
 // TestAboveButtons has nothing of what comes and goes be on the buttons.
 func TestAboveButtons(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 30, sample(t, walkthrough)+story(30), all(ten(), with(t, "scrollbar", "always")), func(x *world) {
 		buttons := func() string { return strings.Join(x.lines()[27:], "\n") }
 		was := buttons()
@@ -178,6 +182,7 @@ func TestAboveButtons(t *testing.T) {
 // TestSwipe has a finger move the text from wherever it is, and what is over it
 // when it is on that.
 func TestSwipe(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 30, story(60)+strings.Repeat("\n## More\n", 30), all(ten(), manyFiles(30)), func(x *world) {
 		for _, row := range []int{0, 10, 28} {
 			top, first := x.m.doc().top, x.m.tabs.first
@@ -203,6 +208,7 @@ func TestSwipe(t *testing.T) {
 // TestNarrowSearch has the line of a search on the buttons, and what there is to
 // say above both.
 func TestNarrowSearch(t *testing.T) {
+	t.Parallel()
 	src := story(30) + "\n## A heading\n\nEnd.\n"
 	for _, w := range []int{40, 48} {
 		in(t, w, 30, src, ten(), func(x *world) {
@@ -278,6 +284,7 @@ func TestNarrowSearch(t *testing.T) {
 
 // TestSheet opens and closes one with a finger.
 func TestSheet(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 40, "text\n", ten(), func(x *world) {
 		x.clickOn("≡ Files")
 		if x.m.View().Cursor != nil {
@@ -314,6 +321,7 @@ func TestSheet(t *testing.T) {
 // TestTouch does everything that can be done with a finger alone: each action has
 // its row behind the button for all of them. What is added later has to be there.
 func TestTouch(t *testing.T) {
+	t.Parallel()
 	without := map[keymap.Action]string{
 		keymap.Copy:      "no text is chosen on a narrow screen, as a finger that moves scrolls",
 		keymap.Interrupt: "there is a way to quit",
@@ -379,6 +387,7 @@ func TestTouch(t *testing.T) {
 // TestTurn turns a phone, at every place of a document and with everything that
 // can be over it.
 func TestTurn(t *testing.T) {
+	t.Parallel()
 	turns := [][2]int{{100, 48}, {48, 100}, {40, 10}, {48, 100}, {150, 10}, {48, 100}}
 	in(t, 48, 100, story(40)+sample(t, blocks), all(ten(), with(t, "details.start", "open")), func(x *world) {
 		d := x.m.doc()
@@ -441,6 +450,7 @@ func TestTurn(t *testing.T) {
 
 // TestSmall has every size of a narrow screen, with anything over it.
 func TestSmall(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 30, sample(t, walkthrough), ten(), func(x *world) {
 		for k := popupKind(-1); k < popupKinds; k++ {
 			if k >= 0 {

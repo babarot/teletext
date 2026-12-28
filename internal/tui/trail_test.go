@@ -30,6 +30,7 @@ func (x *world) travels(key, names, top string) {
 var plainBar = func(t *testing.T) func(setup) { return with(t, "scrollbar", "never") }
 
 func TestFollowAndBack(t *testing.T) {
+	t.Parallel()
 	src := "[deep](b.md#by-hand)\n\n" + story(60) + "[on](#story)\n"
 	in(t, 100, 20, src, all(plainBar(t), linking("b.md", "[c](c.md)\n\n"+far(), "c.md", "# C\n")), func(x *world) {
 		x.travels("n", "a.md*", "deep")
@@ -64,6 +65,7 @@ func TestFollowAndBack(t *testing.T) {
 // TestBackInDocument goes back in one document: from a heading, the outline and
 // a search, and to what was folded then.
 func TestBackInDocument(t *testing.T) {
+	t.Parallel()
 	src := "[deep](#deep-in-it) x\n\n" + far()
 	in(t, 100, 20, src, plainBar(t), func(x *world) {
 		x.keys("j", "j", "j", "j")
@@ -113,6 +115,7 @@ func TestBackInDocument(t *testing.T) {
 }
 
 func TestSameTabBack(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, far(), all(plainBar(t), with(t, "files.open_in", "same_tab"), linking("b.md", "# B\n")), func(x *world) {
 		x.keys("]")
 		x.do(x.m.openFile("/k/b.md"))
@@ -130,6 +133,7 @@ func TestSameTabBack(t *testing.T) {
 // TestBackAfterChanges comes back to the same text, whatever happened to the
 // document, the screen and the text that was kept.
 func TestBackAfterChanges(t *testing.T) {
+	t.Parallel()
 	src := story(60)
 	in(t, 100, 20, "[top](#story) [b](b.md)\n\n"+src, all(plainBar(t), linking("b.md", "# B\n")), func(x *world) {
 		x.to("Paragraph 25.")
@@ -189,6 +193,7 @@ func TestBackAfterChanges(t *testing.T) {
 // TestDeletedStaysWithDocument has what is known of a file that is gone be that
 // of its document, and not of the tab.
 func TestDeletedStaysWithDocument(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[b](b.md)\n\n"+far(), all(plainBar(t), linking("b.md", "# B\n\nwords\n")), func(x *world) {
 		x.keys("O", "]", "]")
 		x.disk.lose(errGone)
@@ -237,6 +242,7 @@ func TestDeletedStaysWithDocument(t *testing.T) {
 
 // TestBackWhileComing goes back twice before the first is there.
 func TestBackWhileComing(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, far(), all(plainBar(t), linking("b.md", far(), "c.md", "# C\n")), func(x *world) {
 		x.keys("]")
 		for _, p := range []string{"/k/b.md", "/k/c.md"} {
@@ -258,6 +264,7 @@ func TestBackWhileComing(t *testing.T) {
 
 // TestBackToTab goes to the tab that has the document by now.
 func TestBackToTab(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[b](b.md)", all(plainBar(t), linking("b.md", far())), func(x *world) {
 		x.keys("n", "enter")
 		x.pass(time.Second)
@@ -273,6 +280,7 @@ func TestBackToTab(t *testing.T) {
 }
 
 func TestTrailEnds(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[x](#deep-in-it)\n\n"+far(), nil, func(x *world) {
 		for range mostPlaces + 20 {
 			x.keys("g", "esc", "n", "enter")
@@ -290,6 +298,7 @@ func TestTrailEnds(t *testing.T) {
 }
 
 func TestTrimTexts(t *testing.T) {
+	t.Parallel()
 	at := 0
 	b := func(path, s string, err error) *been {
 		at++
@@ -328,6 +337,7 @@ func TestTrimTexts(t *testing.T) {
 // TestBackSlowly has it take so long that what was read is shown before it is
 // known to be that of the file, which it then turns out to be.
 func TestBackSlowly(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[b](b.md)\n\n"+far(), all(plainBar(t), linking("b.md", "# B\n")), func(x *world) {
 		x.keys("n", "enter")
 		x.pass(time.Second)
@@ -344,6 +354,7 @@ func TestBackSlowly(t *testing.T) {
 // TestBackTwiceToDeleted goes back twice at once to a file that is gone, to a
 // place in a version before the last one. What was read last is not lost by it.
 func TestBackTwiceToDeleted(t *testing.T) {
+	t.Parallel()
 	src := "[deep](#story)\n\n" + story(60) + "[b](b.md)\n"
 	for _, given := range []bool{false, true} { // whether the text of the first place was given up
 		for _, wait := range []time.Duration{0, 300 * time.Millisecond} {
@@ -407,6 +418,7 @@ func TestBackTwiceToDeleted(t *testing.T) {
 // is gone by now. The last of them is what one comes back to, also when what was
 // ahead is given up.
 func TestBackToDeletedBetween(t *testing.T) {
+	t.Parallel()
 	src := "[deep](#story)\n\n" + story(60)
 	in(t, 100, 20, src, all(plainBar(t), linking("b.md", "# B\n", "c.md", "# C\n")), func(x *world) {
 		follow := func(p string) {
@@ -444,6 +456,7 @@ func TestBackToDeletedBetween(t *testing.T) {
 
 // TestBackToShut comes back to a section that was folded while one was in it.
 func TestBackToShut(t *testing.T) {
+	t.Parallel()
 	src := "# One\n\n" + strings.Repeat("words\n\n", 9) + "<details>\n<summary>more</summary>\n\n" + story(40) + "</details>\n\n" + strings.Repeat("after\n\n", 40) + "# Two\n\n" + strings.Repeat("last\n\n", 40)
 	in(t, 100, 20, src, plainBar(t), func(x *world) {
 		x.keys("O")
@@ -467,6 +480,7 @@ func TestBackToShut(t *testing.T) {
 // TestBackToDeletedOfAnotherTab has the last version of a file that is gone be
 // ahead in one tab, where it is given up, and an older one be behind in another.
 func TestBackToDeletedOfAnotherTab(t *testing.T) {
+	t.Parallel()
 	src := "[deep](#story)\n\n" + story(60)
 	in(t, 100, 20, src, all(plainBar(t), linking("b.md", "# B\n", "c.md", "# C\n", "d.md", "# D\n")), func(x *world) {
 		follow := func(p string, tab bool) {
@@ -495,6 +509,7 @@ func TestBackToDeletedOfAnotherTab(t *testing.T) {
 // TestBackWhileEmpty goes back while the file is empty, as one is that is being
 // written anew.
 func TestBackWhileEmpty(t *testing.T) {
+	t.Parallel()
 	src := far() + "\n\n" + story(60)
 	for _, old := range []bool{false, true} { // whether the place is in a version before
 		in(t, 100, 20, src, plainBar(t), func(x *world) {
@@ -531,6 +546,7 @@ func TestBackWhileEmpty(t *testing.T) {
 // TestBackFromAHeading goes back from a heading of a tab whose file changed, before
 // the file is read.
 func TestBackFromAHeading(t *testing.T) {
+	t.Parallel()
 	src := "[on](#part-3)\n\n" + parts("Part", 9)
 	in(t, 100, 20, src, linking("b.md", "[there](a.md#part-7)\n"), func(x *world) {
 		x.clickOn("on")

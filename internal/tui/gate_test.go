@@ -15,6 +15,7 @@ import (
 // answer. One call is left behind there and no more, and once it answers what is
 // shown is the file of now.
 func TestOneCallAtATime(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name       string
 		look, read bool // what does not answer
@@ -68,6 +69,7 @@ func TestOneCallAtATime(t *testing.T) {
 // TestReadOnceStays leaves a document that can be read only once while that goes
 // on. What is in it is there in the end.
 func TestReadOnceStays(t *testing.T) {
+	t.Parallel()
 	var reads atomic.Int32
 	pipe := func(s setup) {
 		s.options.Sources = append(s.options.Sources, Source{Path: "/k/pipe", Read: func(context.Context) (string, files.Stamp, error) {

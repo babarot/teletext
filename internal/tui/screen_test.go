@@ -44,6 +44,7 @@ func golden(t *testing.T, name, got string) {
 // TestScreens has whole screens of the sizes that matter: a window, half of
 // one, and a phone.
 func TestScreens(t *testing.T) {
+	t.Parallel()
 	for _, size := range []struct{ w, h int }{{150, 44}, {76, 44}, {48, 50}} {
 		for name, path := range map[string]string{"walkthrough": walkthrough, "blocks": blocks} {
 			t.Run(fmt.Sprintf("%s-%d", name, size.w), func(t *testing.T) {
@@ -108,6 +109,7 @@ func styled(l draw.Line, page theme.Fill, names map[color.Color]string) string {
 
 // TestStyles has every kind of text in the colors it is drawn with.
 func TestStyles(t *testing.T) {
+	t.Parallel()
 	names := map[color.Color]string{
 		ansi.Red: "red", ansi.Green: "green", ansi.Yellow: "yellow", ansi.Blue: "blue", ansi.Magenta: "magenta",
 		ansi.Cyan: "cyan", ansi.BrightBlack: "gray",
@@ -157,6 +159,7 @@ A [link with ` + "`code`" + ` and **bold**](b.md), <u>under</u>, <mark>` + "`bot
 // TestGeometry has the text stay clear of the column of the scrollbar on every
 // screen that has room for it, and nothing go wrong on one that has not.
 func TestGeometry(t *testing.T) {
+	t.Parallel()
 	for _, align := range []string{"center", "left"} {
 		for _, width := range []int{config.FullWidth, 20, 60, 100} {
 			live := config.NewLive(config.Default())
@@ -221,6 +224,7 @@ func checkScreen(x *world) {
 // TestHostile puts what does harm to a terminal into every place of a document
 // that is shown.
 func TestHostile(t *testing.T) {
+	t.Parallel()
 	bad := "\x1b]0;title\x07\x1b[31m\x1b[2J\u009b31m\u202egnp.exe\u2066\x00\r\x08" + "a" + strings.Repeat("\u0301", 400)
 	src := "---\n" + bad + ": 1\n---\n# " + bad + "\n\n" + bad + " `" + bad + "` [" + bad + "](" + bad + ") ![" + bad + "](x)\n\n```" + bad +
 		"\n" + bad + "\n```\n\n| " + bad + " | b |\n|--|--|\n| " + bad + " | " + bad + " |\n\n<details><summary>" + bad + "</summary>\n\n" + bad +
@@ -264,6 +268,7 @@ func contrast(a, b color.RGBA) float64 {
 
 // TestThemesAreReadable measures the text of each theme on its own background.
 func TestThemesAreReadable(t *testing.T) {
+	t.Parallel()
 	for _, side := range []string{theme.Dark, theme.Light} {
 		names := theme.DarkNames()
 		if side == theme.Light {
@@ -305,6 +310,7 @@ func grounds(x *world) []color.Color {
 // TestThemes has the colors of a well-known theme as those of the terminal,
 // which leaves them to it, and as a theme, which fills the screen.
 func TestThemes(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name string
 		back color.RGBA

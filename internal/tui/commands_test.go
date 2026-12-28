@@ -12,6 +12,7 @@ import (
 
 // TestCommands finds what there is to do by its name, and does it.
 func TestCommands(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 40, story(60), all(beside("/k/b.md", "# Beside\n"), manyFiles(3)), func(x *world) {
 		x.keys(":")
 		golden(t, "commands", x.screen())
@@ -58,6 +59,7 @@ func TestCommands(t *testing.T) {
 
 // TestCommandKeys has the keys of the config file beside the names.
 func TestCommandKeys(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 44, "text\n", nil, func(x *world) {
 		x.keys(":")
 		x.sets("[keys]\nclose_tab = [\"ctrl+w\", \"X\"]\nopen_all = \"A\"\nquit = []\n")
@@ -74,6 +76,7 @@ func TestCommandKeys(t *testing.T) {
 
 // TestCommandsAreWhole has every action that does something be in the list.
 func TestCommandsAreWhole(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 60, "text\n", nil, func(x *world) {
 		x.keys(":")
 		is := map[keymap.Action]bool{}

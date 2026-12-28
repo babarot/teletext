@@ -39,6 +39,7 @@ func (x *world) empty() bool {
 // TestReadWhenShown has no file be read before it is on the screen, nor looked
 // at.
 func TestReadWhenShown(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 12, "First.\n", beside("/k/b.md", "Second.\n", "/k/c.md", "Third.\n"), func(x *world) {
 		x.pass(time.Minute)
 		reads := func() (n []int) {
@@ -67,6 +68,7 @@ func TestReadWhenShown(t *testing.T) {
 // TestInTheBack has a document that is not on the screen be read again when it
 // is, once and not before.
 func TestInTheBack(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	in(t, 70, 16, src, beside("/k/b.md", "The other.\n"), func(x *world) {
 		d := x.m.docs[0]
@@ -120,6 +122,7 @@ func TestInTheBack(t *testing.T) {
 // TestNeverStale chooses a tab whose file has changed, at any moment and while
 // anything takes long, and looks at every screen until its text is there.
 func TestNeverStale(t *testing.T) {
+	t.Parallel()
 	ms := func(n int) time.Duration { return time.Duration(n) * time.Millisecond }
 	for _, read := range []time.Duration{0, ms(120), ms(700)} {
 		for _, layout := range []time.Duration{0, ms(90), ms(900)} {
@@ -160,6 +163,7 @@ func TestNeverStale(t *testing.T) {
 // TestPlaceOfWhatWasGone has the text that is read be gone in a version that
 // never got on the screen, and be there again in the next.
 func TestPlaceOfWhatWasGone(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	in(t, 70, 16, src, beside("/k/b.md", "The other.\n"), func(x *world) {
 		x.to("Paragraph 19.")
@@ -187,6 +191,7 @@ func TestPlaceOfWhatWasGone(t *testing.T) {
 // TestNoFlicker has the text of the tab before stay until that of the next is
 // there, unless that takes long.
 func TestNoFlicker(t *testing.T) {
+	t.Parallel()
 	first, second := story(40), strings.ReplaceAll(story(40), "Paragraph", "Section")
 	for _, changes := range []bool{false, true} {
 		for _, late := range []time.Duration{0, 30 * time.Millisecond, 400 * time.Millisecond} {
@@ -253,6 +258,7 @@ func TestNoFlicker(t *testing.T) {
 // TestChangedMeanwhile has all that a screen depends on change while a document
 // is in the back.
 func TestChangedMeanwhile(t *testing.T) {
+	t.Parallel()
 	src := story(60)
 	for name, change := range map[string]func(x *world){
 		"narrower":  func(x *world) { x.resize(50, 16) },
@@ -296,6 +302,7 @@ func TestChangedMeanwhile(t *testing.T) {
 // TestEndMeanwhile has the end of a document be on the screen when it is left, and
 // room for more or less of it when it is back.
 func TestEndMeanwhile(t *testing.T) {
+	t.Parallel()
 	for _, space := range []bool{false, true} {
 		for _, h := range []int{8, 16, 30, 200} {
 			in(t, 80, 16, story(40), all(with(t, "end_space", space), beside("/k/b.md", "The other.\n")), func(x *world) {
@@ -314,6 +321,7 @@ func TestEndMeanwhile(t *testing.T) {
 // TestTriedOnce has a file that nobody may open be tried again after a while, and
 // not each time that something else is ready.
 func TestTriedOnce(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 16, story(40), nil, func(x *world) {
 		x.disk.closed = errClosed
 		x.disk.write("New.\n")
@@ -334,6 +342,7 @@ func TestTriedOnce(t *testing.T) {
 // TestCannotTell has the file be written, or its disk not answer, when its tab
 // is chosen. What was read is there, and one is told that it may be old.
 func TestCannotTell(t *testing.T) {
+	t.Parallel()
 	const says = "Showing the last version read, waiting for the file"
 	src := story(40)
 	setup := func(f func(x *world)) {
@@ -446,6 +455,7 @@ func TestCannotTell(t *testing.T) {
 // TestChangesForEver has a file that never stays as it is, which is seen all the
 // same.
 func TestChangesForEver(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 16, "# 0\n", beside("/k/b.md", "The other.\n"), func(x *world) {
 		x.layout = func() time.Duration { return 900 * time.Millisecond }
 		x.keys("tab")
@@ -467,6 +477,7 @@ func TestChangesForEver(t *testing.T) {
 
 // TestCloseMeanwhile closes a tab while anything goes on for it.
 func TestCloseMeanwhile(t *testing.T) {
+	t.Parallel()
 	for wait := time.Duration(0); wait < 1500*time.Millisecond; wait += 50 * time.Millisecond {
 		in(t, 80, 16, "The other.\n", beside("/k/b.md", story(40), "/k/c.md", "Third.\n"), func(x *world) {
 			x.keys("tab", "tab", "tab")
@@ -492,6 +503,7 @@ func TestCloseMeanwhile(t *testing.T) {
 
 // TestOnceOnly has what can be read only once be left before it was there.
 func TestOnceOnly(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 16, "The other.\n", func(s setup) {
 		d := newDisk(story(40))
 		s.world.disks = append(s.world.disks, d)
@@ -520,6 +532,7 @@ func TestOnceOnly(t *testing.T) {
 // TestNotThereAtFirst has a file that cannot be read when its tab is chosen for
 // the first time, and can later.
 func TestNotThereAtFirst(t *testing.T) {
+	t.Parallel()
 	for _, err := range []error{errGone, errClosed} {
 		in(t, 80, 16, "The other.\n", beside("/k/b.md", "Second.\n"), func(x *world) {
 			b := x.disks[1]

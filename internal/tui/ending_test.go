@@ -12,6 +12,7 @@ import (
 // TestEnding has the program end only once the terminal has told of images, and
 // nothing be taken from the moment that it is to end.
 func TestEnding(t *testing.T) {
+	t.Parallel()
 	told, key := tea.ImageSupportMsg{}, tea.KeyPressMsg{Code: 'e'}
 	type world struct {
 		*ending
@@ -122,6 +123,7 @@ func TestEnding(t *testing.T) {
 // TestEditTold gives the terminal to an editor only once that has told of images,
 // and not at all when the program is to end.
 func TestEditTold(t *testing.T) {
+	t.Parallel()
 	ran := 0
 	ranFor := func(t *testing.T, want int) {
 		t.Helper()

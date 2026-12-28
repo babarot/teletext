@@ -10,6 +10,7 @@ import (
 )
 
 func TestChanged(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ old, now, want string }{
 		{"a\nb\nc\n", "a\nx\nc\n", "2-2 x"},
 		{"a\nb\nc\n", "a\nx\ny\nc\n", "2-3 x\ny"},
@@ -44,6 +45,7 @@ func TestChanged(t *testing.T) {
 
 // TestChangedAtRandom puts what is new into the old text again.
 func TestChangedAtRandom(t *testing.T) {
+	t.Parallel()
 	r := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // it is to be the same each time
 	some := func() string {
 		var b strings.Builder
@@ -70,6 +72,7 @@ func TestChangedAtRandom(t *testing.T) {
 }
 
 func TestChangePlace(t *testing.T) {
+	t.Parallel()
 	now := "# Title\n\nsome words\nand more\n\n- one\n- two\n\n<!-- a\nb -->\n\n```\nx\ny\n```\n"
 	d, err := doc.Parse(t.Context(), now)
 	if err != nil {

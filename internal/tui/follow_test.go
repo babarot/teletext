@@ -49,6 +49,7 @@ func (x *world) selected() string {
 }
 
 func TestDestinations(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("words\n\n", 40)
 	src := "# Start\n\nLINK\n\n" + long + "## Below it\n\n" + long + "<details>\n<summary>more</summary>\n\n## 畳んだ\n\n</details>\n\n" + long + "[^1]: The note.\n" + strings.Repeat("\n    more\n", 30)
 	for _, tt := range []struct {
@@ -143,6 +144,7 @@ func TestDestinations(t *testing.T) {
 }
 
 func TestStepAndOpen(t *testing.T) {
+	t.Parallel()
 	src := "[one](#a) and [two](#b)\n\n![badge](https://example.com/x.svg)\n\n<details>\n<summary>more [in it](#c)</summary>\n\n[hidden](#d)\n\n</details>\n\n" +
 		"| a | b |\n|--|--|\n| [cell](#e) | [next](#f) |\n\nx[^1]\n\n" + strings.Repeat("words\n\n", 30) + "[far](#g)\n\n[^1]: note [last](#h)\n"
 	in(t, 80, 24, src, nil, func(x *world) {
@@ -194,6 +196,7 @@ func TestStepAndOpen(t *testing.T) {
 
 // TestChosenStays has the same link be chosen in the next version.
 func TestChosenStays(t *testing.T) {
+	t.Parallel()
 	src := "[same](a.md)\n\n[same](a.md) [it](a.md) end\n\n<details>\n<summary>more</summary>\n\nx\n\n</details>\n"
 	in(t, 80, 24, src, nil, func(x *world) {
 		x.keys("n", "n")
@@ -235,6 +238,7 @@ func TestChosenStays(t *testing.T) {
 // TestLinkInTheTerminal has the terminal be told of addresses, and of nothing
 // that would go around what is checked here.
 func TestLinkInTheTerminal(t *testing.T) {
+	t.Parallel()
 	in(t, 40, 20, "[a link of so many words that it takes two rows](https://example.com/日) [f](b.md) [j](javascript:a) [h](#a) [ftp](ftp://a/)", nil, func(x *world) {
 		got := hyperlink.FindAllString(x.view.Content, -1)
 		want := []string{"\x1b]8;id=1;https://example.com/%E6%97%A5\a", "\x1b]8;;\a", "\x1b]8;id=1;https://example.com/%E6%97%A5\a", "\x1b]8;;\a"}
@@ -245,6 +249,7 @@ func TestLinkInTheTerminal(t *testing.T) {
 }
 
 func TestOpenInNewTab(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[b](b.md#deep) [c](c.md) [w](https://example.com)", linking("b.md", far()+"\n\n# Deep\n\nwords\n", "c.md", "# C\n"), func(x *world) {
 		x.keys("n", "t")
 		x.pass(time.Second)
@@ -283,6 +288,7 @@ func TestOpenInNewTab(t *testing.T) {
 
 // TestFollowToTab goes to a document that is open, whatever became of its file.
 func TestFollowToTab(t *testing.T) {
+	t.Parallel()
 	src := "[b](b.md#by-hand) [t](notes.txt)\n"
 	in(t, 100, 20, src, all(with(t, "scrollbar", "never"), beside("/k/b.md", far(), "/k/notes.txt", "# Notes\n"), linking()), func(x *world) {
 		x.keys("tab", "shift+tab")
@@ -306,6 +312,7 @@ func TestFollowToTab(t *testing.T) {
 // TestFollowToChanged goes to a heading that is only in the version that has yet
 // to be read, however long that takes.
 func TestFollowToChanged(t *testing.T) {
+	t.Parallel()
 	src, was := "[b](b.md#by-hand)\n", far()
 	twice := strings.Replace(was, "### By hand", "### Another", 1) + strings.Repeat("\n\nmore", 30) + "\n\n### By hand\n\n" + strings.Repeat("last\n\n", 40)
 	for name, first := range map[string]string{"new": strings.Replace(was, "### By hand", "### Before", 1), "moved": was} {
@@ -348,6 +355,7 @@ func TestFollowToChanged(t *testing.T) {
 }
 
 func TestFollowSlowDisk(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[b](b.md) [w](https://example.com) [c](c.md)", linking("b.md", "# B\n", "c.md", "# C\n"), func(x *world) {
 		x.folder.files["/k/b.md"].hangs(10 * time.Second)
 		x.keys("n", "enter")
@@ -369,6 +377,7 @@ func TestFollowSlowDisk(t *testing.T) {
 }
 
 func TestBrowserFails(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[w](https://example.com/secret)", nil, func(x *world) {
 		x.browser.wrong, x.browser.slow = errors.New("open: no\x1b[2J browser"), 400*time.Millisecond
 		x.keys("n", "enter", "enter", "enter")
@@ -385,6 +394,7 @@ func TestBrowserFails(t *testing.T) {
 
 // TestLinksSayNothing has no destination be in the log.
 func TestLinksSayNothing(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[a](secret.md) [b](secret:x) [c](#secret) [d](https://secret.example)", linking(), func(x *world) {
 		for range 4 {
 			x.keys("n", "enter")
@@ -422,6 +432,7 @@ func FuzzDestination(f *testing.F) {
 // TestPictureLink has a picture that is a link be pressed, though the keys pass
 // over it.
 func TestPictureLink(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 24, "[![b](b.png)](https://example.com/b) [text](#a)\n\n<details>\n<summary>more</summary>\n\nx\n\n</details>\n", drawsAll(drawn(100, 40), 0), func(x *world) {
 		if x.keys("n"); x.selected() != "text" {
 			t.Errorf("%q is chosen", x.selected())
@@ -445,6 +456,7 @@ func TestPictureLink(t *testing.T) {
 // TestOpenByTouch chooses a link and opens it with the list of commands alone,
 // which is over the text in between, and has a finger that scrolls open nothing.
 func TestOpenByTouch(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 50, "[b](b.md#deep) and [c](c.md)\n\n"+far(), linking("b.md", far()+"\n\n# Deep\n\nwords\n", "c.md", "# See\n"), func(x *world) {
 		command := func(name string) {
 			t.Helper()
@@ -491,6 +503,7 @@ func TestOpenByTouch(t *testing.T) {
 // TestNoteByTouch presses the mark of a footnote. What it looks like is nothing
 // that a search, a bookmark or the place that is read goes by.
 func TestNoteByTouch(t *testing.T) {
+	t.Parallel()
 	src := "area 5 m²[^n][^m] end\n\n" + strings.Repeat("words\n\n", 40) + "[^n]: The first note.\n[^m]: The second note.\n\n" + strings.Repeat("    more\n\n", 20)
 	in(t, 80, 20, src, plainBar(t), func(x *world) {
 		x.has("area 5 m²⁽¹⁾⁽²⁾ end")

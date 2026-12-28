@@ -10,6 +10,7 @@ import (
 // TestJobsEnd has each job let go of its context once it is done. Those that do
 // not are kept until the program ends.
 func TestJobsEnd(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 20, "# A\n\n```go\nfunc a\n```\n", nil, func(x *world) {
 		d := x.m.shown
 		done := func(what string, j *job) {

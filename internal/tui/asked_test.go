@@ -90,6 +90,7 @@ func (x *world) reads(what, names, top string) {
 }
 
 func TestAsked(t *testing.T) {
+	t.Parallel()
 	for _, sort := range []string{"none", "name"} {
 		in(t, 100, 20, far(), all(with(t, "scrollbar", "never", "files.open_in", "same_tab", "tabs.sort", sort), beside("/k/m.md", far()),
 			calling("b.md", "# B\n", "z.md", far(), "c.md", "# C\n")), func(x *world) {
@@ -141,6 +142,7 @@ func TestAsked(t *testing.T) {
 
 // TestAskedHeading goes to a heading of the file as it is now.
 func TestAskedHeading(t *testing.T) {
+	t.Parallel()
 	more := far() + "\n\n## New\n\n" + strings.Repeat("new\n\n", 40)
 	less := strings.Replace(far(), "### By hand", "### By others", 1)
 	for _, back := range []bool{false, true} {
@@ -189,6 +191,7 @@ func TestAskedHeading(t *testing.T) {
 // TestAskedHeadingLater goes to a heading once its tab is chosen, when another
 // file was asked for before it was found.
 func TestAskedHeadingLater(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, far(), all(plainBar(t), calling("b.md", "# B\n")), func(x *world) {
 		x.disk.hangs(500 * time.Millisecond)
 		x.asks("/k/a.md", "by-hand")
@@ -210,6 +213,7 @@ func TestAskedHeadingLater(t *testing.T) {
 // TestAskedHeadingOnTheWay asks for a heading of a document that is on its way
 // back to where it was read. It goes on from there, and not the other way round.
 func TestAskedHeadingOnTheWay(t *testing.T) {
+	t.Parallel()
 	const step = 200 * time.Millisecond
 	for _, changed := range []bool{false, true} {
 		for wait := time.Duration(0); wait < 5*step; wait += step / 2 {
@@ -235,6 +239,7 @@ func TestAskedHeadingOnTheWay(t *testing.T) {
 // TestAskedHeadingFirst has the disk answer before it is known where the place is
 // in the version that is there now.
 func TestAskedHeadingFirst(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, far(), all(plainBar(t), calling()), func(x *world) {
 		x.keys("]", "o")
 		x.types("end")
@@ -258,6 +263,7 @@ func TestAskedHeadingFirst(t *testing.T) {
 
 // TestAskedHeadings asks for several headings of one document. The last counts.
 func TestAskedHeadings(t *testing.T) {
+	t.Parallel()
 	names := []string{"the-start", "setting-up", "by-hand"}
 	tops := []string{"The start", "Setting up", "By hand"}
 	for _, wait := range []time.Duration{0, 30 * time.Millisecond, 200 * time.Millisecond} {
@@ -295,6 +301,7 @@ func TestAskedHeadings(t *testing.T) {
 // TestAskedOften asks for a heading again and again, of a disk that answers and
 // of one that does not.
 func TestAskedOften(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, far(), calling(), func(x *world) {
 		var jobs []*job
 		ask := func(heading string) {
@@ -327,6 +334,7 @@ func TestAskedOften(t *testing.T) {
 
 // TestAskedMeanwhile has what the user does go on until it is done.
 func TestAskedMeanwhile(t *testing.T) {
+	t.Parallel()
 	src := "[b](b.md)\n\n" + far()
 	mouse := func(x, y int) tea.Mouse { return tea.Mouse{X: x, Y: y, Button: tea.MouseLeft} }
 	press := func(col, row int) func(*world) {
@@ -392,6 +400,7 @@ func TestAskedMeanwhile(t *testing.T) {
 // TestAskedAtOnce opens a file as soon as nothing keeps it, also where that ends
 // only by what comes of a message, and not by the message itself.
 func TestAskedAtOnce(t *testing.T) {
+	t.Parallel()
 	choose := func(x *world) {
 		x.send(tea.MouseClickMsg{X: 30, Y: 5, Button: tea.MouseLeft})
 		x.send(tea.MouseMotionMsg{X: 50, Y: 8, Button: tea.MouseLeft})
@@ -427,6 +436,7 @@ func TestAskedAtOnce(t *testing.T) {
 }
 
 func TestAskedInEditor(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, far(), calling("b.md", "# B\n"), func(x *world) {
 		x.hushes = func() time.Duration { return 100 * time.Millisecond }
 		x.editor.do = func() {
@@ -459,6 +469,7 @@ func TestAskedInEditor(t *testing.T) {
 // TestAskedWhileAway opens a file in a window that is not used, though the button
 // is still down as far as it was told.
 func TestAskedWhileAway(t *testing.T) {
+	t.Parallel()
 	for _, moves := range []bool{false, true} {
 		in(t, 100, 20, far(), calling("b.md", far()), func(x *world) {
 			x.send(tea.MouseClickMsg{X: 30, Y: 5, Button: tea.MouseLeft})
@@ -536,6 +547,7 @@ func TestAskedWhileAway(t *testing.T) {
 
 // TestAskedOnSheet tells of it for a while only: it lies over the buttons there.
 func TestAskedOnSheet(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 30, far(), calling("b.md", "# B\n"), func(x *world) {
 		x.keys("f")
 		was := x.screen()
@@ -559,6 +571,7 @@ func TestAskedOnSheet(t *testing.T) {
 
 // TestAskedAtStart opens a file before the first size of the screen is known.
 func TestAskedAtStart(t *testing.T) {
+	t.Parallel()
 	begin(t, 100, 20, far(), all(calling("b.md", "# B\n"), func(s setup) { s.world.asks("/k/b.md", "") }), func(x *world) {
 		x.pass(time.Second)
 		x.reads("at the start", "a.md b.md*", "B")

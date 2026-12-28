@@ -45,6 +45,7 @@ func fromSource(s setup) {
 // TestWhatsNew goes from the list of keys to the release notes and back, in each
 // state of the releases.
 func TestWhatsNew(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name                string
 		state               func(setup)
@@ -111,6 +112,7 @@ func TestWhatsNew(t *testing.T) {
 
 // TestWhatsNewWays are the ways into the notes and out of them.
 func TestWhatsNewWays(t *testing.T) {
+	t.Parallel()
 	kind := func(x *world) popupKind {
 		if x.m.over == nil {
 			return -1
@@ -179,6 +181,7 @@ func TestWhatsNewWays(t *testing.T) {
 
 // TestWhatsNewSheet has a sheet stay as high as it was made, both ways.
 func TestWhatsNewSheet(t *testing.T) {
+	t.Parallel()
 	in(t, 48, 40, story(40), out, func(x *world) {
 		high := func() int { return x.m.over.box.Rect(x.m.popupScreen()).H }
 		grow := func() { x.click(20, x.m.over.box.Rect(x.m.popupScreen()).Y) }
@@ -200,6 +203,7 @@ func TestWhatsNewSheet(t *testing.T) {
 
 // TestNoNotes has none, and those of one version without the network.
 func TestNoNotes(t *testing.T) {
+	t.Parallel()
 	in(t, 76, 30, story(40), func(s setup) { s.world.rel.running = v(t, "v0.0.1") }, func(x *world) {
 		x.keys("?", "w")
 		x.has("No release notes yet")
@@ -208,6 +212,7 @@ func TestNoNotes(t *testing.T) {
 
 // TestNotesComeLate reads on while those of a newer version are on their way.
 func TestNotesComeLate(t *testing.T) {
+	t.Parallel()
 	for _, moved := range []bool{false, true} {
 		in(t, 76, 24, story(40), out, func(x *world) {
 			x.pass(time.Second)
@@ -237,6 +242,7 @@ func TestNotesComeLate(t *testing.T) {
 
 // TestNotesAgain tries again when they are opened again, and not before.
 func TestNotesAgain(t *testing.T) {
+	t.Parallel()
 	in(t, 76, 40, story(40), offline, func(x *world) {
 		x.pass(time.Second)
 		x.keys("?", "w")
@@ -256,6 +262,7 @@ func TestNotesAgain(t *testing.T) {
 
 // TestNewsIsTold tells of each version once, for ten seconds.
 func TestNewsIsTold(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(40), func(s setup) {
 		afterUpdate(s)
 		s.world.rel.releasing(v(t, "v0.4.0"))
@@ -285,6 +292,7 @@ func TestNewsIsTold(t *testing.T) {
 // TestNewsLater hears of a version that comes out while it runs for days, and of
 // what another teletext found.
 func TestNewsLater(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(40), nil, func(x *world) {
 		x.pass(time.Minute)
 		x.rel.releasing(v(t, "v0.3.0"))
@@ -312,6 +320,7 @@ func (x *world) kept(change func(*record)) {
 
 // TestNewsWaits has it not come over anything else.
 func TestNewsWaits(t *testing.T) {
+	t.Parallel()
 	for name, tt := range map[string]struct {
 		begins, ends func(x *world)
 	}{
@@ -366,6 +375,7 @@ func TestNewsWaits(t *testing.T) {
 
 // TestNewsAndFocus tells it where one looks.
 func TestNewsAndFocus(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(40), out, func(x *world) {
 		x.send(tea.BlurMsg{})
 		x.keys("j") // some terminals send the keys to several at once
@@ -395,6 +405,7 @@ func TestNewsAndFocus(t *testing.T) {
 // TestNewsAndLinks has news wait for a link that is on its way: what comes of that
 // would take its place before anyone could read it.
 func TestNewsAndLinks(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "[w](https://example.com)", out, func(x *world) {
 		x.browser.slow = 3 * time.Second
 		x.keys("n", "enter")
@@ -423,6 +434,7 @@ func TestNewsAndLinks(t *testing.T) {
 // TestNotesNotOpened tells over the notes that there is no browser, until the next
 // key.
 func TestNotesNotOpened(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{48, 100} {
 		in(t, w, 40, story(40), out, func(x *world) {
 			x.browser.wrong = errors.New("no display")
@@ -439,6 +451,7 @@ func TestNotesNotOpened(t *testing.T) {
 // TestUpdateLater has the news of an update that nobody had the right to tell be
 // tried again after the list of keys was opened.
 func TestUpdateLater(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(40), afterUpdate, func(x *world) {
 		x.breaks(errors.New("no"))
 		x.pass(time.Minute)
@@ -461,6 +474,7 @@ func (x *world) breaks(err error) {
 // TestNewsChanges presses the news of an update, and lets go of that of a version
 // that is out.
 func TestNewsChanges(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(40), func(s setup) {
 		afterUpdate(s)
 		s.world.rel.releasing(v(t, "v0.4.0"))
@@ -493,6 +507,7 @@ func TestNewsChanges(t *testing.T) {
 // TestNotesTurnedOff has the notes of a newer version be gone with the setting,
 // on the very next screen.
 func TestNotesTurnedOff(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 40, story(40), out, func(x *world) {
 		x.pass(time.Second)
 		x.keys("?", "w")
@@ -516,6 +531,7 @@ func TestNotesTurnedOff(t *testing.T) {
 
 // TestNoCheck uses no network while release.check is off, in whatever way that is.
 func TestNoCheck(t *testing.T) {
+	t.Parallel()
 	known := func(s setup) {
 		out(s)
 		s.world.rel.kept.known = s.world.rel.kept.latest
@@ -566,6 +582,7 @@ func TestNoCheck(t *testing.T) {
 
 // TestCheckTurnedOff stops what is on its way.
 func TestCheckTurnedOff(t *testing.T) {
+	t.Parallel()
 	off := func(x *world) { x.sets("[release]\ncheck = false\n") }
 	in(t, 100, 40, story(40), func(s setup) {
 		out(s)
@@ -623,6 +640,7 @@ func TestCheckTurnedOff(t *testing.T) {
 
 // TestNewsAtTheEnd waits until it is written down that something was told.
 func TestNewsAtTheEnd(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		takes, want time.Duration
 		signal      bool
@@ -654,6 +672,7 @@ func TestNewsAtTheEnd(t *testing.T) {
 
 // TestNewsKeys has the message tell the key that opens the list, if there is one.
 func TestNewsKeys(t *testing.T) {
+	t.Parallel()
 	for conf, want := range map[string]string{
 		"[keys]\nkeys = \"f1\"\n": "is out · F1 w what's new",
 		"[keys]\nkeys = []\n":     "is out · what's new",

@@ -30,6 +30,7 @@ func failing(err error) func(context.Context) (string, files.Stamp, error) {
 
 // TestSideways moves code that is not wrapped.
 func TestSideways(t *testing.T) {
+	t.Parallel()
 	src := "# a\n\nsome text\n\n```sh\nkelp web.log --since 13:00 --until 14:00 --where 'took > 1s' --sort took --format table\nshort 日本語の長い行も、右の端で切れて、横に動かすと読めるようになるので、途中の文字が消えることはありません\n```\n"
 	in(t, 76, 20, src, with(t, "code.wrap", false), func(x *world) {
 		x.has("›", "kelp web.log")
@@ -79,6 +80,7 @@ func TestSideways(t *testing.T) {
 
 // TestSixteen has the terminal tell its 16 colors, and some things that are none.
 func TestSixteen(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 20, "a\n", func(s setup) {
 		s.world.sixteen = [16]string{1: "rgb:ff/00/00", 4: "rgb:1212/3434/5656", 15: "nonsense"}
 	}, func(x *world) {
@@ -95,6 +97,7 @@ func TestSixteen(t *testing.T) {
 }
 
 func TestFreshStart(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "a\n\n---\n\nb\n", shown, func(x *world) {
 		if n := x.m.theme.Name; n != "terminal" {
 			t.Errorf("the theme is %s", n)
@@ -116,6 +119,7 @@ func TestFreshStart(t *testing.T) {
 // TestTerminalColors has the text follow the colors of the terminal, and a theme
 // take their place.
 func TestTerminalColors(t *testing.T) {
+	t.Parallel()
 	src := "```go\nfunc a\n```\n"
 	solarized := color.RGBA{0x00, 0x2b, 0x36, 0xff}
 	in(t, 80, 20, src, with(t, "code.frame", "fill"), func(x *world) {
@@ -141,6 +145,7 @@ func TestTerminalColors(t *testing.T) {
 // TestAnswers has the first screen wait for the colors, but not for long, and a
 // late answer move nothing.
 func TestAnswers(t *testing.T) {
+	t.Parallel()
 	src := sample(t, walkthrough)
 	blank := func(x *world) bool { return strings.TrimSpace(x.screen()) == "" }
 	begin(t, 80, 20, src, func(s setup) { s.world.lag = func() time.Duration { return 30 * time.Millisecond } }, func(x *world) {
@@ -193,6 +198,7 @@ func TestAnswers(t *testing.T) {
 }
 
 func TestLoading(t *testing.T) {
+	t.Parallel()
 	slow := func(s setup) {
 		read := s.options.Sources[0].Read
 		s.options.Sources[0].Read = func(ctx context.Context) (string, files.Stamp, error) {
@@ -216,6 +222,7 @@ func TestLoading(t *testing.T) {
 // TestReadOnce has a document that can be read once only, as one from a pipe, be
 // there though the screen changes meanwhile.
 func TestReadOnce(t *testing.T) {
+	t.Parallel()
 	begin(t, 80, 20, "", func(s setup) {
 		reads := 0
 		s.options.Sources[0].Look = nil
@@ -236,6 +243,7 @@ func TestReadOnce(t *testing.T) {
 }
 
 func TestCannotRead(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		err  error
 		want string
@@ -256,6 +264,7 @@ func TestCannotRead(t *testing.T) {
 }
 
 func TestMessages(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 10, "words\n", nil, func(x *world) {
 		last := func() string { return strings.TrimSpace(x.lines()[9]) }
 		x.keys("<")
@@ -314,6 +323,7 @@ func TestMessages(t *testing.T) {
 }
 
 func TestStepWidth(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		from int
 		key  string
@@ -334,6 +344,7 @@ func TestStepWidth(t *testing.T) {
 }
 
 func TestConfigChange(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 20, "# Title\n\nwords\n", nil, func(x *world) {
 		x.sets("[text]\nheadings = \"hashes\"\n[keys]\ndown = \"d\"\n")
 		x.has("# Title")
@@ -347,6 +358,7 @@ func TestConfigChange(t *testing.T) {
 
 // TestQuit has every way out of the keys.
 func TestQuit(t *testing.T) {
+	t.Parallel()
 	for _, k := range []string{"q", "ctrl+c"} {
 		in(t, 80, 20, "a\n", nil, func(x *world) {
 			if x.keys("j", "z", "esc"); x.quit {
@@ -361,6 +373,7 @@ func TestQuit(t *testing.T) {
 
 // TestWhileLayingOut does things while rows for another width are on their way.
 func TestWhileLayingOut(t *testing.T) {
+	t.Parallel()
 	src := "<details><summary>more</summary>\n\ninside\n\n</details>\n\n```go\nfunc a() { return 1 } // and so much more of it that it does not fit on the row it is on, however wide that may be\n```\n\n" + strings.Repeat("words\n\n", 40)
 	in(t, 100, 20, src, with(t, "code.wrap", false), func(x *world) {
 		m, d := x.m, x.m.doc()
@@ -410,6 +423,7 @@ func TestWhileLayingOut(t *testing.T) {
 // TestSyntax colors the code that is on the screen, one piece after the other,
 // and does not ask for the same twice.
 func TestSyntax(t *testing.T) {
+	t.Parallel()
 	src := strings.Repeat("```go\nfunc a\n```\n\n", 200)
 	in(t, 80, 20, src, func(s setup) { s.world.colors.wait = func() time.Duration { return 10 * time.Millisecond } }, func(x *world) {
 		keywords := func() (n int) {
@@ -447,6 +461,7 @@ func TestSyntax(t *testing.T) {
 
 // TestEmoji measures as the terminal does once it has told how.
 func TestEmoji(t *testing.T) {
+	t.Parallel()
 	in(t, 60, 10, "| 👩‍💻 | b |\n|--|--|\n| c | d |\n", nil, func(x *world) {
 		apart := x.screen()
 		x.send(tea.ModeReportMsg{Mode: ansi.ModeUnicodeCore, Value: ansi.ModeReset})
@@ -461,6 +476,7 @@ func TestEmoji(t *testing.T) {
 // TestPanic has a panic say nothing of the document, in the log and to Bubble
 // Tea, which prints it to the terminal.
 func TestPanic(t *testing.T) {
+	t.Parallel()
 	const secret = "the words of a document"
 	in(t, 60, 10, "a\n", nil, func(x *world) {
 		for name, f := range map[string]func(){

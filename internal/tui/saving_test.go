@@ -17,6 +17,7 @@ import (
 )
 
 func TestSave(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.keys(",", "s")
 		x.has("Nothing to save")
@@ -37,6 +38,7 @@ func TestSave(t *testing.T) {
 
 // TestSaveTakesLong goes on with everything while a save is on its way.
 func TestSaveTakesLong(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.conf.waits(3 * time.Second)
 		x.goes("text.width")
@@ -64,6 +66,7 @@ func TestSaveTakesLong(t *testing.T) {
 
 // TestSaveByHand has what to put in the file be told when it cannot be written.
 func TestSaveByHand(t *testing.T) {
+	t.Parallel()
 	unwritable := &config.Unwritable{Path: "/nix/store/0123456789-home-manager-files/.config/teletext/config.toml", Err: config.ErrNix}
 	for name, tt := range map[string]struct {
 		err  error
@@ -126,6 +129,7 @@ func TestSaveByHand(t *testing.T) {
 
 // TestSaveFailsLater has the panel be closed by then.
 func TestSaveFailsLater(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.conf.fail(errors.New("no"))
 		x.conf.waits(time.Second)
@@ -145,6 +149,7 @@ func TestSaveFailsLater(t *testing.T) {
 
 // TestSaveAndNews has the file be read before a save, and told of after it.
 func TestSaveAndNews(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		old := config.Parse([]byte("text.width = 60\n"))
 		old.Reading = 1
@@ -161,6 +166,7 @@ func TestSaveAndNews(t *testing.T) {
 // TestSettingsSavedAreRead saves every setting in a real file, which keeps what
 // else it says.
 func TestSettingsSavedAreRead(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.toml")
 	const mine = "# mine\nodd = 1 # kept\n\n[text]\n# as wide as I like\nwidth = 90 # columns\n"
@@ -208,6 +214,7 @@ func TestSettingsSavedAreRead(t *testing.T) {
 
 // TestEndWaitsForASave ends the program while the settings are being saved.
 func TestEndWaitsForASave(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		wait  time.Duration
 		fails error
@@ -244,6 +251,7 @@ func TestEndWaitsForASave(t *testing.T) {
 }
 
 func TestCopy(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 20, "text\n", nil, func(x *world) {
 		x.do(x.m.copy("one\ntwo", text.Const("Copied 2 lines")))
 		x.settle()
@@ -255,6 +263,7 @@ func TestCopy(t *testing.T) {
 }
 
 func TestByHandScreens(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{50, 100, 150} {
 		in(t, w, 44, sample(t, walkthrough), plain, func(x *world) {
 			x.pass(time.Second)

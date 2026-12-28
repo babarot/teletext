@@ -25,6 +25,7 @@ func kelp() func(setup) {
 }
 
 func TestFileList(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp()), func(x *world) {
 		if x.folder.headsRead()+x.folder.listed("/k") > 0 {
 			t.Error("something was read before the list was opened")
@@ -49,6 +50,7 @@ func TestFileList(t *testing.T) {
 }
 
 func TestFilter(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Settings of b\n"), kelp()), func(x *world) {
 		x.keys("P")
 		x.pass(time.Second)
@@ -74,6 +76,7 @@ func TestFilter(t *testing.T) {
 // TestFindRead has what is written come before what is read, and that before
 // letters with others between them.
 func TestFindRead(t *testing.T) {
+	t.Parallel()
 	d, err := migemo.Parse("か\t蚊\nかに\t蟹\n")
 	if err != nil {
 		t.Fatal(err)
@@ -87,6 +90,7 @@ func TestFindRead(t *testing.T) {
 
 // TestFind has letters apart from each other only where they are near.
 func TestFind(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ words, in, want string }{
 		{"", "abc", "abc"},
 		{"set", "The settings", "The [set]tings"},
@@ -122,6 +126,7 @@ func TestFind(t *testing.T) {
 // TestWriting writes as an input method does, pastes, and has the cursor of the
 // terminal be where the text comes.
 func TestWriting(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
 		if x.m.View().Cursor != nil {
 			t.Error("there is a cursor in a document")
@@ -154,6 +159,7 @@ func TestWriting(t *testing.T) {
 }
 
 func TestOpenAll(t *testing.T) {
+	t.Parallel()
 	for name, open := range map[string]func(x *world){
 		"the button": func(x *world) { x.clickOn("Open all 6") },
 		"the key":    func(x *world) { x.keys("ctrl+o") },
@@ -184,6 +190,7 @@ func TestOpenAll(t *testing.T) {
 
 // TestCloseOpened closes what was opened at once, and leaves the rest.
 func TestCloseOpened(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp()), func(x *world) {
 		x.keys("P")
 		x.has("Close others")
@@ -213,6 +220,7 @@ func manyFiles(n int) func(setup) {
 }
 
 func TestOpenMany(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 40, "# The start\n", manyFiles(23), func(x *world) {
 		x.keys("P", "ctrl+o")
 		x.has("Open 23 files?", "Cancel")
@@ -242,6 +250,7 @@ func TestOpenMany(t *testing.T) {
 }
 
 func TestSameTab(t *testing.T) {
+	t.Parallel()
 	open := func(x *world, name string) {
 		x.keys("P")
 		x.types(name)
@@ -296,6 +305,7 @@ func TestSameTab(t *testing.T) {
 // TestSameTabUnsure has the file be taken away while its tab is in the back, and
 // another be opened before that is known for certain.
 func TestSameTabUnsure(t *testing.T) {
+	t.Parallel()
 	for _, hangs := range []time.Duration{0, time.Minute} {
 		in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp(), with(t, "files.open_in", "same_tab")), func(x *world) {
 			x.pass(3 * time.Second)
@@ -320,6 +330,7 @@ func TestSameTabUnsure(t *testing.T) {
 
 // TestOpenSorted has a file that is opened come where its name has it.
 func TestOpenSorted(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp(), with(t, "tabs.sort", "name")), func(x *world) {
 		x.keys("P")
 		x.types("notes")
@@ -332,6 +343,7 @@ func TestOpenSorted(t *testing.T) {
 
 // TestOpenAllKeeps has the same text be read when the row of tabs comes and goes.
 func TestOpenAllKeeps(t *testing.T) {
+	t.Parallel()
 	for _, end := range []bool{false, true} {
 		in(t, 100, 20, story(60), all(kelp(), with(t, "end_space", false)), func(x *world) {
 			x.to("Paragraph 25.")
@@ -358,6 +370,7 @@ func TestOpenAllKeeps(t *testing.T) {
 
 // TestOpenAllKey has the actions that have no keys of their own.
 func TestOpenAllKey(t *testing.T) {
+	t.Parallel()
 	keys := func(s setup) {
 		f := config.Parse([]byte("[keys]\nopen_all = [\"A\"]\nclose_others = [\"X\"]\n"))
 		s.options.Live = config.NewLive(f.Settings)
@@ -390,6 +403,7 @@ func TestOpenAllKey(t *testing.T) {
 
 // TestSameNames tells two files of one name apart, as on their tabs.
 func TestSameNames(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/sub/a.md", "# Below\n"), kelp()), func(x *world) {
 		x.keys("P")
 		x.has("• k/a.md", "sub/a.md")
@@ -398,6 +412,7 @@ func TestSameNames(t *testing.T) {
 
 // TestMarksInLists has what is told on the tab of a file be told in every list.
 func TestMarksInLists(t *testing.T) {
+	t.Parallel()
 	src := "# The start\n"
 	for name, change := range map[string]func(setup){
 		"the list":   with(t),
@@ -447,6 +462,7 @@ func TestMarksInLists(t *testing.T) {
 // TestListWaits has a disk that does not answer: what can be done is done, and
 // what waits does not pile up.
 func TestListWaits(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, story(60), all(beside("/k/b.md", "# Beside\n"), manyFiles(200)), func(x *world) {
 		x.keys("P")
 		x.pass(time.Second)
@@ -476,6 +492,7 @@ func TestListWaits(t *testing.T) {
 }
 
 func TestListWrong(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
 		x.folder.shut["/k"] = fs.ErrPermission
 		x.keys("P")
@@ -491,6 +508,7 @@ func TestListWrong(t *testing.T) {
 // TestLateHeadings has the headings come after the names, and what is chosen stay
 // where they bring more to the list.
 func TestLateHeadings(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 40, "# The start\n", manyFiles(30), func(x *world) {
 		x.keys("P")
 		x.settle()
@@ -512,6 +530,7 @@ func TestLateHeadings(t *testing.T) {
 // TestListLate has what was read come when the list is closed, or is of another
 // directory.
 func TestListLate(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 40, "# The start\n", all(beside("/k/adr/9.md", "# Nine\n"), kelp()), func(x *world) {
 		x.folder.wait = func() time.Duration { return time.Second }
 		x.keys("P", "esc")
@@ -536,6 +555,7 @@ func TestListLate(t *testing.T) {
 
 // TestListOnce leaves alone what can be read only once.
 func TestListOnce(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(func(s setup) {
 		s.options.Sources = append(s.options.Sources, Source{Path: "/k/pipe", Name: text.Const("pipe"), Read: once("# Piped\n")})
 		s.world.disks = append(s.world.disks, newDisk("taken"))
@@ -553,6 +573,7 @@ func TestListOnce(t *testing.T) {
 
 // TestListOfMany has a hundred files open, of which one is read.
 func TestListOfMany(t *testing.T) {
+	t.Parallel()
 	var pairs []string
 	for i := range 99 {
 		pairs = append(pairs, fmt.Sprintf("/k/tab-%d.md", i), "# Tab\n")
@@ -572,6 +593,7 @@ func TestListOfMany(t *testing.T) {
 
 // TestOpenAsPressed opens no more than there was when the button was pressed.
 func TestOpenAsPressed(t *testing.T) {
+	t.Parallel()
 	for _, words := range []string{"Open all 3", "open all"} {
 		in(t, 100, 30, "# The start\n", manyFiles(3), func(x *world) {
 			x.keys("P")
@@ -604,6 +626,7 @@ func TestOpenAsPressed(t *testing.T) {
 
 // TestAskStays has nothing that comes later take back what is chosen there.
 func TestAskStays(t *testing.T) {
+	t.Parallel()
 	keys := func(s setup) {
 		s.options.Live = config.NewLive(config.Parse([]byte("[keys]\nopen_all = [\"A\"]\n")).Settings)
 	}
@@ -623,6 +646,7 @@ func TestAskStays(t *testing.T) {
 // TestAskIsNew has a press on the list be no answer to what is asked by the time
 // the button is let go.
 func TestAskIsNew(t *testing.T) {
+	t.Parallel()
 	keys := func(s setup) {
 		s.options.Live = config.NewLive(config.Parse([]byte("[keys]\nopen_all = [\"A\"]\n")).Settings)
 	}
@@ -648,6 +672,7 @@ func TestAskIsNew(t *testing.T) {
 // TestOpenAsChosen opens nothing else when the file that was chosen goes away
 // while the button is down.
 func TestOpenAsChosen(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"P", "f"} {
 		in(t, 100, 30, "# The start\n", manyFiles(4), func(x *world) {
 			x.keys(key)

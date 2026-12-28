@@ -11,6 +11,7 @@ import (
 )
 
 func TestEditConfig(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.keys("space", "j")
 		x.goes("text.width")
@@ -47,6 +48,7 @@ func TestEditConfig(t *testing.T) {
 
 // TestEditConfigNot has nothing be opened, and no file made that nothing opens.
 func TestEditConfigNot(t *testing.T) {
+	t.Parallel()
 	ran := func(x *world) { x.editor.do = func() { t.Error("the editor runs") } }
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		ran(x)
@@ -71,6 +73,7 @@ func TestEditConfigNot(t *testing.T) {
 }
 
 func TestEditConfigInAWindow(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		x.editor.window = true
 		x.editor.do = func() { x.conf.write("text.width = 60\n") }
@@ -84,6 +87,7 @@ func TestEditConfigInAWindow(t *testing.T) {
 // TestEditConfigBesideSample leaves the sample there, without a mark: nothing
 // changed in it.
 func TestEditConfigBesideSample(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.goes("code.frame")
 		x.keys("p")
@@ -105,6 +109,7 @@ func TestEditConfigBesideSample(t *testing.T) {
 // TestEditConfigWhileSaving waits for the save: an editor that has the file as it
 // was before would take back what is saved.
 func TestEditConfigWhileSaving(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		x.conf.waits(500 * time.Millisecond)
 		x.goes("text.width")
@@ -133,6 +138,7 @@ func TestEditConfigWhileSaving(t *testing.T) {
 
 // TestEditConfigByHand has the key do nothing where the lines to add are shown.
 func TestEditConfigByHand(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		x.conf.fail(errors.New("no"))
 		x.goes("text.width")
@@ -147,6 +153,7 @@ func TestEditConfigByHand(t *testing.T) {
 // TestCopiedIsPlain has what is copied hold no control characters, whatever is
 // in a value or in the path of the file.
 func TestCopiedIsPlain(t *testing.T) {
+	t.Parallel()
 	const evil = "a\x1b[2J\x07\u009b\u202eb\nc"
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		trying(t, x.m.live, "open.editor", evil+" {file}")
@@ -166,6 +173,7 @@ func TestCopiedIsPlain(t *testing.T) {
 // TestSaveAfterEditConfig saves while the file is still being read after the
 // editor. What was written there is not to be lost to what was tried before.
 func TestSaveAfterEditConfig(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		x.conf.reading = 700 * time.Millisecond
 		x.goes("text.width")
@@ -191,6 +199,7 @@ func TestSaveAfterEditConfig(t *testing.T) {
 // TestEditConfigStuck tries again and again on a disk that does not answer, and
 // leaves one call there.
 func TestEditConfigStuck(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		x.conf.making = time.Hour
 		x.keys(",")

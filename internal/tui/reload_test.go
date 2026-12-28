@@ -47,6 +47,7 @@ func (x *world) changes(src string) {
 
 // TestReload changes the file around what is read, which stays.
 func TestReload(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	for _, tt := range []struct{ name, now, says string }{
 		{"added above", strings.Replace(src, "# Story\n", "# Story\n\nNew.\n\nWords.\n", 1), "File changed, reloaded (lines 3-6)  ↑ above"},
@@ -90,6 +91,7 @@ func TestReload(t *testing.T) {
 
 // TestReloadOfWhatIsRead changes or takes away the very paragraph.
 func TestReloadOfWhatIsRead(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	for now, want := range map[string]string{
 		strings.Replace(src, "Paragraph 19.", "Changed 19.", 1):                        "Changed 19.",
@@ -111,6 +113,7 @@ func TestReloadOfWhatIsRead(t *testing.T) {
 // TestReloadBeforeWhatIsRead adds lines right before the first on the screen, in
 // the same block: a few, and more than the screen has room for.
 func TestReloadBeforeWhatIsRead(t *testing.T) {
+	t.Parallel()
 	var code, words strings.Builder
 	for i := range 60 {
 		fmt.Fprintf(&code, "    call%d()\n", i)
@@ -150,6 +153,7 @@ func TestReloadBeforeWhatIsRead(t *testing.T) {
 // TestReloadInSeveralPlaces adds lines before what is read and after it, in the
 // same block at once.
 func TestReloadInSeveralPlaces(t *testing.T) {
+	t.Parallel()
 	var code, words, table strings.Builder
 	table.WriteString("| a | b |\n|---|---|\n")
 	for i := range 100 {
@@ -185,6 +189,7 @@ func TestReloadInSeveralPlaces(t *testing.T) {
 
 // TestReloadBeforeARow is TestReloadBeforeWhatIsRead where rows end at any word.
 func TestReloadBeforeARow(t *testing.T) {
+	t.Parallel()
 	src := strings.Repeat("Some words of a paragraph that goes on for long. ", 60) + "The end.\n"
 	for _, n := range []int{1, 80} {
 		in(t, 70, 16, src, nil, func(x *world) {
@@ -201,6 +206,7 @@ func TestReloadBeforeARow(t *testing.T) {
 
 // TestReloadAtTheEnds stays at the start and at the end.
 func TestReloadAtTheEnds(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	in(t, 70, 16, src, nil, func(x *world) {
 		x.changes("Before all.\n\n" + src)
@@ -228,6 +234,7 @@ func TestReloadAtTheEnds(t *testing.T) {
 // TestEmptied has the file be empty for a while, as one who writes it anew can
 // leave it.
 func TestEmptied(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	for _, now := range []string{src, "New.\n\n" + src} {
 		in(t, 70, 16, src, with(t, "code.wrap", false), func(x *world) {
@@ -266,6 +273,7 @@ func TestEmptied(t *testing.T) {
 // TestEmptiedWhileLooking has the file become empty while the syntax of its code
 // is looked for.
 func TestEmptiedWhileLooking(t *testing.T) {
+	t.Parallel()
 	src := "```go\nfunc a\n```\n"
 	in(t, 70, 16, src, func(s setup) { s.world.colors.wait = func() time.Duration { return 1500 * time.Millisecond } }, func(x *world) {
 		x.changes("")
@@ -279,6 +287,7 @@ func TestEmptiedWhileLooking(t *testing.T) {
 
 // TestReloadAndColors does not look for the syntax again that it knows.
 func TestReloadAndColors(t *testing.T) {
+	t.Parallel()
 	src := "```go\nfunc a\n```\n\ntext\n\n```go\nfunc b\n```\n"
 	in(t, 70, 30, src, nil, func(x *world) {
 		colored := func(want string) {
@@ -342,6 +351,7 @@ var (
 
 // TestGone has the file be taken away and come back.
 func TestGone(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	in(t, 70, 20, src, nil, func(x *world) {
 		d := x.m.doc()
@@ -388,6 +398,7 @@ func TestGone(t *testing.T) {
 
 // TestClosed has the file be there and not to be read.
 func TestClosed(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, "words\n", nil, func(x *world) {
 		d := x.m.doc()
 		x.disk.write("other words\n")
@@ -414,6 +425,7 @@ func TestClosed(t *testing.T) {
 // TestGoneAtTheRead has the file be gone just when it is read, as one that is
 // replaced can be. That is no reason to call it gone.
 func TestGoneAtTheRead(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, "one\n", nil, func(x *world) {
 		d := x.m.doc()
 		x.disk.write("two\n")
@@ -434,6 +446,7 @@ func TestGoneAtTheRead(t *testing.T) {
 
 // TestComes begins without the file.
 func TestComes(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(40)+"## Late\n\n"+strings.Repeat("late\n\n", 20), func(s setup) {
 		s.world.disk.lose(errGone)
 		s.options.Sources[0].Heading = "late"
@@ -452,6 +465,7 @@ func TestComes(t *testing.T) {
 
 // TestHalfWritten does not show what is still being written.
 func TestHalfWritten(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 20, "one\n", nil, func(x *world) {
 		var src strings.Builder
 		for i := range 30 {
@@ -483,6 +497,7 @@ func TestHalfWritten(t *testing.T) {
 
 // TestSameAgain saves the file as it was.
 func TestSameAgain(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	in(t, 70, 16, src, nil, func(x *world) {
 		x.keys("space")
@@ -501,6 +516,7 @@ func TestSameAgain(t *testing.T) {
 // TestNothingHappens has a program that nobody uses do nothing: no message comes,
 // so nothing is drawn, but for the look at what is known of releases each hour.
 func TestNothingHappens(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, story(40), nil, func(x *world) {
 		x.pass(time.Minute)
 		n := 0
@@ -514,6 +530,7 @@ func TestNothingHappens(t *testing.T) {
 
 // TestReadAgain reads only what can be read again.
 func TestReadAgain(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, "one\n", func(s setup) { s.options.Sources[0].Look = nil }, func(x *world) {
 		x.disk.write("two\n")
 		x.pass(time.Minute)
@@ -525,6 +542,7 @@ func TestReadAgain(t *testing.T) {
 
 // TestWhileReloading does things while the next version is read and laid out.
 func TestWhileReloading(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	now := "New.\n\n" + strings.Replace(src, "Paragraph 30.", "Changed 30.", 1)
 	for name, do := range map[string]func(x *world){
@@ -605,6 +623,7 @@ func TestWhileReloading(t *testing.T) {
 // TestWidthsAndReload has the place survive a version that comes while the
 // window is narrow for a while.
 func TestWidthsAndReload(t *testing.T) {
+	t.Parallel()
 	src := sample(t, walkthrough)
 	in(t, 110, 30, src, with(t, "details.start", "open"), func(x *world) {
 		d := x.m.doc()
@@ -632,6 +651,7 @@ func TestWidthsAndReload(t *testing.T) {
 
 // TestReloadPress has a press that began on another version do nothing.
 func TestReloadPress(t *testing.T) {
+	t.Parallel()
 	src := "<details><summary>More</summary>\n\nHidden.\n\n</details>\n"
 	in(t, 70, 16, src, nil, func(x *world) {
 		x.send(tea.MouseClickMsg{X: 5, Y: 1, Button: tea.MouseLeft})
@@ -646,6 +666,7 @@ func TestReloadPress(t *testing.T) {
 // TestVersionsInARow has a version come while the one before is laid out, and
 // one while rows for another width are on their way.
 func TestVersionsInARow(t *testing.T) {
+	t.Parallel()
 	read := 3 * time.Second
 	for _, pauses := range [][]time.Duration{
 		slices.Repeat([]time.Duration{1100 * time.Millisecond}, 4),

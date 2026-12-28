@@ -112,6 +112,7 @@ func sentences(from, to int) string {
 
 // TestReadOn closes a document and opens it again.
 func TestReadOn(t *testing.T) {
+	t.Parallel()
 	src := "# Start\n\n" + sentences(0, 40) + "```go\n" + strings.Repeat("a line of code that is far too long for a screen of this width, by a lot\n", 5) + "```\n\n<details><summary>More</summary>\n\nHidden words\n\n</details>\n\n" + sentences(40, 80)
 	for _, tt := range []struct {
 		name string
@@ -189,6 +190,7 @@ func TestReadOn(t *testing.T) {
 
 // TestReadOnInPicture goes on in the middle of a picture.
 func TestReadOnInPicture(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	src := "Words\n\n![](a.png)\n\n" + sentences(0, 30)
 	tall := func(x setup) {
@@ -216,6 +218,7 @@ func TestReadOnInPicture(t *testing.T) {
 // TestReadOnElsewhere is for documents that are opened later, and that have a
 // place of another kind to begin at.
 func TestReadOnElsewhere(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	long := "[to b](b.md) [to c](b.md#there)\n\n" + sentences(0, 40)
 	other := "# Other\n\n" + sentences(50, 80) + "# There\n\n" + sentences(80, 120)
@@ -245,6 +248,7 @@ func TestReadOnElsewhere(t *testing.T) {
 
 // TestNotKept has nothing be written of what cannot be found again.
 func TestNotKept(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]func(*Source){
 		"standard input": func(s *Source) { s.Path, s.File, s.Look = "", "", nil },
 		"read once":      func(s *Source) { s.Look = nil },
@@ -270,6 +274,7 @@ func TestNotKept(t *testing.T) {
 
 // TestWhenKept looks when it is written, by what another teletext would find.
 func TestWhenKept(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	line := func(path string) int {
 		r, err := kept.Store.Load(path)
@@ -320,6 +325,7 @@ func TestWhenKept(t *testing.T) {
 // TestLastCloses has two teletext with one document. The one that ends last has
 // the say, also when nobody moved there.
 func TestLastCloses(t *testing.T) {
+	t.Parallel()
 	kept, src := newMemory(t), sentences(0, 90)
 	at := ""
 	in(t, 80, 20, src, kept.keeps, func(x *world) {
@@ -347,6 +353,7 @@ func TestLastCloses(t *testing.T) {
 // TestSlowMemory has the disk of what is known not answer. One reads all the same,
 // and what is there is not lost to a document that was only opened.
 func TestSlowMemory(t *testing.T) {
+	t.Parallel()
 	src, at := sentences(0, 90), ""
 	kept := newMemory(t)
 	first := func(t *testing.T) {
@@ -405,6 +412,7 @@ func TestSlowMemory(t *testing.T) {
 // TestSlowWrite goes on while it is written, and opens again what is not written
 // yet.
 func TestSlowWrite(t *testing.T) {
+	t.Parallel()
 	for name, wrong := range map[string]error{"slow": nil, "it fails": errClosed} {
 		t.Run(name, func(t *testing.T) {
 			kept := newMemory(t)
@@ -435,6 +443,7 @@ func TestSlowWrite(t *testing.T) {
 
 // TestSlowEnd does not wait for ever.
 func TestSlowEnd(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	in(t, 80, 20, sentences(0, 90), kept.keeps, func(x *world) {
 		kept.set(func() { kept.slow = 20 * time.Second })
@@ -450,6 +459,7 @@ func TestSlowEnd(t *testing.T) {
 // TestUnwritten has nothing be written. That is no word on the screen, and one in
 // the log.
 func TestUnwritten(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	kept.wrong = errors.New("no room")
 	in(t, 80, 20, sentences(0, 90), kept.keeps, func(x *world) {
@@ -471,6 +481,7 @@ func TestUnwritten(t *testing.T) {
 
 // TestEmptyAtFirst opens a file that another program writes just then.
 func TestEmptyAtFirst(t *testing.T) {
+	t.Parallel()
 	kept, src, at := newMemory(t), sentences(0, 90), ""
 	in(t, 80, 20, src, kept.keeps, func(x *world) {
 		x.keys("space", "space")
@@ -502,6 +513,7 @@ func (h held) Save(ctx context.Context, path string, c state.Change) (bool, erro
 // TestToldOnce tells that a bookmark is not kept that was added while the place was
 // written, and that a read has looked at before.
 func TestToldOnce(t *testing.T) {
+	t.Parallel()
 	now, err := doc.Parse(context.Background(), sentences(0, 9))
 	if err != nil {
 		t.Fatal(err)
@@ -525,6 +537,7 @@ func TestToldOnce(t *testing.T) {
 
 // TestFinishWaits ends while another one writes.
 func TestFinishWaits(t *testing.T) {
+	t.Parallel()
 	now, err := doc.Parse(context.Background(), sentences(0, 9))
 	if err != nil {
 		t.Fatal(err)
@@ -544,6 +557,7 @@ func TestFinishWaits(t *testing.T) {
 // TestBlindMarks opens a document twice while nothing can be looked up or
 // written, and adds a bookmark in the first.
 func TestBlindMarks(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	disk := all(kept.keeps, beside("/k/b.md", sentences(100, 190)), among("c.md", sentences(200, 290)))
 	in(t, 80, 20, sentences(0, 90), disk, func(x *world) {
@@ -566,6 +580,7 @@ func TestBlindMarks(t *testing.T) {
 // TestReadOnAtTheEnd has the document grow while one is at its end, and again
 // while it is closed.
 func TestReadOnAtTheEnd(t *testing.T) {
+	t.Parallel()
 	kept, was := newMemory(t), ""
 	src := sentences(0, 40)
 	in(t, 80, 20, src, kept.keeps, func(x *world) {
@@ -586,6 +601,7 @@ func TestReadOnAtTheEnd(t *testing.T) {
 // TestReadOnFolded folds the section that one reads, and has another part of the
 // document change while it is closed.
 func TestReadOnFolded(t *testing.T) {
+	t.Parallel()
 	kept := newMemory(t)
 	src := "# Start\n\n<details open><summary>More</summary>\n\n" + sentences(0, 40) + "</details>\n\n" + sentences(40, 80)
 	in(t, 80, 20, src, kept.keeps, func(x *world) {
@@ -601,6 +617,7 @@ func TestReadOnFolded(t *testing.T) {
 // TestReadOnAtTheEndOfAll has a screen that all of the document fits on between
 // two that it does not.
 func TestReadOnAtTheEndOfAll(t *testing.T) {
+	t.Parallel()
 	kept, was := newMemory(t), ""
 	src := sentences(0, 20)
 	in(t, 80, 20, src, kept.keeps, func(x *world) {
@@ -619,6 +636,7 @@ func TestReadOnAtTheEndOfAll(t *testing.T) {
 // TestReadOnAtTheEndBehind ends with a document in the back, on a screen of
 // another size than it was left on.
 func TestReadOnAtTheEndBehind(t *testing.T) {
+	t.Parallel()
 	kept, was := newMemory(t), ""
 	src := sentences(0, 20)
 	in(t, 80, 20, src, all(kept.keeps, beside("/k/b.md", "Words\n")), func(x *world) {

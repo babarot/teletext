@@ -14,6 +14,7 @@ import (
 
 // TestSampleHasAll has every kind of block, and of text in one, be in it.
 func TestSampleHasAll(t *testing.T) {
+	t.Parallel()
 	d, err := doc.Parse(t.Context(), sampleText)
 	if err != nil {
 		t.Fatal(err)
@@ -58,6 +59,7 @@ func TestSampleHasAll(t *testing.T) {
 // TestSamplePictures draws them with what draws those of a document. Nothing of
 // it is on the web, nor on the disk.
 func TestSamplePictures(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "text\n", all(plain, func(s setup) { s.world.easel.draw = drawsBySize }), func(x *world) {
 		x.keys(",", "p")
 		x.pass(5 * time.Second)
@@ -80,6 +82,7 @@ func TestSamplePictures(t *testing.T) {
 }
 
 func TestSample(t *testing.T) {
+	t.Parallel()
 	src := numbered(0, 40) + "```go\nfunc a\n```\n\n" + numbered(40, 60)
 	in(t, 150, 44, src, all(plain, beside("/k/b.md", "# Beside\n")), func(x *world) {
 		x.keys("space", "space", "j")
@@ -132,6 +135,7 @@ func TestSample(t *testing.T) {
 // TestSampleMeanwhile has the document, the screen and the settings change while
 // the sample is there.
 func TestSampleMeanwhile(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, story(80), plain, func(x *world) {
 		x.keys("space", "space")
 		key, off := first(x)
@@ -168,6 +172,7 @@ func TestSampleMeanwhile(t *testing.T) {
 
 // TestSampleOfNoFile leaves a document that can be read only once.
 func TestSampleOfNoFile(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, "", func(s setup) {
 		plain(s)
 		s.options.Sources = []Source{{Name: s.options.Sources[0].Name, Read: once("Piped words.\n")}}
@@ -182,6 +187,7 @@ func TestSampleOfNoFile(t *testing.T) {
 
 // TestSampleKeepsPictures has those of the document be there at once after it.
 func TestSampleKeepsPictures(t *testing.T) {
+	t.Parallel()
 	in(t, 150, 44, diagram, all(plain, func(s setup) {
 		s.world.easel.draw = func(r render.Request) (s picture.State, wait time.Duration) {
 			s, _ = drawsBySize(r)
@@ -203,6 +209,7 @@ func TestSampleKeepsPictures(t *testing.T) {
 }
 
 func TestSampleScreens(t *testing.T) {
+	t.Parallel()
 	for _, w := range []int{50, 100, 150} {
 		in(t, w, 44, "text\n", all(plain, func(s setup) { s.world.easel.draw = drawsBySize }), func(x *world) {
 			var b strings.Builder

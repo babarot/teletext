@@ -400,6 +400,10 @@ func (b *browser) open(_ context.Context, url string) error {
 	return b.wrong
 }
 
+// All tests of this package run beside each other, as the time in them is not that
+// of a clock. One that measures a real time, or changes what the whole process has,
+// such as a variable of its environment, may not.
+
 // in runs f with a document on a screen of w by h. It is on the screen already
 // when f begins.
 func in(t *testing.T, w, h int, src string, change func(setup), f func(w *world)) {

@@ -43,6 +43,7 @@ func (x *world) mouse(kind string, row int) {
 
 // TestBarSettings has the three of them.
 func TestBarSettings(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		setting            string
 		start, moved, late bool
@@ -88,6 +89,7 @@ func TestBarSettings(t *testing.T) {
 
 // TestBarFades watches it go.
 func TestBarFades(t *testing.T) {
+	t.Parallel()
 	for _, theme := range []string{"terminal", "github-dark"} {
 		in(t, 150, 44, sample(t, walkthrough), with(t, "theme.dark", theme), func(x *world) {
 			th := &x.m.theme
@@ -151,6 +153,7 @@ func TestBarFades(t *testing.T) {
 
 // TestBarDrag pulls the thumb to both ends, and past them.
 func TestBarDrag(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		setting string
 		space   bool
@@ -200,6 +203,7 @@ func TestBarDrag(t *testing.T) {
 
 // TestBarClick presses the column, whether or not the bar is seen.
 func TestBarClick(t *testing.T) {
+	t.Parallel()
 	for _, setting := range []string{"auto", "always", "never"} {
 		in(t, 150, 44, sample(t, walkthrough), with(t, "scrollbar", setting), func(x *world) {
 			d := x.m.doc()
@@ -243,6 +247,7 @@ func TestBarClick(t *testing.T) {
 
 // TestBarWhile has the rows and the screen change while the thumb is held.
 func TestBarWhile(t *testing.T) {
+	t.Parallel()
 	src := story(60)
 	for name, change := range map[string]func(x *world){
 		"shorter":  func(x *world) { x.changes(story(30)) },

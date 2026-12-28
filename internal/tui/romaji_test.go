@@ -37,6 +37,7 @@ func dictionaries(says map[string]string) (func(setup), *[]string) {
 }
 
 func TestFilterByRomaji(t *testing.T) {
+	t.Parallel()
 	dict, opened := dictionaries(map[string]string{"/dict": kana})
 	in(t, 100, 30, "# The start\n", all(kelp(), dict), func(x *world) {
 		x.keys("P")
@@ -59,6 +60,7 @@ func TestFilterByRomaji(t *testing.T) {
 }
 
 func TestFilterWithoutDictionary(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
 		x.keys("P")
 		x.pass(time.Second)
@@ -72,6 +74,7 @@ func TestFilterWithoutDictionary(t *testing.T) {
 // TestNoDictionary tells once that the one of the settings cannot be used, for as
 // long as one types.
 func TestNoDictionary(t *testing.T) {
+	t.Parallel()
 	dict, opened := dictionaries(nil)
 	in(t, 100, 30, "# The start\n", all(kelp(), dict), func(x *world) {
 		x.keys("P")
@@ -96,6 +99,7 @@ func TestNoDictionary(t *testing.T) {
 }
 
 func TestDictionaryChanges(t *testing.T) {
+	t.Parallel()
 	dict, _ := dictionaries(map[string]string{"/dict": kana, "/other": "せっていちょう\t設\n"})
 	in(t, 100, 30, "# The start\n", all(kelp(), func(s setup) {
 		dict(s)

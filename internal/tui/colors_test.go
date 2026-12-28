@@ -29,6 +29,7 @@ func wearing(g ground, more func(setup)) func(setup) {
 // TestLightAndDark turns the terminal light and dark again. Every cell has to be
 // as on a terminal that was so from the start.
 func TestLightAndDark(t *testing.T) {
+	t.Parallel()
 	src := both(t)
 	try := func(t *testing.T, settings ...any) {
 		t.Helper()
@@ -82,6 +83,7 @@ func TestLightAndDark(t *testing.T) {
 
 // TestFollowing has the mode of the settings say whether the theme follows.
 func TestFollowing(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ mode, onNight, onDay string }{
 		{"auto", "github-dark", "github-light"}, {"dark", "github-dark", "github-dark"}, {"light", "github-light", "github-light"},
 	} {
@@ -110,6 +112,7 @@ func TestFollowing(t *testing.T) {
 // TestFocus asks for the colors again when the window has the focus back, for a
 // terminal that does not tell of a change.
 func TestFocus(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, both(t), wearing(night, nil), func(x *world) {
 		if !x.m.View().ReportFocus {
 			t.Error("the terminal is not asked to tell of the focus")
@@ -152,6 +155,7 @@ func TestFocus(t *testing.T) {
 // TestTurnsMeanwhile has the terminal turn again while its answers are on their
 // way: those are of both, and none of them is used.
 func TestTurnsMeanwhile(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, both(t), wearing(night, nil), func(x *world) {
 		x.pass(time.Second)
 		dark := x.styles()
@@ -176,6 +180,7 @@ func TestTurnsMeanwhile(t *testing.T) {
 // TestTellsTooEarly has the terminal tell of the change before it has the new
 // colors.
 func TestTellsTooEarly(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, both(t), wearing(night, nil), func(x *world) {
 		x.pass(time.Second)
 		asked := x.asked.Load()
@@ -200,6 +205,7 @@ func TestTellsTooEarly(t *testing.T) {
 // TestTellsTooEarlyAndFocus has the window get the focus between the two times it
 // asks then, and the terminal answer that with the old colors.
 func TestTellsTooEarlyAndFocus(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, both(t), wearing(night, nil), func(x *world) {
 		x.pass(time.Second)
 		x.tells(false)
@@ -217,6 +223,7 @@ func TestTellsTooEarlyAndFocus(t *testing.T) {
 // TestTellsOnly has a terminal that says whether it is dark, and nothing of its
 // colors.
 func TestTellsOnly(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, both(t), func(s setup) {
 		s.world.back = nil
 		trying(s.world.t, s.options.Live, "theme.light", "github-light")
@@ -248,6 +255,7 @@ func TestTellsOnly(t *testing.T) {
 
 // TestListen stops the terminal from telling, and has it tell again.
 func TestListen(t *testing.T) {
+	t.Parallel()
 	in(t, 70, 16, "a\n", wearing(night, nil), func(x *world) {
 		do := func(cmd tea.Cmd) {
 			x.do(cmd)
@@ -272,6 +280,7 @@ func TestListen(t *testing.T) {
 
 // TestTurnsAnytime turns the terminal at each moment of what else goes on.
 func TestTurnsAnytime(t *testing.T) {
+	t.Parallel()
 	src := story(40)
 	for at := range 30 {
 		in(t, 70, 16, src, wearing(night, with(t, "theme.light", "github-light", "theme.dark", "nord")), func(x *world) {

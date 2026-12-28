@@ -82,6 +82,7 @@ func paragraphs(n int, with map[int]string) string {
 }
 
 func TestSearch(t *testing.T) {
+	t.Parallel()
 	src := paragraphs(100, map[int]string{2: "a Word here", 40: "word and word", 90: "the last word"})
 	in(t, 100, 21, src, nil, func(x *world) {
 		x.keys("space")
@@ -139,6 +140,7 @@ func TestSearch(t *testing.T) {
 }
 
 func TestSearchFindsNothing(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, paragraphs(30, nil), nil, func(x *world) {
 		x.keys("space", "/")
 		top := x.m.shown.top
@@ -161,6 +163,7 @@ func TestSearchFindsNothing(t *testing.T) {
 
 // TestSearchLooks has the line of the search on screens of several widths.
 func TestSearchLooks(t *testing.T) {
+	t.Parallel()
 	var out strings.Builder
 	dict, _ := dictionaries(map[string]string{"/dict": kana})
 	for _, w := range []int{40, 60, 100, 150} {
@@ -194,6 +197,7 @@ func TestSearchLooks(t *testing.T) {
 
 // TestSearchEverywhere looks in all that can be read.
 func TestSearchEverywhere(t *testing.T) {
+	t.Parallel()
 	src := "---\ntitle: xyz front\n---\n\n# xyz head\n\nlong words before it and then **xy**z xyz\n\n| a | xyz |\n|--|--|\n| x | y |\n\n" +
 		"```\ncode xyz\n```\n\nnote[^1]\n\n[^1]: xyz note\n\n<details>\n<summary>more</summary>\n\nxyz inside\n\n</details>\n\n- xyz item\n"
 	in(t, 40, 60, src, nil, func(x *world) {
@@ -229,6 +233,7 @@ func TestSearchEverywhere(t *testing.T) {
 
 // TestSearchFolded does not open what is folded while one types.
 func TestSearchFolded(t *testing.T) {
+	t.Parallel()
 	src := paragraphs(40, map[int]string{30: "<details>\n<summary>more</summary>\n\nsecret\n\n</details>"})
 	in(t, 60, 20, src, nil, func(x *world) {
 		x.keys("/")
@@ -243,6 +248,7 @@ func TestSearchFolded(t *testing.T) {
 // TestSearchPictures looks for what is written, and not for the source of what
 // is drawn.
 func TestSearchPictures(t *testing.T) {
+	t.Parallel()
 	src := "```mermaid\ngraph TD\nA-->needle\n```\n\n$x^2$ and $\\sqrt{needle}$\n\nneedle\n"
 	wait := time.Second
 	is := func(s picture.State) func(setup) {
@@ -277,6 +283,7 @@ func TestSearchPictures(t *testing.T) {
 }
 
 func TestSearchByRomaji(t *testing.T) {
+	t.Parallel()
 	src := paragraphs(60, map[int]string{1: "設定 settei", 50: "せっていの設定"})
 	dict, _ := dictionaries(map[string]string{"/dict": kana})
 	in(t, 100, 20, src, dict, func(x *world) {
@@ -313,6 +320,7 @@ func TestSearchByRomaji(t *testing.T) {
 
 // TestSearchWaits takes the keys of one who is faster than the search.
 func TestSearchWaits(t *testing.T) {
+	t.Parallel()
 	src := paragraphs(100, map[int]string{10: "aa", 40: "ab", 70: "ab ab"})
 	in(t, 100, 20, src, nil, func(x *world) {
 		press := func(names ...string) {
@@ -344,6 +352,7 @@ func TestSearchWaits(t *testing.T) {
 // TestSearchStays has the match that is gone to be the same words, whatever
 // happens to the document.
 func TestSearchStays(t *testing.T) {
+	t.Parallel()
 	src := paragraphs(100, map[int]string{10: "needle", 50: "the other needle stands in a sentence of several words that is broken into rows", 80: "needle"})
 	in(t, 80, 20, src, nil, func(x *world) {
 		x.keys("/")
@@ -377,6 +386,7 @@ func TestSearchStays(t *testing.T) {
 
 // TestSearchEnds ends with what it is about.
 func TestSearchEnds(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"tab", "x", "P", ",", "/"} {
 		in(t, 100, 20, "word\n", all(shown, beside("/k/b.md", "word\n")), func(x *world) {
 			x.keys("/")
@@ -396,6 +406,7 @@ func TestSearchEnds(t *testing.T) {
 
 // TestSearchLastRow has no match be below the line of the search.
 func TestSearchLastRow(t *testing.T) {
+	t.Parallel()
 	for _, space := range []bool{true, false} {
 		for h := 6; h < 14; h++ {
 			in(t, 60, h, "1\n\n2\n\n3\n\nlast", with(t, "end_space", space), func(x *world) {
@@ -411,6 +422,7 @@ func TestSearchLastRow(t *testing.T) {
 
 // TestSearchCode moves code that is cut to where the match is.
 func TestSearchCode(t *testing.T) {
+	t.Parallel()
 	in(t, 60, 20, "```\n"+strings.Repeat("x", 200)+"needle\n```\n", with(t, "code.wrap", false), func(x *world) {
 		x.keys("/")
 		x.types("needle")
@@ -420,6 +432,7 @@ func TestSearchCode(t *testing.T) {
 
 // TestSearchFromTree takes the keys from the column.
 func TestSearchFromTree(t *testing.T) {
+	t.Parallel()
 	in(t, 120, 20, "word\n", all(kelp(), with(t, "files.view", "sidebar")), func(x *world) {
 		x.keys("f", "/")
 		x.types("word")
@@ -433,6 +446,7 @@ func TestSearchFromTree(t *testing.T) {
 // TestTyping writes as an input method does: what is composed is shown by the
 // terminal where the cursor is, and comes at once when it is agreed to.
 func TestTyping(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "読む漢字と感じ\n", nil, func(x *world) {
 		x.keys("/")
 		at := x.m.View().Cursor
@@ -473,6 +487,7 @@ func textsOf(t testing.TB, src string) []layout.Text {
 }
 
 func TestSeek(t *testing.T) {
+	t.Parallel()
 	texts := textsOf(t, "aXa ax\n\naaaa\n\n"+strings.Repeat("a ", 60_000)+"\n\nend a")
 	for _, tt := range []struct {
 		words     string
@@ -514,6 +529,7 @@ func TestSeek(t *testing.T) {
 
 // TestSeekMany tells that there are more than are counted.
 func TestSeekMany(t *testing.T) {
+	t.Parallel()
 	in(t, 100, 20, "start\n\n"+strings.Repeat("a ", mostHits+5), nil, func(x *world) {
 		x.keys("/")
 		x.types("a")
@@ -524,6 +540,7 @@ func TestSeekMany(t *testing.T) {
 // TestSearchEmptied has the text be looked through that came while there was
 // nothing to look for.
 func TestSearchEmptied(t *testing.T) {
+	t.Parallel()
 	in(t, 80, 20, "one\n", nil, func(x *world) {
 		x.keys("/")
 		x.types("o")
@@ -540,6 +557,7 @@ func TestSearchEmptied(t *testing.T) {
 // TestSearchKeepsLast has the match gone to be kept when there are more before it
 // than are counted.
 func TestSearchKeepsLast(t *testing.T) {
+	t.Parallel()
 	src := "start\n\n" + strings.Repeat("a ", mostHits-5) + "\n\nthe a here\n"
 	in(t, 100, 20, src, nil, func(x *world) {
 		x.keys("/")
@@ -565,6 +583,7 @@ func TestSearchKeepsLast(t *testing.T) {
 // TestSearchFromFold begins with what is hidden there, also when more is hidden
 // after it.
 func TestSearchFromFold(t *testing.T) {
+	t.Parallel()
 	src := "word\n\n" + paragraphs(20, nil) + "<details>\n<summary>more</summary>\n\nword\n\nother\n\nothers\n\n</details>\n\n" + paragraphs(40, map[int]string{9: "word"})
 	in(t, 80, 20, src, nil, func(x *world) {
 		row, _ := x.m.shown.rows.RowOf(doc.Place{Key: x.m.shown.doc.Blocks[21].Key})
@@ -579,6 +598,7 @@ func TestSearchFromFold(t *testing.T) {
 }
 
 func TestSeekHidden(t *testing.T) {
+	t.Parallel()
 	texts := textsOf(t, "a[^1] 1\n\n[^1]: x")
 	hits, _, err := seek(t.Context(), texts, "1", nil, 0, 0, 10)
 	if err != nil || len(hits) != 1 || !slices.Contains([]int32{3, 5}, hits[0].from) {
