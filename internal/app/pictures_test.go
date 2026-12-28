@@ -4,14 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image/color"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi/sixel"
 
 	"github.com/babarot/teletext/internal/picture/render"
 )
@@ -244,5 +248,55 @@ func TestProgramNoRemoteImages(t *testing.T) {
 	p.ends(0)
 	if looked() {
 		t.Error("a server was looked for")
+	}
+}
+
+var sixels = regexp.MustCompile(`\x1bP[0-9;]*q[^\x1b]*\x1b\\`)
+
+// TestProgramSixelEdges looks at the pixels that a terminal gets which has none
+// that are half clear. The edges of a red circle are to be between red and the
+// light ground of that terminal, and none darker than both. In a line of text it
+// is made smaller than it is.
+func TestProgramSixelEdges(t *testing.T) {
+	t.Parallel()
+	const circle = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><circle cx="14" cy="14" r="12" fill="#ff0000"/></svg>`
+	sixteen, fore, back := answers()
+	p := open(t, opening{
+		sixel: true, colors: &colors{say: append(sixteen, fore, back)}, args: []string{"a.md"},
+		files: map[string]string{
+			"a.md": "![](c.svg)\n\nA ![](d.svg) in a line.\n", "c.svg": circle, "d.svg": circle,
+		},
+	})
+	p.wants("in a line.")
+	var got []string
+	p.until("both are there", func() bool {
+		got = sixels.FindAllString(p.written(), -1)
+		return len(got) >= 2
+	})
+	p.types("q")
+	p.ends(0)
+	for _, s := range got {
+		s = strings.TrimSuffix(s[strings.IndexByte(s, 'q')+1:], "\x1b\\")
+		img, err := new(sixel.Decoder).Decode(strings.NewReader(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		clear, edges := 0, 0
+		b := img.Bounds()
+		for y := b.Min.Y; y < b.Max.Y; y++ {
+			for x := b.Min.X; x < b.Max.X; x++ {
+				switch c := color.RGBAModel.Convert(img.At(x, y)).(color.RGBA); { //nolint:errcheck,forcetypeassert // it is of that model
+				case c.A == 0:
+					clear++
+				case c.R < 0xf0:
+					t.Fatalf("%v: %v at %d, %d is darker than the circle and the ground", b, c, x, y)
+				case c.G > 0x10:
+					edges++
+				}
+			}
+		}
+		if clear == 0 || edges == 0 {
+			t.Errorf("%v: %d pixels are clear and %d at an edge", b, clear, edges)
+		}
 	}
 }

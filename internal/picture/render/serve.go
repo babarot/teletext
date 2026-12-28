@@ -105,6 +105,9 @@ func serve(kinds map[string]Draw, r Request, source []byte) (p Picture, failure 
 	} else if err != nil {
 		return Picture{}, string(Halfway)
 	}
+	if r.Over.A != 0 {
+		over(p.Image, r.Over)
+	}
 	return p, ""
 }
 

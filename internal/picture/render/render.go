@@ -53,8 +53,13 @@ type Request struct {
 	// Colors are those of a diagram or a formula. An image has its own.
 	Colors Colors `json:"colors"`
 	// Cell is the size of a character of the terminal, for KindInlineMath. It
-	// takes the place of Scale.
+	// takes the place of Scale. An image in a line of text can have it too: one
+	// that is up to half again as high is then drawn as high as that.
 	Cell image.Point `json:"cell"`
+	// Over is the ground to mix the pixels into that are half clear, for a
+	// terminal that cannot show them. Those that are all clear stay so. Without
+	// it, which is when it is clear itself, nothing is mixed.
+	Over color.RGBA `json:"over"`
 }
 
 // Colors are what diagrams are drawn with, on a ground that is left clear. A
@@ -143,7 +148,29 @@ func (r Request) size(w, h float64) image.Point {
 	w, h = w*scale, h*scale
 	f := min(1, float64(max(r.Max.X, 1))/w, float64(max(r.Max.Y, 1))/h)
 	side := func(v float64, most int) int { return min(max(int(math.Round(v*f)), 1), max(most, 1)) }
-	return image.Pt(side(w, r.Max.X), side(h, r.Max.Y))
+	is := image.Pt(side(w, r.Max.X), side(h, r.Max.Y))
+	if line := r.Cell.Y; is.Y > line && 2*is.Y <= 3*line {
+		is = image.Pt(max(int(math.Round(float64(is.X)*float64(line)/float64(is.Y))), 1), line)
+	}
+	return is
+}
+
+// over mixes the pixels of img that are half clear into ground.
+func over(img *image.RGBA, ground color.RGBA) {
+	for y := range img.Rect.Dy() {
+		row := img.Pix[y*img.Stride:][:4*img.Rect.Dx()]
+		for x := 0; x < len(row); x += 4 {
+			p := row[x : x+4 : x+4]
+			if p[3] == 0 || p[3] == 0xff {
+				continue
+			}
+			rest := 0xff - uint32(p[3])
+			for i, c := range [...]uint8{ground.R, ground.G, ground.B} {
+				p[i] = uint8(min(uint32(p[i])+(uint32(c)*rest+0x7f)/0xff, 0xff)) //nolint:gosec // it is no more
+			}
+			p[3] = 0xff
+		}
+	}
 }
 
 // drawn is size, or smaller where that would be more than MaxDrawn pixels.

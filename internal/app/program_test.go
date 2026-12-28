@@ -69,6 +69,8 @@ type opening struct {
 	home  string // that of another run, or a new one
 	// images has the terminal say that it is kitty, which shows images.
 	images bool
+	// sixel has it say that it shows them as Sixel does.
+	sixel bool
 	// editor is a script that vi runs, or empty.
 	editor string
 	// late is how long the terminal takes to tell that it is quiet.
@@ -154,6 +156,10 @@ func open(t testing.TB, o opening) *program {
 			if quiet := []byte("\x1b[?2031$p"); o.late > 0 && bytes.Contains(seen, quiet) { // the emulator would answer at once
 				seen = bytes.ReplaceAll(seen, quiet, nil)
 				time.AfterFunc(o.late, func() { _, _ = io.WriteString(master, "\x1b[?2031;2$y") })
+			}
+			if da1 := []byte("\x1b[c"); o.sixel && bytes.Contains(seen, da1) {
+				seen = bytes.ReplaceAll(seen, da1, nil)
+				_, _ = io.WriteString(master, strings.Repeat("\x1b[6;20;10t\x1b[?62;4c", bytes.Count(b[:n], da1)))
 			}
 			if o.colors != nil {
 				rest, answer := o.colors.takes(seen)

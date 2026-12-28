@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -558,6 +559,51 @@ func TestTallPictureOfSixel(t *testing.T) {
 					t.Errorf("an image is on the last row: %v", r)
 				}
 			}
+		})
+	}
+}
+
+// TestPicturesOverTheGround has pictures be mixed into the ground of the terminal
+// where nothing else would do it: Sixel has no pixels that are half clear, and
+// Bubble Tea mixes them only into a ground that the text has.
+func TestPicturesOverTheGround(t *testing.T) {
+	t.Parallel()
+	const light, dark = 0xfa, 0x20
+	src := diagram + "\n![](cat.png)\n\nThe $\\sqrt{x+1}$ of\n\n# The $\\sqrt{y+1}$\n\nA <mark>$\\sqrt{z+1}$</mark>\n"
+	over := func(x *world) map[string]color.RGBA {
+		out := map[string]color.RGBA{}
+		for _, w := range x.easel.wanted() {
+			out[filepath.Base(w.Source.File)+w.Source.Data] = w.Over
+		}
+		return out
+	}
+	for _, protocol := range []tea.ImageProtocol{tea.ImageProtocolSixel, tea.ImageProtocolITerm2, tea.ImageProtocolKitty} {
+		in(t, 60, 60, src, all(with(t, "text.headings", "band"), drawsAll(drawn(20, 20), 0), func(s setup) { s.world.shows.Protocol = protocol }), func(x *world) {
+			said := func(what string, v uint8) {
+				t.Helper()
+				x.pass(time.Second)
+				got := over(x)
+				if len(got) != 5 {
+					t.Fatalf("%v: wanted are %v", protocol, got)
+				}
+				for name, c := range got {
+					var want color.RGBA
+					if on := strings.Contains(name, "{y+1}") || strings.Contains(name, "{z+1}"); protocol == tea.ImageProtocolSixel && v > 0 && !on {
+						want = color.RGBA{v, v, v, 0xff}
+					}
+					if c != want {
+						t.Errorf("%v, %s: %q is mixed into %v, want %v", protocol, what, name, c, want)
+					}
+				}
+			}
+			x.send(tea.BackgroundColorMsg{Color: color.RGBA{light, light, light, 0xff}})
+			said("light", light)
+			x.send(tea.BackgroundColorMsg{Color: color.RGBA{dark, dark, dark, 0xff}})
+			said("dark", dark)
+			x.sets("[theme]\ndark = \"nord\"\n")
+			said("a theme with a ground", 0)
+			x.sets("")
+			said("back again", dark)
 		})
 	}
 }

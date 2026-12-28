@@ -14,6 +14,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -158,10 +159,58 @@ func TestSize(t *testing.T) {
 		{"no scale", Request{Max: image.Pt(100, 100)}, 40, 20, image.Pt(40, 20)},
 		{"a scale that is no number", Request{Scale: math.NaN(), Max: image.Pt(100, 100)}, 40, 20, image.Pt(40, 20)},
 		{"no room", Request{Scale: 1}, 40, 20, image.Pt(1, 1)},
+		{"a little higher than a line", Request{Scale: 1, Max: image.Pt(100, 100), Cell: image.Pt(10, 20)}, 60, 30, image.Pt(40, 20)},
+		{"that high once it is narrow enough", Request{Scale: 1, Max: image.Pt(200, 1000), Cell: image.Pt(10, 20)}, 800, 100, image.Pt(160, 20)},
+		{"much higher than a line", Request{Scale: 1, Max: image.Pt(100, 100), Cell: image.Pt(10, 20)}, 62, 31, image.Pt(62, 31)},
+		{"lower than a line", Request{Scale: 1, Max: image.Pt(100, 100), Cell: image.Pt(10, 20)}, 40, 10, image.Pt(40, 10)},
 	} {
 		if got := tt.r.size(tt.w, tt.h); got != tt.want {
 			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+// TestOver mixes only what is half clear: the ground of the terminal, which may be
+// more than a color, stays to be seen through the rest.
+func TestOver(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 4, 1))
+	for x, c := range []color.RGBA{{}, {0x80, 0, 0, 0x80}, {0, 0, 1, 1}, {1, 2, 3, 0xff}} {
+		img.SetRGBA(x, 0, c)
+	}
+	draws := map[string]Draw{KindImage: func(Request, []byte) (Picture, error) {
+		is := *img
+		is.Pix = slices.Clone(img.Pix)
+		return Picture{Image: &is, Size: img.Rect.Size()}, nil
+	}}
+	for _, tt := range []struct {
+		over color.RGBA
+		want [4]color.RGBA
+	}{
+		{color.RGBA{}, [4]color.RGBA{{}, {0x80, 0, 0, 0x80}, {0, 0, 1, 1}, {1, 2, 3, 0xff}}},
+		{color.RGBA{0xff, 0xff, 0xff, 0xff}, [4]color.RGBA{{}, {0xff, 0x7f, 0x7f, 0xff}, {0xfe, 0xfe, 0xff, 0xff}, {1, 2, 3, 0xff}}},
+		{color.RGBA{0, 0, 0, 0xff}, [4]color.RGBA{{}, {0x80, 0, 0, 0xff}, {0, 0, 1, 0xff}, {1, 2, 3, 0xff}}},
+	} {
+		p, failure := serve(draws, Request{Kind: KindImage, Over: tt.over}, nil)
+		if failure != "" {
+			t.Fatal(failure)
+		}
+		for x, want := range tt.want {
+			if got := p.Image.RGBAAt(x, 0); got != want {
+				t.Errorf("pixel %d over %v is %v, want %v", x, tt.over, got, want)
+			}
+		}
+	}
+}
+
+func BenchmarkOver(b *testing.B) {
+	img := image.NewRGBA(image.Rect(0, 0, 4000, 4000)) // MaxDrawn
+	for b.Loop() {
+		b.StopTimer()
+		for i := range img.Pix {
+			img.Pix[i] = 0x40
+		}
+		b.StartTimer()
+		over(img, color.RGBA{0xfa, 0xfa, 0xfa, 0xff})
 	}
 }
 

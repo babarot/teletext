@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/color"
 	"net/url"
 	"path/filepath"
 	"slices"
@@ -72,6 +73,10 @@ type look struct {
 	dark     bool
 	fonts    render.Fonts
 	colors   render.Colors
+	// over is what pictures are mixed into, if the terminal cannot do it and the
+	// text below them has no ground, and bands that headings have one.
+	over  color.RGBA
+	bands bool
 }
 
 // can tells whether the terminal can show images. It could draw them with half
@@ -220,6 +225,12 @@ func (m *model) relook() {
 		size: s.Images.Size, remote: s.Images.Remote, dark: m.theme.Dark,
 		fonts: render.Fonts(s.Fonts), colors: render.Colors(m.theme.Diagram),
 	}
+	// Bubble Tea mixes them into the ground of the text, or else into black. A
+	// ground that the terminal did not tell is the guess that the colors of
+	// diagrams are made for as well
+	if is.protocol == tea.ImageProtocolSixel && m.theme.Page.Ground == nil {
+		is.over, is.bands = m.theme.Back, s.Text.Headings == "band"
+	}
 	was := p.look.Load()
 	if is == *was {
 		return
@@ -309,6 +320,9 @@ func (s source) request(l *look, a layout.Ask) (r render.Request, instead layout
 	}
 	img := -1
 	b := a.Block
+	if !l.grounded(a) {
+		r.Over = l.over
+	}
 	switch {
 	case a.Span >= 0 && b.Spans[a.Span].Image >= 0:
 		img = int(b.Spans[a.Span].Image)
@@ -332,6 +346,10 @@ func (s source) request(l *look, a layout.Ask) (r render.Request, instead layout
 		}
 		return r, layout.Drawn{}, true
 	}
+	if a.Span >= 0 && r.Over.A != 0 {
+		// Made smaller by Bubble Tea, it would have edges that are half clear
+		r.Cell = l.cell
+	}
 	i := s.of.Images[img]
 	r.Kind, r.Width = render.KindImage, widthOf(i.Width, float64(r.Max.X)/r.Scale)
 	src := i.Src
@@ -348,6 +366,16 @@ func (s source) request(l *look, a layout.Ask) (r render.Request, instead layout
 		return fails(text.Const("Images from the web are turned off (images.remote)"))
 	}
 	return r, layout.Drawn{}, true
+}
+
+// grounded tells whether the text below a picture has a ground of its own, where
+// Bubble Tea mixes the picture into that. What is chosen has one only for a
+// while, and a picture is not drawn again for that.
+func (l *look) grounded(a layout.Ask) bool {
+	if a.Span >= 0 && a.Block.Spans[a.Span].Style&(doc.Mark|doc.CodeSpan|doc.Kbd) != 0 {
+		return true
+	}
+	return l.bands && a.Block.Kind == doc.Heading
 }
 
 // widthOf reads the width that a tag asks for, in pixels, where all is as wide
