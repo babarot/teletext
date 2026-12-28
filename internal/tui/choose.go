@@ -174,6 +174,7 @@ func (d *document) check(m *model) tea.Cmd {
 		d.looking.end()
 		d.looking = nil
 	}
+	giveUp(&d.checking)
 	j, known := m.newJob(), d.there
 	d.checking = j
 	return tea.Batch(
@@ -211,7 +212,7 @@ func (d *document) onNow(m *model, msg nowMsg) tea.Cmd {
 // answer. It is followed until it is known what it is, and not read before.
 func (d *document) cannotTell(m *model) tea.Cmd {
 	d.tried = true
-	if d.coming && d.doc != nil {
+	if d.doc != nil && (d.coming || d.aim != nil && d.aim.sure) {
 		d.unsure = true
 	}
 	return d.follow(m, files.Found{})
@@ -258,7 +259,10 @@ func (d *document) warn(m *model) {
 // leave has the document go to the back as it was seen last.
 func (d *document) leave(m *model) tea.Cmd {
 	d.hasCome()
-	d.unsure, d.edited, d.aim = false, nil, nil
+	d.unsure, d.edited = false, nil
+	if d.aim != nil && (!d.aim.sure || d.aim.in != nil) { // else it was asked for, and is gone to later
+		d.aim = nil
+	}
 	if d.rows != nil && d.held == nil {
 		d.held = d.read(m)
 	}
@@ -300,6 +304,10 @@ func (d *document) halt() {
 // drop ends all that goes on for a document that is closed.
 func (d *document) drop() {
 	d.hasCome()
+	if d.closed != nil {
+		d.closed()
+		d.closed = nil
+	}
 	giveUp(&d.checking)
 	giveUp(&d.recalling)
 	giveUp(&d.loading)

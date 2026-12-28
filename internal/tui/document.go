@@ -44,6 +44,8 @@ type document struct {
 	aim   *aim        // or nil
 	pick  pick.Choice // the text that is chosen
 
+	closed func() // called once its tab is, or nil
+
 	trail trail
 	// reviving is the place in the history that the document is on its way to, or
 	// nil. Until there are rows, basis is the version to begin with, if that is

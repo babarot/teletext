@@ -264,13 +264,18 @@ func (m *model) goTab(d *document, heading string) tea.Cmd {
 		return nil
 	}
 	if heading != "" {
-		if d.doc == nil && d.reviving == nil {
-			d.src.Heading = heading
-		} else {
-			d.aim = &aim{name: heading}
-		}
+		m.aimAt(d, heading)
 	}
 	return m.choose(d)
+}
+
+// aimAt has a document go to a heading once it is on the screen.
+func (m *model) aimAt(d *document, heading string) {
+	if d.doc == nil && d.reviving == nil {
+		d.src.Heading = heading
+	} else {
+		d.aim = &aim{name: heading}
+	}
 }
 
 // aim is the heading to go to in a document that was open in the back. The
@@ -279,6 +284,11 @@ func (m *model) goTab(d *document, heading string) tea.Cmd {
 type aim struct {
 	name string
 	in   *doc.Doc // the version that it was gone to in
+	// sure has it not be looked for before that version is there, unless the disk
+	// does not answer. What is read is not left then for a heading that is gone.
+	sure bool
+	// leaves tells that the document was being read, so that one can go back.
+	leaves bool
 }
 
 // takeAim is called after everything.
@@ -288,10 +298,17 @@ func (m *model) takeAim() {
 	if a == nil || d.coming || d.rows == nil {
 		return
 	}
-	waits := d.unsure || d.checking != nil || d.loading != nil || d.next != nil || d.due() && !d.tried
+	comes := d.checking != nil || d.loading != nil || d.next != nil || d.due() && !d.tried
+	if a.sure && (comes || d.reviving != nil) {
+		return
+	}
+	waits := d.unsure || comes
 	p, ok := d.doc.Target(a.name)
 	switch {
 	case ok && a.in != d.doc:
+		if a.leaves && a.in == nil {
+			m.remember(d)
+		}
 		d.goTo(m, p) // which forgets the aim
 		a.in = d.doc
 	case !ok && !waits:

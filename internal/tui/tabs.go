@@ -98,6 +98,7 @@ func (d *document) path() string {
 // others have the same, by as many of its directories as tell it from them.
 func (m *model) nameTabs() {
 	m.tabs.pen = m.pen
+	m.tellTabs()
 	names := map[*document]string{}
 	same := slices.Clone(m.docs)
 	for depth := 1; len(same) > 0; depth++ {

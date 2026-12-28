@@ -242,10 +242,7 @@ const (
 func (m *model) hush(run tea.ExecCommand) tea.Cmd {
 	is := &m.editing
 	is.run, is.since, is.slow = &lent{ExecCommand: run}, time.Now(), false
-	m.press = press{}
-	m.endDrag()
-	m.dropBar()
-	m.tree.held = false
+	m.dropMouse()
 	m.pictures.leave()
 	is.asked = questions[is.tries%len(questions)]
 	is.tries++

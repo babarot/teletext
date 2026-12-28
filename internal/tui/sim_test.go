@@ -396,6 +396,19 @@ var steps = []step{
 		s.reading, s.held = false, nil
 		return fmt.Sprint(s.m.doc().focus.on.Link, " ", keyOf("enter", "enter", "enter", "t", "ctrl+enter")(s))
 	}},
+	{"another process", 6, false, func(s *sim) string {
+		var paths []string
+		for p := range s.folder.files {
+			paths = append(paths, p)
+		}
+		slices.Sort(paths)
+		var pairs []string
+		for range 1 + s.r.IntN(3) {
+			pairs = append(pairs, paths[s.r.IntN(len(paths))], []string{"", "", "more", "code", "nothing"}[s.r.IntN(5)])
+		}
+		s.asks(pairs...)
+		return strings.Join(pairs, " ")
+	}},
 	{"back and forward", 10, true, keyOf("H", "H", "H", "L", "L")},
 	{"search", 5, true, keyOf("/")},
 	{"in a search", 14, true, func(s *sim) string {
@@ -545,6 +558,33 @@ var tabChecks = []struct {
 			if !slices.Contains(m.tabs.given, d) {
 				return "one was not given"
 			}
+		}
+		return ""
+	}},
+	{"what is asked for waits no longer than it has to", func(s *sim) string {
+		if len(s.m.asked.wait) > 0 && !s.m.engaged() {
+			return "nothing keeps it"
+		}
+		open := 0
+		for _, d := range s.m.docs {
+			if d.closed != nil {
+				open++
+			}
+		}
+		paths := make([]string, len(s.m.docs))
+		for i, d := range s.m.docs {
+			paths[i] = d.src.Path
+		}
+		s.caller.mu.Lock()
+		is := strings.Split(s.caller.shows, " ")
+		s.caller.mu.Unlock()
+		slices.Sort(is)
+		slices.Sort(paths)
+		if !slices.Equal(is, paths) {
+			return fmt.Sprintf("told are %q, and there is %q", is, paths)
+		}
+		if waits, tabs := s.caller.counts(); waits < len(s.m.asked.wait) || tabs != open {
+			return fmt.Sprintf("%d wait, and %d were told; %d tabs, and %d were told", len(s.m.asked.wait), waits, open, tabs)
 		}
 		return ""
 	}},
@@ -972,7 +1012,7 @@ func (s *sim) anew() string {
 
 // besidePanel are the steps that the panel of the settings does not get, and
 // that leave the sample where it is.
-var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "what's new", "a release", "the network", "an hour", "edit", "add lines", "save", "lose", "close", "back", "time"}
+var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "what's new", "a release", "the network", "an hour", "edit", "add lines", "save", "lose", "close", "back", "another process", "time"}
 
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
@@ -1049,6 +1089,7 @@ func simulate(t *testing.T, seed int, open []string) {
 			more = append(more, fmt.Sprintf("%d/more-%d.md", i%2, i), []string{"# More\n\n" + open[0], "Words\n" + links, ""}[i%3])
 		}
 		among(more...)(x)
+		calls(x)
 		x.world.folder.wait = list
 		for _, d := range x.world.folder.files {
 			d.wait = read
@@ -1073,7 +1114,12 @@ func simulate(t *testing.T, seed int, open []string) {
 				x.t.Logf("seed %d:\n%s\n%s", seed, strings.Join(s.did[max(len(s.did)-25, 0):], "\n"), x.screen())
 			}
 		}()
-		x.each = func(tea.Msg) {
+		was := x.m.doc()
+		x.each = func(msg tea.Msg) {
+			if _, ok := msg.(askedMsg); ok && len(x.m.asked.wait) > 0 && x.m.doc() != was {
+				x.t.Fatal("one that waits is on the screen")
+			}
+			was = x.m.doc()
 			s.follow()
 			checkScreen(x)
 			for _, c := range tabChecks {
@@ -1139,6 +1185,11 @@ func simulate(t *testing.T, seed int, open []string) {
 			}
 		}
 		x.m.tree.focus = false
+		x.send(tea.MouseReleaseMsg{Button: tea.MouseLeft})
+		x.pass(5 * time.Second)
+		if waits, _ := x.caller.counts(); waits != 0 {
+			x.t.Errorf("%d that were asked for are not open", waits)
+		}
 		for range x.m.docs {
 			x.pass(time.Minute)
 			if d := x.m.doc(); d.coming || d.doc.Source() != s.file.says() || d.err != nil || d.unsure {

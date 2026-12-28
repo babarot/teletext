@@ -45,6 +45,7 @@ type Options struct {
 	// newer one, and is called in the background.
 	Releases   Releases
 	UpdateHint func() text.Line
+	Requests   Requests // of other processes, or nil. They need a Disk.
 	Env        []string
 	Out        io.Writer // the terminal
 	// Root is the directory that the program was started in, and Disk where the
@@ -103,8 +104,19 @@ func Run(ctx context.Context, o Options) error {
 		return err
 	}
 	defer m.pictures.draws.Close()
-	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler())
+	until := ctx
+	with := []tea.ProgramOption{tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler()}
+	if o.Requests != nil {
+		var free func()
+		until, free = endsAfter(ctx, o.Requests)
+		defer free()
+		with = append(with, tea.WithFilter(takesNoMore(o.Requests)))
+	}
+	p := tea.NewProgram(m, append(with, tea.WithContext(until))...)
 	_, err = p.Run() // it returns after a panic too
+	if o.Requests != nil {
+		o.Requests.Close()
+	}
 	// What was sent to it last may have come after the renderer put it back
 	_, _ = io.WriteString(o.Out, quiet)
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {

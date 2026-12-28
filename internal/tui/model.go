@@ -71,6 +71,8 @@ type model struct {
 
 	news news
 
+	asked asking
+
 	message message
 	editing editing
 	mark    mark
@@ -91,7 +93,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o),
-		openURL: o.OpenURL, out: o.Out,
+		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests},
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -121,6 +123,7 @@ func (m *model) Init() tea.Cmd {
 		m.follow(),
 		tea.RequestImageSupport,
 		m.awaitDrawn(true),
+		m.awaitAsked(),
 		m.doc().enter(m),
 	)
 }
@@ -129,7 +132,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
 	began := time.Now()
 	cmd := tea.Batch(m.takeBack(), m.take(msg))
-	sample := m.setSample()
+	sample := tea.Batch(m.setSample(), m.openAsked())
 	m.arrive()
 	m.takeAim()
 	m.setTabs()
@@ -233,6 +236,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		m.news.notes, m.news.hasNotes = msg.notes, true
 	case newerMsg:
 		m.onNewer(msg)
+	case askedMsg:
+		return m.onAsked(msg)
 	}
 	return nil
 }

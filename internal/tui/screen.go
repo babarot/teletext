@@ -176,6 +176,9 @@ func (m *model) drawMessage(v *draw.View) {
 	if d := m.doc(); says.String() == "" && d.unsure && !d.coming {
 		says = text.Const("Showing the last version read, waiting for the file")
 	}
+	if says.String() == "" {
+		says = m.waiting()
+	}
 	g := m.geometry()
 	y := m.h - 1 - g.below
 	if m.over != nil && m.w < narrow {

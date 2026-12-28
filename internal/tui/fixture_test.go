@@ -72,6 +72,7 @@ type world struct {
 	conf   *configFile
 	colors *finder
 	rel    *releases
+	caller *caller // another process, or nil
 
 	// each is called after every message.
 	each func(tea.Msg)
