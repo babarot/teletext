@@ -40,4 +40,19 @@ func TestJobsEnd(t *testing.T) {
 		}
 		done("search for the syntax", d.finding.job)
 	})
+	slow, _ := dictionaries(nil) // which there is none of
+	in(t, 80, 20, "# A\n", slow, func(x *world) {
+		x.send(tea.KeyPressMsg{Code: '/', Text: "/"})
+		x.send(tea.KeyPressMsg{Code: 'a', Text: "a"})
+		read, sought := x.m.romaji.reading, x.m.search.job
+		if read == nil || sought == nil {
+			t.Fatalf("the dictionary is read: %v, and it is searched: %v", read != nil, sought != nil)
+		}
+		if x.pass(5 * time.Second); read.ctx.Err() == nil {
+			t.Error("the dictionary that is read keeps its context")
+		}
+		if sought.ctx.Err() == nil {
+			t.Error("a search that is done keeps its context")
+		}
+	})
 }

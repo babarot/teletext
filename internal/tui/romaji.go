@@ -58,7 +58,7 @@ func (m *model) onRomaji(msg romajiMsg) {
 	if msg.job != r.reading {
 		return
 	}
-	r.reading = nil
+	giveUp(&r.reading)
 	if msg.err != nil {
 		m.log.Warn("cannot use the dictionary for romaji", logging.KeyError, reason(msg.err))
 		m.warn(aboutRomaji, text.Concat(text.Const("Romaji search is off: "), text.Clean(reason(msg.err).Error()).Line()))

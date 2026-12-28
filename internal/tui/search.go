@@ -219,7 +219,8 @@ func (m *model) onSought(msg soughtMsg) {
 	if s == nil || msg.job != s.job {
 		return
 	}
-	s.job, s.found = nil, msg.found
+	giveUp(&s.job)
+	s.found = msg.found
 	if s.found.of.doc != d.doc {
 		return // seek looks once more
 	}
