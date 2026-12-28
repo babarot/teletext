@@ -58,6 +58,8 @@ type pictures struct {
 	pace     pace
 	readings int64 // the number of the last one
 	last     asked
+	looked   int // how many had arrived when it was looked for them last
+	passed   *passed
 	near     []nearby
 	missing  render.Missing // the fonts that were told of
 	away     bool
@@ -97,17 +99,25 @@ func newPictures(start func(changed func(render.Request)) Pictures) *pictures {
 type arrivals struct {
 	mu     sync.Mutex
 	list   []render.Request
+	count  int // of all that ever arrived
 	signal chan struct{}
 }
 
 func (a *arrivals) add(r render.Request) {
 	a.mu.Lock()
 	a.list = append(a.list, r)
+	a.count++
 	a.mu.Unlock()
 	select {
 	case a.signal <- struct{}{}:
 	default:
 	}
+}
+
+func (a *arrivals) number() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.count
 }
 
 func (a *arrivals) take() []render.Request {
@@ -463,8 +473,16 @@ type asked struct {
 }
 
 func (a asked) is(b asked) bool {
-	return a.of == b.of && a.docs == b.docs && a.rows == b.rows && a.n == b.n && a.look == b.look && a.part == b.part &&
-		slices.Equal(a.shown, b.shown)
+	return a.moved(b) && a.part == b.part && slices.Equal(a.shown, b.shown)
+}
+
+// passed is where one was last, when nobody asked for the pictures there.
+type passed struct{ top, room int }
+
+// moved reports whether it is at most another part of the same document that is
+// looked at.
+func (a asked) moved(b asked) bool {
+	return a.of == b.of && a.docs == b.docs && a.rows == b.rows && a.n == b.n && a.look == b.look
 }
 
 // nearby is a picture that is less than a screen away.
@@ -474,10 +492,18 @@ type nearby struct {
 }
 
 // askPictures has the pictures be drawn that are needed now. It is called after
-// every message, and does nothing when nothing changed.
+// every message, and does nothing when nothing changed. Where one only passes by
+// before there is a screen, it is left to that. It is not when a picture has arrived:
+// that can change the rows, and so how far the next step goes. Where one was is kept
+// for that, so that the picture is found at the same step as if there were a screen
+// for each.
 func (m *model) askPictures() {
 	d := m.doc()
 	if m.terminal.waits { // they would be drawn for a guess of its colors
+		return
+	}
+	if m.rush.quick && !m.pictures.arrivedSince() && d.pics.look == m.pictures.look.Load() && m.pictures.last.moved(m.asking(d)) {
+		m.pictures.passed = &passed{d.top, m.geometry().room}
 		return
 	}
 	// What is there already changes the rows, and so what is near
@@ -486,6 +512,45 @@ func (m *model) askPictures() {
 			return
 		}
 	}
+}
+
+// asking is what the pictures are asked for with, but for the part of the document.
+func (m *model) asking(d *document) asked {
+	is := asked{of: d, docs: len(m.all()), rows: d.rows, look: m.pictures.look.Load()}
+	if d.rows != nil {
+		is.n = d.rows.Len()
+	}
+	return is
+}
+
+// arrivedSince reports whether pictures arrived since it was looked for them.
+func (p *pictures) arrivedSince() bool { return p.arrived.number() != p.looked }
+
+// seen tells what is on the screen from a row on: the part of the document, by half
+// screens, and the places of the pictures.
+func (d *document) seen(top, room int) (part int, shown []layout.Ref) {
+	part = top / max(room/2, 1)
+	if d.rows == nil || !d.rows.HasPictures() {
+		return part, nil
+	}
+	on := map[layout.Ref]bool{}
+	add := func(is layout.Ref) {
+		if !on[is] {
+			on[is] = true
+			shown = append(shown, is)
+		}
+	}
+	for _, r := range d.rows.Rows(top, top+room) {
+		if r.Block != nil {
+			add(layout.Ref{Block: r.Block, Span: -1})
+		}
+		for _, s := range r.Segs {
+			if s.Pic != nil {
+				add(s.Pic.Ref)
+			}
+		}
+	}
+	return part, shown
 }
 
 // askOnce reports whether the rows changed.
@@ -498,33 +563,20 @@ func (m *model) askOnce(d *document) bool {
 	}
 
 	room := m.geometry().room
-	now := asked{of: d, docs: len(m.all()), rows: d.rows, look: l, part: d.top / max(room/2, 1)}
-	if d.rows != nil {
-		now.n = d.rows.Len()
+	now := m.asking(d)
+	now.part, now.shown = d.seen(d.top, room)
+	before := p.last
+	if p.passed != nil && before.moved(now) {
+		before.part, before.shown = d.seen(p.passed.top, p.passed.room)
 	}
-	shown := map[layout.Ref]bool{}
-	if d.rows != nil && d.rows.HasPictures() {
-		add := func(is layout.Ref) {
-			if !shown[is] {
-				shown[is] = true
-				now.shown = append(now.shown, is)
-			}
-		}
-		for _, r := range d.rows.Rows(d.top, d.top+room) {
-			if r.Block != nil {
-				add(layout.Ref{Block: r.Block, Span: -1})
-			}
-			for _, s := range r.Segs {
-				if s.Pic != nil {
-					add(s.Pic.Ref)
-				}
-			}
-		}
-	}
-	if now.is(p.last) {
+	stays := now.is(before) // nobody would look for what has arrived
+	if stays && (m.rush.quick || now.is(p.last)) {
 		return false
 	}
-	p.last, p.near = now, nil
+	if !stays {
+		p.looked = p.arrived.number()
+	}
+	p.last, p.near, p.passed = now, nil, nil
 
 	var wants []picture.Want
 	var stale []layout.Ref
@@ -542,7 +594,7 @@ func (m *model) askOnce(d *document) bool {
 			of.pics.refs[r] = append(of.pics.refs[r], at.Ref)
 			of.pics.requests[at.Ref] = r
 			away := max(at.Row-(of.top+room)+1, of.top-(at.Row+at.Height)+1, 0)
-			if of == d && away == 0 && !shown[at.Ref] {
+			if of == d && away == 0 && !slices.Contains(now.shown, at.Ref) {
 				away = 1 // only words are there, for now or as it is too large for a cell
 			}
 			wants = append(wants, picture.Want{Request: r, Rows: away, Behind: of != d})
@@ -565,7 +617,7 @@ func (m *model) askOnce(d *document) bool {
 		}
 	}
 	p.draws.Want(wants)
-	if len(stale) == 0 {
+	if len(stale) == 0 || stays {
 		return false
 	}
 	d.keepPlace(m, func() { d.rows.Refresh(stale...) })

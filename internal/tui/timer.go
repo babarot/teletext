@@ -32,8 +32,11 @@ func (t *timer) stop() { t.n, t.on = t.n+1, false }
 
 func (t *timer) runs() bool { return t.on }
 
+// old reports whether the wait was given up.
+func (msg timeUpMsg) old() bool { return msg.n != msg.of.n }
+
 func onTimeUp(msg timeUpMsg) tea.Cmd {
-	if msg.n != msg.of.n {
+	if msg.old() {
 		return nil
 	}
 	msg.of.stop()

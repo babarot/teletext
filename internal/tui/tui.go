@@ -115,8 +115,13 @@ func Run(ctx context.Context, o Options) error {
 	})
 	until, free := ends.context()
 	defer free()
-	p := tea.NewProgram(m, tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler(), tea.WithContext(until), tea.WithFilter(ends.filter))
-	ends.send = p.Send
+	p := tea.NewProgram(m, tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler(), tea.WithContext(until), tea.WithFilter(func(is tea.Model, msg tea.Msg) tea.Msg {
+		if msg = ends.filter(is, msg); msg == nil {
+			return nil
+		}
+		return m.rush.filter(m, msg)
+	}))
+	ends.send, m.rush.send = p.Send, p.Send
 	_, err = p.Run() // it returns after a panic too
 	if o.Requests != nil {
 		o.Requests.Close()

@@ -41,7 +41,9 @@ type world struct {
 	m       *model
 	msgs    chan tea.Msg
 	quit    bool
-	view    tea.View // the last one
+	view    tea.View              // the last one
+	views   int                   // how many there were
+	filter  func(tea.Msg) tea.Msg // or nil
 	log     strings.Builder
 
 	// What the terminal answers when it is asked for its colors, and after how
@@ -579,6 +581,15 @@ func (x *world) send(msg tea.Msg) {
 		x.quit = true
 		return
 	}
+	if x.filter != nil && msg != nil {
+		if msg = x.filter(msg); msg == nil {
+			return
+		}
+	}
+	if _, ok := msg.(tea.BatchMsg); ok { // Bubble Tea runs it, and draws nothing
+		x.took(msg)
+		return
+	}
 	exec := fmt.Sprintf("%T", msg) == "tea.execMsg"
 	if exec { // Bubble Tea does nothing else meanwhile
 		if err := x.m.editing.run.Run(); err != nil {
@@ -588,12 +599,20 @@ func (x *world) send(msg tea.Msg) {
 	_, cmd := x.m.Update(msg)
 	x.do(cmd)
 	x.view = x.m.View() // as Bubble Tea does after each
+	x.views++
 	if exec {
 		x.msgs <- lentMsg{}
 	}
 	if x.each != nil {
 		x.each(msg)
 	}
+}
+
+// hurries has what the user does go the way that it goes in the program, where not
+// each of it has a screen of its own.
+func (x *world) hurries() {
+	x.m.rush.send = func(msg tea.Msg) { x.msgs <- msg }
+	x.filter = func(msg tea.Msg) tea.Msg { return x.m.rush.filter(x.m, msg) }
 }
 
 // settle has all that needs no time happen.

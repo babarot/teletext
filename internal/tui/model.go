@@ -29,6 +29,7 @@ const patience = 200 * time.Millisecond
 type model struct {
 	ctx      context.Context
 	quits    bool // it is about to end
+	rush     rush
 	log      *slog.Logger
 	config   Follower
 	colors   Highlighter
@@ -345,5 +346,6 @@ func (m *model) View() tea.View {
 	v.KeyboardEnhancements.ReportAlternateKeys = true
 	v.Images = m.images(screen)
 	m.pictures.pace.view(began)
+	m.rush.drawn()
 	return v
 }
