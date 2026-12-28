@@ -70,7 +70,7 @@
 │                     file                     │
 │                                              │
 │ ▸ Move 5                                     │
-│ ▸ Read 7                                     │
+│ ▸ Read 8                                     │
 │ ▸ Files 6                                    │
 │ ▸ Edit and settings 6                        │
 │ ▸ In a list 7                                │

@@ -23,16 +23,16 @@
                                        │   /                   Search in the document                         ┃
                          Paragraph 10. │   o                   Outline                                        ┃
                                        │   O C                 Expand, collapse all details                   ┃
-                         Paragraph 11. │   y                   Copy the selected text                         ┃
-                                       │                                                                      ┃
-                         Paragraph 12. │ ▾ Files                                                              ┃
-                                       │   P ^p                Find a file by name                            │
-                         Paragraph 13. │   f                   Browse files in a tree                         │
-                                       │   Tab ⇧Tab            Next, previous tab                             │
-                         Paragraph 14. │   x                   Close the tab                                  │
-                                       │   { }                 Move the tab left, right                       │
-                         Paragraph 15. │   s                   Switch the order of tabs                       │
-                                       │                                                                      │
+                         Paragraph 11. │   m '                 Add a bookmark, list them                      ┃
+                                       │   y                   Copy the selected text                         ┃
+                         Paragraph 12. │                                                                      │
+                                       │ ▾ Files                                                              │
+                         Paragraph 13. │   P ^p                Find a file by name                            │
+                                       │   f                   Browse files in a tree                         │
+                         Paragraph 14. │   Tab ⇧Tab            Next, previous tab                             │
+                                       │   x                   Close the tab                                  │
+                         Paragraph 15. │   { }                 Move the tab left, right                       │
+                                       │   s                   Switch the order of tabs                       │
                          Paragraph 16. │ w what's new   z unfold all   Esc close                              │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.
@@ -67,16 +67,16 @@
                                        │   /                   Search in the document                         │
                          Paragraph 10. │   o                   Outline                                        │
                                        │   O C                 Expand, collapse all details                   │
-                         Paragraph 11. │   y                   Copy the selected text                         │
-                                       │                                                                      │
-                         Paragraph 12. │ ▾ Files                                                              │
-                                       │   P ^p                Find a file by name                            │
-                         Paragraph 13. │   f                   Browse files in a tree                         │
-                                       │   Tab ⇧Tab            Next, previous tab                             │
-                         Paragraph 14. │   x                   Close the tab                                  │
-                                       │   { }                 Move the tab left, right                       │
-                         Paragraph 15. │   s                   Switch the order of tabs                       │
-                                       │                                                                      │
+                         Paragraph 11. │   m '                 Add a bookmark, list them                      │
+                                       │   y                   Copy the selected text                         │
+                         Paragraph 12. │                                                                      │
+                                       │ ▾ Files                                                              │
+                         Paragraph 13. │   P ^p                Find a file by name                            │
+                                       │   f                   Browse files in a tree                         │
+                         Paragraph 14. │   Tab ⇧Tab            Next, previous tab                             │
+                                       │   x                   Close the tab                                  │
+                         Paragraph 15. │   { }                 Move the tab left, right                       │
+                                       │   s                   Switch the order of tabs                       │
                          Paragraph 16. │ w what's new   z fold all   Esc close                                │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.

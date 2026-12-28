@@ -372,9 +372,7 @@ func TestPopups(t *testing.T) {
 	}
 	open := func(t *testing.T, w, h int, k popupKind, f func(x *world, r popup.Rect)) {
 		in(t, w, h, story(60), all(beside("/k/b.md", "# Beside\n"), manyFiles(40)), func(x *world) {
-			x.do(x.m.openPopup(k))
-			x.send(nil)
-			x.pass(time.Second)
+			x.popup(k)
 			if x.m.over == nil || x.m.over.kind != k {
 				t.Fatal("it is not there")
 			}

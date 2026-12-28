@@ -118,7 +118,7 @@ func (d *document) open(m *model) tea.Cmd {
 		was = d.before.doc
 	}
 	d.loading = j
-	learns := !d.learned
+	learns, marks := !d.learned, d.marks
 	return m.background(func() tea.Msg {
 		var is files.Found
 		if d.src.Look != nil {
@@ -134,7 +134,8 @@ func (d *document) open(m *model) tea.Cmd {
 			msg.known = d.recall(j.ctx, m, now)
 		}
 		if err == nil && shown != nil && shown.Source() != now.Source() {
-			msg.next = &version{doc: now, moves: doc.Match(was, now), what: changed(shown.Source(), now.Source())}
+			moves := doc.Match(was, now)
+			msg.next = &version{doc: now, moves: moves, marks: movedMarks(marks, moves), what: changed(shown.Source(), now.Source())}
 		}
 		return msg
 	})

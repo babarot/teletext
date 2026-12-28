@@ -23,16 +23,16 @@
     │   /                   Search in the document                     ┃
     │   o                   Outline                                    ┃
     │   O C                 Expand, collapse all details               ┃
+    │   m '                 Add a bookmark, list them                  ┃
     │   y                   Copy the selected text                     ┃
-    │                                                                  ┃
-    │ ▾ Files                                                          ┃
+    │                                                                  │
+    │ ▾ Files                                                          │
     │   P ^p                Find a file by name                        │
     │   f                   Browse files in a tree                     │
     │   Tab ⇧Tab            Next, previous tab                         │
     │   x                   Close the tab                              │
     │   { }                 Move the tab left, right                   │
     │   s                   Switch the order of tabs                   │
-    │                                                                  │
     │ w what's new   z unfold all   Esc close                          │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.
@@ -67,6 +67,7 @@
     │   /                   Search in the document                     │
     │   o                   Outline                                    │
     │   O C                 Expand, collapse all details               │
+    │   m '                 Add a bookmark, list them                  │
     │   y                   Copy the selected text                     │
     │                                                                  │
     │ ▾ Files                                                          │
@@ -76,7 +77,6 @@
     │   x                   Close the tab                              │
     │   { }                 Move the tab left, right                   │
     │   s                   Switch the order of tabs                   │
-    │                                                                  │
     │ w what's new   z fold all   Esc close                            │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.

@@ -278,11 +278,12 @@ func (m *model) aimAt(d *document, heading string) {
 	}
 }
 
-// aim is the heading to go to in a document that was open in the back. The
-// version that is seen first may not be that of the file yet, so it is looked
-// for by its name until that is known.
+// aim is the heading or the bookmark to go to in a document that was open in the
+// back. The version that is seen first may not be that of the file yet, so it is
+// looked for again until that is known.
 type aim struct {
 	name string
+	mark *bookRow // or a bookmark to go to
 	in   *doc.Doc // the version that it was gone to in
 	// sure has it not be looked for before that version is there, unless the disk
 	// does not answer. What is read is not left then for a heading that is gone.
@@ -304,14 +305,21 @@ func (m *model) takeAim() {
 	}
 	waits := d.unsure || comes
 	p, ok := d.doc.Target(a.name)
+	if a.mark != nil {
+		p, ok = d.markAt(*a.mark)
+	}
 	switch {
 	case ok && a.in != d.doc:
 		if a.leaves && a.in == nil {
 			m.remember(d)
 		}
-		d.goTo(m, p) // which forgets the aim
+		if a.mark != nil {
+			d.goToMark(m, p) // which forgets the aim
+		} else {
+			d.goTo(m, p)
+		}
 		a.in = d.doc
-	case !ok && !waits:
+	case !ok && !waits && a.mark == nil:
 		m.warn(aboutHeading, noHeading(a.name))
 	}
 	if d.aim = a; !waits {

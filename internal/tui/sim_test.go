@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"image"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -41,6 +42,7 @@ type sim struct {
 	at    *document // that memory is of
 	all   []step
 	hush  atomic.Int64 // how long the terminal takes to be quiet
+	cell  image.Point  // that the terminal told of last, if it was asked to
 	edits int
 	goes  bool   // the document is on its way to a place
 	leads bool   // the step can have the sample go to where a value shows
@@ -210,6 +212,7 @@ var steps = []step{
 		for _, r := range name {
 			s.send(tea.KeyPressMsg{Code: r, Text: string(r)})
 		}
+		s.reading, s.held = false, nil // it was looked at while one typed
 		s.keyNow("enter")
 		return name
 	}},
@@ -336,7 +339,8 @@ var steps = []step{
 	}},
 	{"cell", 2, false, func(s *sim) string {
 		high := 8 + 4*s.r.IntN(8)
-		s.send(tea.ImageSupportMsg{Protocol: s.shows.Protocol, CellWidth: high / 2, CellHeight: high})
+		s.cell = image.Pt(high/2, high)
+		s.send(tea.ImageSupportMsg{Protocol: s.shows.Protocol, CellWidth: s.cell.X, CellHeight: s.cell.Y})
 		return fmt.Sprint(high)
 	}},
 	{"let go of pictures", 2, false, func(s *sim) string {
@@ -354,6 +358,25 @@ var steps = []step{
 			return keyOf("down", "up", "backspace", "esc")(s)
 		}
 		return keyOf("down", "down", "up", "enter", "enter", "left", "right", "right", "backspace", "esc", "ctrl+o", "ctrl+x")(s)
+	}},
+	{"bookmark", 6, false, keyOf("m", "m", "'")},
+	{"in the bookmarks", 8, false, func(s *sim) string {
+		for i := 0; i < 5 && (s.m.over == nil || s.m.over.kind != bookmarksPopup); i++ { // else they are seldom there
+			if s.m.over != nil {
+				s.keyNow("esc")
+			} else if !s.m.writing() {
+				s.keyNow("'")
+			}
+			s.pass(100 * time.Millisecond)
+		}
+		if s.m.over == nil || s.m.over.kind != bookmarksPopup {
+			return "there are none"
+		}
+		for range s.r.IntN(4) {
+			s.keyNow("down")
+		}
+		s.mayGo()
+		return keyOf("enter", "enter", "enter", "x", "x", "esc")(s)
 	}},
 	{"filter", 5, false, func(s *sim) string {
 		if s.m.over == nil {
@@ -677,6 +700,16 @@ var tabChecks = []struct {
 		}
 		return ""
 	}},
+	{"bookmarks are in the version that is there", func(s *sim) string {
+		for _, d := range s.m.docs {
+			for _, b := range d.marks {
+				if in := d.full(); in == nil || in.Block(b.at.Key) == nil && len(in.Blocks) > 0 {
+					return fmt.Sprintf("%+v of %s is not", b, d.src.Path)
+				}
+			}
+		}
+		return ""
+	}},
 	{"what comes is what is there", func(s *sim) string {
 		d := s.m.doc()
 		came := s.coming && !d.coming
@@ -703,19 +736,7 @@ var checks = []struct {
 	{"images are where their rows are", func(s *sim) string { return s.images() }},
 	{"what is folded stays", func(s *sim) string {
 		d := s.m.doc()
-		folds := map[string]bool{}
-		many := map[string]int{}
-		for b := range d.doc.All() {
-			if b.Kind == doc.Details {
-				folds[b.Text] = d.rows.Open(b)
-				many[b.Text]++
-			}
-		}
-		for summary, n := range many {
-			if n > 1 {
-				delete(folds, summary)
-			}
-		}
+		folds := foldsOf(d)
 		if s.doc != nil && d.doc != s.doc && d.plan == s.plan {
 			for summary, open := range folds {
 				if was, ok := s.folds[summary]; ok && was != open {
@@ -734,8 +755,8 @@ var checks = []struct {
 		if s.m.selecting() { // the text may move below the mouse
 			s.reading, s.held = false, nil
 		}
-		if s.goes || d.reviving != nil || d.aim != nil { // it is there after this message, or some later one
-			s.goes = d.reviving != nil || d.aim != nil
+		if s.goes || s.m.going(d) { // it is there after this message, or some later one
+			s.goes = s.m.going(d)
 			s.reading, s.held = false, nil
 		}
 		if is := s.goneTo(); is != s.match { // which it does once it is found
@@ -761,9 +782,32 @@ var checks = []struct {
 	}},
 }
 
-// mayGo is for a step that can choose a row of the outline, which goes there.
+// foldsOf tells what is open, by the summaries that are there once.
+func foldsOf(d *document) map[string]bool {
+	folds := map[string]bool{}
+	many := map[string]int{}
+	for b := range d.doc.All() {
+		if b.Kind == doc.Details {
+			folds[b.Text] = d.rows.Open(b)
+			many[b.Text]++
+		}
+	}
+	for summary, n := range many {
+		if n > 1 {
+			delete(folds, summary)
+		}
+	}
+	return folds
+}
+
+// going reports whether something is on its way that leads to another place.
+func (m *model) going(d *document) bool {
+	return d.reviving != nil || d.aim != nil || m.following.job != nil
+}
+
+// mayGo is for a step that can choose a row of a list that leads to a place.
 func (s *sim) mayGo() {
-	if s.m.over != nil && s.m.over.kind == outlinePopup {
+	if s.m.over != nil && (s.m.over.kind == outlinePopup || s.m.over.kind == bookmarksPopup) {
 		s.reading, s.held = false, nil
 	}
 }
@@ -1071,7 +1115,9 @@ func simulate(t *testing.T, seed int, open []string) {
 		layout = func() time.Duration { return 2 * time.Second }
 	}
 	shows := []tea.ImageProtocol{tea.ImageProtocolKitty, tea.ImageProtocolKitty, tea.ImageProtocolSixel, tea.ImageProtocolHalfBlocks, tea.ImageProtocolAuto}[r.IntN(5)]
+	kept := newMemory(t)
 	begin(t, 40+r.IntN(100), 5+r.IntN(40), open[0], func(x setup) {
+		kept.keeps(x)
 		x.options.Sources[0].Dir = "/k"
 		switch seed % 4 {
 		case 0:
@@ -1128,6 +1174,9 @@ func simulate(t *testing.T, seed int, open []string) {
 				}
 			}
 			if d := x.m.doc(); d.rows == nil || d.coming {
+				if d.rows != nil && d.doc == s.doc { // one can go back meanwhile
+					s.folds = foldsOf(d)
+				}
 				return
 			}
 			for _, c := range checks {
@@ -1218,7 +1267,58 @@ func simulate(t *testing.T, seed int, open []string) {
 			s.did = append(s.did, "the next in the end")
 			x.keys("tab")
 		}
+		s.again()
 	})
+}
+
+// again ends the program and starts it once more, which is to go on at the same
+// place.
+func (s *sim) again() {
+	x, d := s.world, s.m.shown
+	if !d.learned || d.before != nil {
+		return // it is empty, and what is known of it waits for its text
+	}
+	x.each = nil
+	sources := []Source{d.src}
+	for _, o := range s.m.docs {
+		if o != d {
+			sources = append(sources, o.src)
+		}
+	}
+	sources[0].Heading = ""
+	at, below := d.rows.PlaceAt(d.top)
+	end := d.top == d.maxTop(x.m)
+	x.m.finishKeeping()
+	if s.cell.X > 0 {
+		x.shows.CellWidth, x.shows.CellHeight = s.cell.X, s.cell.Y
+	}
+	x.restart(sources)
+	x.pass(time.Minute)
+	is := x.m.shown
+	p, n := is.rows.PlaceAt(is.top)
+	if p.Part+at.Part > 0 { // a picture that is read once more has another size here
+		p, n, at, below = doc.Place{Key: p.Key}, 0, doc.Place{Key: at.Key}, 0
+	}
+	if end && is.top == is.maxTop(x.m) { // and it has another height then
+		p, n = at, below
+	}
+	if p != at || n != below {
+		x.t.Errorf("opened again it is at %+v and %d, and was at %+v and %d", p, n, at, below)
+	}
+	if was, now := d.rows.State().Folds, is.rows.State().Folds; !maps.Equal(was, now) {
+		x.t.Errorf("opened again there is folded %v, and was %v", now, was)
+	}
+	marks := func(d *document) []bookmark {
+		out := slices.Clone(d.marks)
+		for i := range out {
+			out[i].mine = false
+		}
+		slices.SortFunc(out, func(a, b bookmark) int { return strings.Compare(a.id, b.id) })
+		return out
+	}
+	if was, now := marks(d), marks(is); !slices.Equal(was, now) {
+		x.t.Errorf("opened again the bookmarks are %v, and were %v", now, was)
+	}
 }
 
 // look takes down what is read, once after it was scrolled: nothing else may

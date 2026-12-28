@@ -19,7 +19,8 @@ import (
 // before stays there until this has rows.
 type version struct {
 	doc   *doc.Doc
-	moves *doc.Moves // from the one on the screen, or the one before it was empty
+	moves *doc.Moves           // from the one on the screen, or the one before it was empty
+	marks map[string]doc.Place // where the bookmarks are in it, by their IDs
 	what  change
 	back  bool // the file had been gone
 	// stamp and err are what the document had with the version before.
@@ -153,6 +154,7 @@ func (d *document) turn(v *version) {
 			d.finding = nil
 		}
 	}
+	d.moveMarks(v)
 	d.doc, d.next = v.doc, nil
 }
 

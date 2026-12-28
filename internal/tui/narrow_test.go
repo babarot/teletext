@@ -186,9 +186,7 @@ func TestSwipe(t *testing.T) {
 			}
 		}
 		for k := range popupKinds {
-			x.do(x.m.openPopup(k))
-			x.send(nil)
-			x.pass(time.Second)
+			x.popup(k)
 			if k == keysPopup {
 				x.keys("z")
 			}
@@ -359,9 +357,7 @@ func TestTouch(t *testing.T) {
 	for _, w := range []int{40, 48} {
 		in(t, w, 50, "text\n", manyFiles(3), func(x *world) {
 			for k := range popupKinds {
-				x.do(x.m.openPopup(k))
-				x.send(nil)
-				x.pass(time.Second)
+				x.popup(k)
 				hints := 0
 				for _, h := range x.m.over.box.Popup().Hints() {
 					if !strings.Contains(x.screen(), h.Says.String()+" "+h.Does.String()) {
@@ -411,9 +407,7 @@ func TestTurn(t *testing.T) {
 	for _, view := range []string{"tabs", "sidebar", "overlay"} {
 		in(t, 48, 100, story(40), all(ten(), manyFiles(20), with(t, "files.view", view)), func(x *world) {
 			for k := range popupKinds {
-				x.do(x.m.openPopup(k))
-				x.send(nil)
-				x.pass(time.Second)
+				x.popup(k)
 				x.keys("down", "down", "down")
 				if w, ok := x.m.over.box.Popup().(popup.Writer); ok {
 					if _, _, ok := w.Input(); ok {

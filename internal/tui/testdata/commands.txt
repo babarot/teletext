@@ -19,7 +19,7 @@
                       │ Next heading                                       ] ┃
     Paragraph 7.      │ Previous heading                                   [ ┃
                       │ Find a file by name                             P ^p ┃
-    Paragraph 8.      │ Browse files in a tree                             f ┃
+    Paragraph 8.      │ Browse files in a tree                             f │
                       │ Next tab                                         Tab │
     Paragraph 9.      │ Previous tab                                    ⇧Tab │
                       │ Close the tab                                      x │

@@ -75,6 +75,7 @@ type model struct {
 
 	message message
 	keeping keeping
+	book    book
 	editing editing
 	mark    mark
 	press   press
@@ -95,6 +96,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o),
 		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests}, keeping: keeping{keeper: newKeeper(o.State)},
+		book: book{heads: map[string]headings{}, hung: map[string]bool{}, removed: map[string]bool{}},
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -237,6 +239,14 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		m.news.notes, m.news.hasNotes = msg.notes, true
 	case writtenMsg:
 		return m.onWritten(msg)
+	case markedMsg:
+		return m.onMarked(msg)
+	case aboveMsg:
+		m.onAbove(msg)
+	case answeredMsg:
+		delete(m.book.hung, msg.path)
+	case thereMsg:
+		return m.onThere(msg)
 	case tidiedMsg:
 		m.onTidied(msg)
 	case newerMsg:

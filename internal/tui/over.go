@@ -19,6 +19,7 @@ const (
 	outlinePopup
 	commandsPopup
 	whatsNewPopup
+	bookmarksPopup
 	keysPopup
 	popupKinds // how many there are
 )
@@ -39,6 +40,8 @@ func (m *model) newPopup(k popupKind) popup.Popup {
 		return &whatsNew{m: m}
 	case keysPopup:
 		return &keyList{m: m}
+	case bookmarksPopup:
+		return &bookList{m: m}
 	case popupKinds:
 	}
 	return nil
@@ -63,6 +66,9 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 	m.endSearch()
 	m.press = press{}
 	m.endDrag()
+	if k != bookmarksPopup {
+		m.stopBook()
+	}
 	if k != commandsPopup { // which has the copying of it
 		m.unpick()
 	}
@@ -77,7 +83,7 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 		return m.readNotes()
 	case keysPopup:
 		return m.readKnown()
-	case settingsPopup, outlinePopup, commandsPopup, popupKinds:
+	case settingsPopup, outlinePopup, commandsPopup, bookmarksPopup, popupKinds: // that is shown once it was read
 	}
 	return nil
 }
@@ -85,6 +91,9 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 func (m *model) closePopup() {
 	if m.over == nil {
 		return
+	}
+	if m.over.kind == bookmarksPopup {
+		m.stopBook()
 	}
 	m.over = nil
 	m.shelf.starts.stop()

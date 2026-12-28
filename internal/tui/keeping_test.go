@@ -541,6 +541,28 @@ func TestFinishWaits(t *testing.T) {
 	}
 }
 
+// TestBlindMarks opens a document twice while nothing can be looked up or
+// written, and adds a bookmark in the first.
+func TestBlindMarks(t *testing.T) {
+	kept := newMemory(t)
+	disk := all(kept.keeps, beside("/k/b.md", sentences(100, 190)), among("c.md", sentences(200, 290)))
+	in(t, 80, 20, sentences(0, 90), disk, func(x *world) {
+		kept.set(func() { kept.hung, kept.slow = true, 15*time.Second })
+		x.keys("space", "tab")
+		x.do(x.m.openFile("/k/c.md"))
+		x.pass(2 * recallTime)
+		x.keys("m", "x")
+		x.do(x.m.openFile("/k/c.md"))
+		x.pass(recallTime)
+		x.keys("x")
+		kept.set(func() { kept.hung, kept.slow = false, 0 })
+		x.pass(time.Minute)
+		if n := len(kept.marked(t, "/k/c.md")); n != 1 {
+			t.Errorf("%d bookmarks are written", n)
+		}
+	})
+}
+
 // TestReadOnAtTheEnd has the document grow while one is at its end, and again
 // while it is closed.
 func TestReadOnAtTheEnd(t *testing.T) {

@@ -92,6 +92,7 @@ func TestKeysOfLists(t *testing.T) {
 		"w": "it is for the list of keys, and told there",
 		"o": "it is for the release notes, and told there",
 		"P": "it is the key of an action",
+		"x": "it is for the bookmarks, and told there",
 	}
 	in(t, 150, 200, "text\n", nil, func(x *world) {
 		x.keys("?", "z")
@@ -99,9 +100,7 @@ func TestKeysOfLists(t *testing.T) {
 		_, s, _ = strings.Cut(s, "In a list")
 		x.keys("esc")
 		for k := range popupKinds {
-			x.do(x.m.openPopup(k))
-			x.send(nil)
-			x.pass(time.Second)
+			x.popup(k)
 			for _, h := range x.m.over.box.Popup().Hints() {
 				for says := range strings.FieldsSeq(h.Says.String()) {
 					says = map[string]string{"h": "←", "l": "→"}[says] + map[bool]string{true: says}[says != "h" && says != "l"]

@@ -57,6 +57,8 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.OpenInNewTab: about(func(m *model, d *document) tea.Cmd { return m.openInTab(d) }),
 		keymap.Back:         func(m *model) tea.Cmd { return m.goBack(false) },
 		keymap.Forward:      func(m *model) tea.Cmd { return m.goBack(true) },
+		keymap.AddBookmark:  about(func(m *model, d *document) tea.Cmd { return m.addBookmark(d) }),
+		keymap.Bookmarks:    func(m *model) tea.Cmd { return m.showBookmarks() },
 		keymap.Copy:         about(func(m *model, d *document) tea.Cmd { return m.copyChosen(d) }),
 		keymap.Edit:         func(m *model) tea.Cmd { return m.editHere() },
 		keymap.Narrower:     func(m *model) tea.Cmd { return m.stepWidth(-1) },

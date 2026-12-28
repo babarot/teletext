@@ -63,12 +63,12 @@
                                        │   /                   Search in the document                         │
                          Paragraph 9.  │   o                   Outline                                        │
                                        │   O C                 Expand, collapse all details                   │
-                         Paragraph 10. │   y                   Copy the selected text                         │
-                                       │                                                                      │
-                         Paragraph 11. │ ▾ Files                                                              │
-                                       │   P ^p                Find a file by name                            │
-                         Paragraph 12. │   f                   Browse files in a tree                         │
-                                       │   Tab ⇧Tab            Next, previous tab                             │
+                         Paragraph 10. │   m '                 Add a bookmark, list them                      │
+                                       │   y                   Copy the selected text                         │
+                         Paragraph 11. │                                                                      │
+                                       │ ▾ Files                                                              │
+                         Paragraph 12. │   P ^p                Find a file by name                            │
+                                       │   f                   Browse files in a tree                         │
                          Paragraph 13. │ w what's new   z unfold all   Esc close                              │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 14.

@@ -119,3 +119,48 @@ func TestVague(t *testing.T) {
 		t.Errorf("with the directory: %+v, %v", docs, err)
 	}
 }
+
+// TestTwoProgramsBookmark adds bookmarks to one document in two teletext, and
+// goes to them in a third.
+func TestTwoProgramsBookmark(t *testing.T) {
+	t.Parallel()
+	first := open(t, opening{args: []string{"letter.md"}, files: map[string]string{"letter.md": "# One\n\n" + many(100) + "# Two\n\n" + many(100)}})
+	first.wants("Paragraph 0 ")
+	second := open(t, opening{args: []string{"letter.md"}, home: first.home})
+	second.wants("Paragraph 0 ")
+	first.types("m")
+	second.types("]]m")
+	first.wants("Bookmarked (' lists them)")
+	second.wants("Bookmarked (' lists them)")
+	second.until("both are written", func() bool {
+		all := records(t, first.home)
+		if len(all) == 0 {
+			return false
+		}
+		b, err := os.ReadFile(all[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "Paragraph") || strings.Contains(string(b), "One") {
+			t.Errorf("the text is in the file: %s", b)
+		}
+		return strings.Count(string(b), `"made"`) == 2
+	})
+	for _, p := range []*program{first, second} {
+		p.types("q")
+		p.ends(0)
+	}
+	put(t, first.home, "other.md", "Words\n")
+	p := open(t, opening{args: []string{"other.md"}, home: first.home})
+	p.wants("Words")
+	p.types("'")
+	p.wants("letter.md             One", "letter.md             Two")
+	p.until("the newest is chosen", func() bool { return strings.Contains(p.screen(), "Bookmarks") })
+	p.types("jk\r")
+	p.wants("Paragraph 0 ")
+	p.types("q")
+	p.ends(0)
+	if log := p.log(); strings.Contains(log, "Paragraph") {
+		t.Errorf("the text is in the log:\n%s", log)
+	}
+}

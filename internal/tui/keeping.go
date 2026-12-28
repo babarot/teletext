@@ -124,10 +124,21 @@ func (k *keeper) put(p page) {
 	defer k.mu.Unlock()
 	d := k.desk(p.path)
 	whole := func(p page) bool { return p.doc != nil && p.reading != nil && p.folds != nil }
+	// The document may have been closed since, and opened without what is known
+	has := func(last page) bool {
+		ids := map[string]bool{}
+		for _, b := range p.marks {
+			ids[b.id] = true
+		}
+		for _, id := range p.gone {
+			ids[id] = true
+		}
+		return !slices.ContainsFunc(last.marks, func(b bookmark) bool { return !ids[b.id] })
+	}
 	// What a later one says as well need not be written before
 	for n := len(d.given); n > 0; n = len(d.given) {
 		last := d.given[n-1]
-		if p.doc == nil || !whole(p) && (last.reading != nil || last.folds != nil) {
+		if p.doc == nil || !whole(p) && (last.reading != nil || last.folds != nil) || !has(last) {
 			break
 		}
 		p.gone = slices.Concat(last.gone, p.gone)
@@ -314,15 +325,23 @@ func (k *keeper) load(path string) (state.Record, error) {
 	for _, c := range pending {
 		r = r.With(c)
 	}
+	k.know(r)
+	return r, err
+}
+
+// know takes down the bookmarks of a record, to tell later what became of them.
+func (k *keeper) know(r state.Record) {
+	if len(r.Bookmarks) == 0 {
+		return
+	}
 	k.mu.Lock()
-	d := k.desk(path)
+	d := k.desk(r.Path)
 	k.mu.Unlock()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, b := range r.Bookmarks {
 		d.known[b.ID] = b
 	}
-	return r, err
 }
 
 // recall finds what is known of a document in the version that was just read. It
@@ -469,7 +488,8 @@ func (d *document) learn(m *model) *been {
 		return nil
 	}
 	d.learned, d.came = true, nil
-	d.blind, d.marks = is.blind, is.marks
+	d.blind = is.blind
+	d.marks = slices.DeleteFunc(is.marks, func(b bookmark) bool { return m.book.removed[b.id] })
 	if len(is.folds) > 0 {
 		state := d.rows.State()
 		state.Folds = maps.Clone(is.folds)
@@ -561,7 +581,7 @@ func (d *document) reads(m *model) spot {
 func (m *model) onWritten(msg writtenMsg) tea.Cmd {
 	k := &m.keeping
 	if msg.lost != nil {
-		m.notKept(text.Clean(msg.lost.Error()).Line())
+		m.notKept(text.Clean(reason(msg.lost).Error()).Line())
 	}
 	switch {
 	case msg.err == nil:

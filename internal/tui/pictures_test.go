@@ -648,9 +648,7 @@ func TestPicturesUnderAList(t *testing.T) {
 			in(t, w, 40, diagram, all(manyFiles(3), drawsAll(drawn(2000, 760), 0)), func(x *world) {
 				x.pass(time.Second)
 				was := fmt.Sprint(x.covered())
-				x.do(x.m.openPopup(k))
-				x.send(nil)
-				x.pass(time.Second)
+				x.popup(k)
 				r := x.m.over.box.Rect(x.m.popupScreen())
 				seen := 0
 				for _, c := range x.covered() {

@@ -24,6 +24,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/highlight"
 	"github.com/babarot/teletext/internal/picture/render"
@@ -35,12 +36,13 @@ var update = flag.Bool("update", false, "write the expected screens again")
 // world runs a model as Bubble Tea does, with a terminal that answers, in the
 // bubble of synctest: its time passes only when the test lets it.
 type world struct {
-	t    *testing.T
-	m    *model
-	msgs chan tea.Msg
-	quit bool
-	view tea.View // the last one
-	log  strings.Builder
+	restart func(sources []Source) // ends the program, and starts it with these
+	t       *testing.T
+	m       *model
+	msgs    chan tea.Msg
+	quit    bool
+	view    tea.View // the last one
+	log     strings.Builder
 
 	// What the terminal answers when it is asked for its colors, and after how
 	// long. Without a background it does not answer.
@@ -447,9 +449,24 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 			t.Fatal(err)
 		}
 		x.m = m
+		x.restart = func(sources []Source) {
+			end()
+			time.Sleep(time.Minute) // what still goes on has to end
+			for len(x.msgs) > 0 {
+				<-x.msgs
+			}
+			o.Sources = sources
+			ctx, end = context.WithCancel(t.Context())
+			if x.m, err = newModel(ctx, o); err != nil {
+				t.Fatal(err)
+			}
+			x.do(x.m.Init())
+			x.msgs <- tea.ModeReportMsg{Mode: ansi.ModeSynchronizedOutput, Value: ansi.ModeReset}
+			x.send(tea.WindowSizeMsg{Width: m.w, Height: m.h})
+		}
 		// All that was started has to end within the bubble, the timers too
 		defer time.Sleep(time.Minute)
-		defer end()
+		defer func() { end() }()
 		x.do(m.Init())
 		if !x.deaf {
 			x.msgs <- tea.ModeReportMsg{Mode: ansi.ModeSynchronizedOutput, Value: ansi.ModeReset}
@@ -828,3 +845,21 @@ const (
 	walkthrough = "../doc/testdata/walkthrough.md"
 	blocks      = "../layout/testdata/blocks.md"
 )
+
+// popup opens one, with something in it.
+func (x *world) popup(k popupKind) {
+	if d := x.m.doc(); k == bookmarksPopup && len(d.marks) == 0 {
+		var holds []*doc.Block
+		for b := range d.full().All() {
+			if b.Holds() {
+				holds = append(holds, b)
+			}
+		}
+		for i := range 12 {
+			d.marks = append(d.marks, bookmark{id: fmt.Sprint(i), made: int64(i), at: doc.Place{Key: holds[i%len(holds)].Key}, mine: true})
+		}
+	}
+	x.do(x.m.openPopup(k))
+	x.send(nil)
+	x.pass(time.Second)
+}
