@@ -8,6 +8,7 @@ import (
 	"container/heap"
 	"context"
 	"errors"
+	"hash/maphash"
 	"image"
 	"log/slog"
 	"os/exec"
@@ -64,6 +65,9 @@ type State struct {
 	// Size is how large the picture is to be shown. It is known, too, when the
 	// pixels were let go to save memory.
 	Size image.Point
+	// Sum tells pictures with other pixels apart, as two of the same request can
+	// be when a file changed in between. It is of Size, and stays as that does.
+	Sum uint64
 	// Failed tells that it cannot be drawn, and Reason why.
 	Failed bool
 	Reason text.Line
@@ -76,6 +80,7 @@ type Pictures struct {
 	fetch   func(context.Context, string) ([]byte, error)
 	idle    time.Duration
 	keep    int // maxKept
+	seed    maphash.Seed
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -112,6 +117,7 @@ type item struct {
 	failed bool
 	reason text.Line
 	size   image.Point
+	sum    uint64
 	bytes  int             // that its pixels take, or took
 	pic    *render.Picture // nil when it failed or was let go
 
@@ -174,6 +180,7 @@ func newPictures(o Options, d *drawer) *Pictures {
 		fetch:   fetch.New().Get,
 		idle:    idleLimit,
 		keep:    maxKept,
+		seed:    maphash.MakeSeed(),
 		ctx:     ctx,
 		cancel:  cancel,
 		wake:    make(chan struct{}, 1),
@@ -340,7 +347,7 @@ func (p *Pictures) Get(r render.Request) State {
 	case i != nil && i.failed:
 		return State{Failed: true, Reason: i.reason}
 	case i != nil && i.done:
-		s.Size, s.Picture = i.size, i.pic
+		s.Size, s.Sum, s.Picture = i.size, i.sum, i.pic
 	}
 	if s.Picture != nil {
 		return s
@@ -409,6 +416,10 @@ func (p *Pictures) giveBack() {
 
 // store keeps what came of r.
 func (p *Pictures) store(r render.Request, pic render.Picture, err error) {
+	var sum uint64
+	if err == nil { // which takes a while, and Get is not to wait for that
+		sum = p.sum(pic.Image)
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	defer p.wakeUp()
@@ -441,7 +452,7 @@ func (p *Pictures) store(r render.Request, pic render.Picture, err error) {
 			i.reason = reason(err)
 			return
 		}
-		i.pic, i.size, i.bytes = &pic, pic.Size, len(pic.Image.Pix)
+		i.pic, i.size, i.sum, i.bytes = &pic, pic.Size, sum, len(pic.Image.Pix)
 	})
 	// Its old one has done its work, whoever of its subject has it
 	for _, other := range p.of[i.subject()] {
@@ -451,6 +462,14 @@ func (p *Pictures) store(r render.Request, pic render.Picture, err error) {
 	}
 	delete(p.old, i.subject())
 	p.makeRoom()
+}
+
+func (p *Pictures) sum(img *image.RGBA) uint64 {
+	var h maphash.Hash
+	h.SetSeed(p.seed)
+	maphash.WriteComparable(&h, img.Rect)
+	_, _ = h.Write(img.Pix)
+	return h.Sum64()
 }
 
 // has changes the pixels that i holds, and counts them again. p.mu is held.

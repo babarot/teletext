@@ -554,3 +554,39 @@ func TestProgram(t *testing.T) {
 		t.Errorf("a formula: got %+v", s)
 	}
 }
+
+// TestSum has pictures be told apart by what they show, and not by what was asked
+// for.
+func TestSum(t *testing.T) {
+	t.Parallel()
+	p := pictures(t)
+	p.keep = 20 * 10 * 4
+	ask := func(name string, reading int) Want {
+		return Want{Kind: render.KindImage, Source: render.Source{File: name, Reading: reading}}
+	}
+	draws := func(w, h int, c uint8) render.Picture {
+		pic := drawnAt(w, h)
+		pic.Image.Pix[0] = c
+		return pic
+	}
+	first, same, changed, turned := ask("/a", 1), ask("/a", 2), ask("/a", 3), ask("/b", 1)
+	p.Want([]Want{first, same, changed, turned})
+	p.store(first.Request, draws(20, 10, 1), nil)
+	p.store(same.Request, draws(20, 10, 1), nil)
+	p.store(changed.Request, draws(20, 10, 2), nil)
+	p.store(turned.Request, draws(10, 20, 1), nil)
+	sum := func(w Want) uint64 { return p.Get(w.Request).Sum }
+	if sum(first) == 0 || sum(first) != sum(same) || sum(first) == sum(changed) || sum(first) == sum(turned) {
+		t.Errorf("the sums are %x, %x, %x and %x", sum(first), sum(same), sum(changed), sum(turned))
+	}
+
+	was := sum(turned)
+	first.Rows, same.Rows, changed.Rows, turned.Rows = 0, 1, 2, 3
+	p.Want([]Want{first, same, changed, turned})
+	if is := p.items[turned.Request]; is.pic != nil {
+		t.Fatal("the pixels were not let go")
+	}
+	if sum(turned) != was {
+		t.Error("it is not known any more what was let go")
+	}
+}
