@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi/kitty"
 
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
@@ -44,6 +46,10 @@ type moment struct {
 	msg   tea.Msg
 }
 
+// numbers finds the mark on each tile that says a part of the number of its image, which
+// is any.
+var numbers = regexp.MustCompile("(" + string(kitty.Placeholder) + "..).")
+
 // alike has the same happen with a screen for each step and without, and compares
 // how all stands after each.
 func alike(t *testing.T, w, h int, src string, change func(setup), all []moment) {
@@ -64,7 +70,7 @@ func alike(t *testing.T, w, h int, src string, change func(setup), all []moment)
 				got = append(got, x.stands())
 			}
 			x.pass(5 * time.Second)
-			got = append(got, x.stands(), x.view.Content, fmt.Sprint(x.quit, x.editor.opened, x.conf.clip))
+			got = append(got, x.stands(), numbers.ReplaceAllString(x.view.Content, "$1"), fmt.Sprint(x.quit, x.editor.opened, x.conf.clip))
 		})
 		if !hurries {
 			want = got

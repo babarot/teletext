@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"image"
 	"image/color"
 	"io"
 	"log/slog"
@@ -61,6 +62,8 @@ type world struct {
 	// answer while the protocol is unset.
 	shows tea.ImageSupportMsg
 	easel *easel
+	wall  *wall
+	size  image.Point // that the last screen was drawn for, or none
 
 	// deaf is a terminal that answers no question about its modes, and else it
 	// answers after hushes.
@@ -379,8 +382,8 @@ func (e *fakeEditor) Run() error {
 	if x.listens.Load() || x.noisy.Load() {
 		x.t.Error("the editor gets what the terminal sends by itself")
 	}
-	if n := len(x.view.Images); n != 0 {
-		x.t.Errorf("%d images are left on the screen of the editor", n)
+	if _, _, n := x.wall.counts(); n != 0 || len(x.view.Images) != 0 {
+		x.t.Errorf("%d and %d images are left on the screen of the editor", n, len(x.view.Images))
 	}
 	e.do()
 	x.noisy.Store(true) // as Bubble Tea has it afterwards
@@ -423,7 +426,7 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 	synctest.Test(t, func(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
 		x := &world{t: t, msgs: make(chan tea.Msg, 10_000), lag: at0, layout: at0, conf: newConfigFile(), disk: newDisk(src),
-			shows: tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10, CellHeight: 20}, easel: newEasel(),
+			shows: tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10, CellHeight: 20}, easel: newEasel(), wall: newWall(t),
 			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}, hushes: at0}
 		x.noisy.Store(true)
 		x.editor = &fakeEditor{x: x, ready: at0, do: func() {}}
@@ -457,6 +460,7 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 		}
 		x.m = m
 		x.restart = func(sources []Source) {
+			x.leaves()
 			end()
 			time.Sleep(time.Minute) // what still goes on has to end
 			for len(x.msgs) > 0 {
@@ -473,7 +477,7 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 		}
 		// All that was started has to end within the bubble, the timers too
 		defer time.Sleep(time.Minute)
-		defer func() { end() }()
+		defer func() { x.leaves(); end() }()
 		x.do(m.Init())
 		if !x.deaf {
 			x.msgs <- tea.ModeReportMsg{Mode: ansi.ModeSynchronizedOutput, Value: ansi.ModeReset}
@@ -564,6 +568,10 @@ type direct struct{ x *world }
 
 func (a direct) Write(b []byte) (int, error) {
 	raw := string(b)
+	if strings.Contains(raw, "\x1b_G") || strings.Contains(raw, "\x1b[?1049") || strings.Contains(raw, "\x1b[2J") {
+		_, _ = a.x.wall.Write(b)
+		return len(b), nil
+	}
 	go func() { // it takes its time to answer
 		a.x.took(tea.RawMsg{Msg: raw})
 		if strings.Contains(raw, ansi.RequestForegroundColor) {
@@ -593,6 +601,7 @@ func (x *world) send(msg tea.Msg) {
 	}
 	exec := fmt.Sprintf("%T", msg) == "tea.execMsg"
 	if exec { // Bubble Tea does nothing else meanwhile
+		x.leaves()
 		if err := x.m.editing.run.Run(); err != nil {
 			x.t.Errorf("Bubble Tea is told of %v", err)
 		}
@@ -600,12 +609,34 @@ func (x *world) send(msg tea.Msg) {
 	_, cmd := x.m.Update(msg)
 	x.do(cmd)
 	x.view = x.m.View() // as Bubble Tea does after each
+	x.writes()
 	x.views++
 	if exec {
 		x.msgs <- lentMsg{}
 	}
 	if x.each != nil {
 		x.each(msg)
+	}
+}
+
+// writes gives the terminal what Bubble Tea does with a screen, as far as images care.
+func (x *world) writes() {
+	was := x.size
+	if x.size = image.Pt(x.m.w, x.m.h); x.size == was {
+		return
+	}
+	raw := ansi.EraseEntireScreen
+	if was == (image.Point{}) {
+		raw = ansi.SetModeAltScreenSaveCursor + raw
+	}
+	_, _ = x.m.out.Write([]byte(raw))
+}
+
+// leaves gives the terminal away.
+func (x *world) leaves() {
+	if x.size != (image.Point{}) {
+		x.size = image.Point{}
+		_, _ = x.m.out.Write([]byte(ansi.ResetModeAltScreenSaveCursor))
 	}
 }
 

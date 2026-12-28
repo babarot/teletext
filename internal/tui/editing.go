@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"slices"
 	"time"
@@ -115,6 +116,9 @@ type lent struct {
 	over bool
 	err  error
 }
+
+// SetStdout gives it the terminal itself. An editor would find a pipe otherwise.
+func (l *lent) SetStdout(out io.Writer) { l.ExecCommand.SetStdout(unwired(out)) }
 
 // Run gives no error: with one, Bubble Tea would not tell that it could not take
 // the terminal back.

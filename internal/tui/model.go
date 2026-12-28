@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"strings"
 	"time"
@@ -89,7 +88,7 @@ type model struct {
 	drag    dragging
 	bar     bar
 
-	out       io.Writer // the terminal, for what cannot wait for the renderer
+	out       *wire // the terminal, for what cannot wait for the renderer
 	openURL   func(ctx context.Context, url string) error
 	browsing  *job // an address is being opened
 	following following
@@ -97,12 +96,17 @@ type model struct {
 }
 
 func newModel(ctx context.Context, o Options) (*model, error) {
+	wrap := func(s string) string { return s }
+	if uv.Environ(o.Env).Getenv("TMUX") != "" {
+		wrap = ansi.TmuxPassthrough
+	}
+	out := newWire(o.Out, wrap)
 	m := &model{
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
-		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
+		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(out, o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o), rounds: newRounds(), spare: mostAway,
-		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests}, keeping: keeping{keeper: newKeeper(o.State)},
+		openURL: o.OpenURL, out: out, asked: asking{from: o.Requests}, keeping: keeping{keeper: newKeeper(o.State)},
 		book: book{heads: map[string]headings{}, hung: map[string]bool{}, removed: map[string]bool{}},
 	}
 	if err := m.chooseTheme(); err != nil {
@@ -171,7 +175,7 @@ func (m *model) after() tea.Cmd {
 		m.up = true
 		first = m.keeping.first.after(tidyAfter, m.tidy)
 	}
-	return tea.Batch(sample, first, asks, lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon(), m.lighten())
+	return tea.Batch(sample, first, asks, m.supplyPictures(), lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon(), m.lighten())
 }
 
 // take takes a message in.
@@ -181,8 +185,12 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
+		var calms tea.Cmd
+		if m.w > 0 && (msg.Width != m.w || msg.Height != m.h) {
+			calms = m.pictures.supply.calms()
+		}
 		m.doc().keepPlace(m, func() { m.w, m.h = msg.Width, msg.Height })
-		return tea.Batch(m.doc().layOut(m), m.rest())
+		return tea.Batch(m.doc().layOut(m), m.rest(), calms)
 	case tea.ModeReportMsg:
 		return m.onMode(msg)
 	case tea.BackgroundColorMsg, tea.ForegroundColorMsg, uv.UnknownOscEvent:
@@ -233,6 +241,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onTold()
 	case drawnMsg:
 		return m.onDrawn(msg)
+	case suppliedMsg:
+		m.onSupplied(msg)
 	case pathMsg:
 		return m.onPath(msg)
 	case browsedMsg:
@@ -346,6 +356,9 @@ func (m *model) View() tea.View {
 	began := time.Now()
 	var b strings.Builder
 	screen := m.screen()
+	if m.tiled() {
+		m.tile(&screen)
+	}
 	for i, l := range screen.Lines {
 		if i > 0 {
 			b.WriteByte('\n')

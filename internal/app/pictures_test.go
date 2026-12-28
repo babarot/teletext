@@ -1,10 +1,14 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"image/color"
+	"image/png"
+	"math/rand/v2"
 	"net"
 	"os"
 	"os/exec"
@@ -49,6 +53,84 @@ func (p *program) dropped() {
 	if last < 0 || last < strings.LastIndex(out, "a=T") {
 		p.t.Error("the images are left on the terminal")
 	}
+	p.apart()
+}
+
+// apart looks whether all commands for images came to the screen of teletext. Those at the
+// one of the shell would be left there.
+func (p *program) apart() {
+	p.t.Helper()
+	for i, s := range strings.Split(p.written(), "\x1b[?1049l") {
+		if shell, _, _ := strings.Cut(s, "\x1b[?1049h"); i > 0 && strings.Contains(shell, "\x1b_G") {
+			p.t.Error("there is an image on the screen of the shell")
+		}
+	}
+}
+
+// noisy is an image that takes a while to be sent.
+func noisy(t *testing.T) string {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 900, 700))
+	r := rand.New(rand.NewPCG(1, 1)) //nolint:gosec // not a secret
+	for i := range img.Pix {
+		if img.Pix[i] = 0xff; i%4 < 3 {
+			img.Pix[i] = uint8(r.IntN(256)) //nolint:gosec // it fits
+		}
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+// TestProgramEndsWhileItSends has the program be ended, or the terminal be given to an
+// editor, when only the first part of an image was sent.
+func TestProgramEndsWhileItSends(t *testing.T) {
+	t.Parallel()
+	for _, how := range []string{"key", "signal", "editor"} {
+		t.Run(how, func(t *testing.T) {
+			t.Parallel()
+			p := open(t, opening{
+				images: true, w: 100, h: 60, args: []string{"a.md"}, editor: "test -t 1 && echo >\"$HOME/edited\"\nexit 3\n",
+				files: map[string]string{"a.md": "Words.\n\n![](n.png)\n", "n.png": noisy(t)},
+			})
+			p.until("an image is on its way", func() bool { return p.sent() == 1 })
+			switch how {
+			case "key":
+				p.types("q")
+			case "signal":
+				if err := p.cmd.Process.Signal(syscall.SIGTERM); err != nil {
+					t.Fatal(err)
+				}
+			case "editor":
+				p.types("e")
+				p.until("the editor had the terminal", func() bool {
+					_, err := os.Stat(filepath.Join(p.home, "edited"))
+					return err == nil
+				})
+				p.until("the image is sent again", func() bool { return p.sent() == 2 })
+				p.apart()
+				p.wants("Editor exited with 3")
+				p.hears("Editor exited")
+				p.types("q")
+			}
+			p.ends(0)
+			p.dropped()
+		})
+	}
+}
+
+// TestProgramPicturesOfWideCells has the computer say that characters are two cells wide
+// of which nobody knows, as the one is that stands for an image.
+func TestProgramPicturesOfWideCells(t *testing.T) {
+	t.Parallel()
+	p := open(t, opening{images: true, env: []string{"RUNEWIDTH_EASTASIAN=1"}, args: []string{"a.md"}, files: map[string]string{"a.md": "Words.\n\n" + flow}})
+	p.until("the diagram is there", func() bool { return p.sent() == 1 })
+	p.wants("Words.")
+	p.types("q")
+	p.ends(0)
+	p.dropped()
 }
 
 func TestProgramPicturesWhenEnded(t *testing.T) {

@@ -90,7 +90,8 @@ type opening struct {
 	version string
 	// lookups has it be offline, and is the file that tells of what it looks for.
 	lookups string
-	w, h    int // of the terminal, or that of most
+	env     []string // more of it
+	w, h    int      // of the terminal, or that of most
 }
 
 func open(t testing.TB, o opening) *program {
@@ -124,6 +125,7 @@ func open(t testing.TB, o opening) *program {
 	p.cmd = exec.Command(path, o.args...) //nolint:gosec // it was just built
 	p.cmd.Dir = o.home
 	p.cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + o.home, "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8", "TEA_TRACE=" + filepath.Join(o.home, "trace")}
+	p.cmd.Env = append(p.cmd.Env, o.env...)
 	if o.hub != nil {
 		p.cmd.Path = o.hub.self
 		p.cmd.Env = append(p.cmd.Env, releaseEnv+"="+o.version+" "+o.hub.URL, "HTTP_PROXY="+o.hub.proxy, "HTTPS_PROXY="+o.hub.proxy)

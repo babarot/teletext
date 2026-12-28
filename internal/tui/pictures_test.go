@@ -12,6 +12,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/ansi/kitty"
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/doc"
@@ -34,7 +37,7 @@ func numbered(from, n int) string {
 
 // covered are the parts of the screen that images are on.
 func (x *world) covered() []image.Rectangle {
-	var out []image.Rectangle
+	out := x.tiles()
 	for _, i := range x.view.Images {
 		if box := image.Rect(i.X, i.Y, i.X+i.Width, i.Y+i.Height).Intersect(*i.Clip); !box.Empty() {
 			out = append(out, box)
@@ -42,6 +45,66 @@ func (x *world) covered() []image.Rectangle {
 	}
 	return out
 }
+
+// tiles are the parts of the screen where the terminal puts images in the place of
+// characters. Each has to be one that it has.
+func (x *world) tiles() []image.Rectangle {
+	type run struct {
+		at       image.Rectangle
+		id       int
+		row, col int // in the image, of its first
+	}
+	var all []run
+	screen := uv.NewScreenBuffer(max(x.m.w, 1), max(x.m.h, 1))
+	uv.NewStyledString(x.view.Content).Draw(screen, screen.Bounds())
+	for y := range x.m.h {
+		var is *run
+		for at := range x.m.w {
+			c := screen.CellAt(at, y)
+			tile := []rune(c.Content)
+			if len(tile) != 4 || tile[0] != kitty.Placeholder {
+				is = nil
+				continue
+			}
+			low, _ := c.Style.Fg.(ansi.IndexedColor)
+			id, row, col := tileMarks[tile[3]]<<24|int(low), tileMarks[tile[1]], tileMarks[tile[2]]
+			if img := x.wall.image(id); img == nil || row >= img.rows || col >= img.cols {
+				x.t.Fatalf("at %d, %d there is row %d, column %d of the image %x: %v", at, y, row, col, id, x.wall)
+			}
+			if is != nil && is.id == id && is.row == row && is.col+is.at.Dx() == col {
+				is.at.Max.X++
+				continue
+			}
+			all = append(all, run{image.Rect(at, y, at+1, y+1), id, row, col})
+			is = &all[len(all)-1]
+		}
+	}
+	var out []run
+	for _, r := range all {
+		i := slices.IndexFunc(out, func(o run) bool {
+			return o.id == r.id && o.col == r.col && o.at.Min.X == r.at.Min.X && o.at.Max.X == r.at.Max.X && o.at.Max.Y == r.at.Min.Y && o.row+o.at.Dy() == r.row
+		})
+		if i < 0 {
+			out = append(out, r)
+		} else {
+			out[i].at.Max.Y++
+		}
+	}
+	var at []image.Rectangle
+	for _, r := range out {
+		at = append(at, r.at)
+	}
+	return at
+}
+
+// tileMarks are the numbers that marks on a tile stand for.
+var tileMarks = func() map[rune]int {
+	out := map[rune]int{}
+	for i := range 297 {
+		out[kitty.Diacritic(i)] = i
+	}
+	return out
+}()
 
 func (x *world) sees(want ...image.Rectangle) {
 	x.t.Helper()
@@ -270,8 +333,8 @@ func TestPicturesLetGo(t *testing.T) {
 		if x.screen() != rows {
 			t.Errorf("the rows are others without the pixels:\n%s", x.screen())
 		}
-		x.sees()
-		for range 12 { // the first one leaves the screen
+		x.sees(image.Rect(2, 2, 22, 12)) // the terminal has it still
+		for range 12 {                   // the first one leaves the screen
 			x.keys("j")
 		}
 		if x.easel.asked == asked {
@@ -536,7 +599,7 @@ func TestPicturesBeforeTheColors(t *testing.T) {
 
 func TestTallPictureOfSixel(t *testing.T) {
 	t.Parallel()
-	for _, p := range []tea.ImageProtocol{tea.ImageProtocolSixel, tea.ImageProtocolITerm2, tea.ImageProtocolKitty} {
+	for _, p := range []tea.ImageProtocol{tea.ImageProtocolSixel, tea.ImageProtocolITerm2} {
 		in(t, 60, 20, diagram, func(s setup) {
 			s.world.shows.Protocol = p
 			drawsAll(drawn(200, 2000), 0)(s)
@@ -548,7 +611,7 @@ func TestTallPictureOfSixel(t *testing.T) {
 			was := x.view.Images[0]
 			x.keys("j")
 			is := x.view.Images[0]
-			if again := was.Key != is.Key; again != (p != tea.ImageProtocolKitty) {
+			if was.Key == is.Key {
 				t.Errorf("%v: scrolled from %q to %q", p, was.Key, is.Key)
 			}
 			if p != tea.ImageProtocolSixel {
@@ -637,11 +700,11 @@ func TestPicturesBesideAnother(t *testing.T) {
 	in(t, 60, 20, diagram, drawsAll(drawn(200, 100), 0), func(x *world) {
 		x.pass(time.Second)
 		x.m.pictures.leave()
-		if n := len(x.m.View().Images); n != 0 {
-			t.Errorf("%d images are left", n)
-		}
+		x.view = x.m.View()
+		x.sees()
 		x.m.pictures.back()
-		if n := len(x.m.View().Images); n == 0 {
+		x.view = x.m.View()
+		if len(x.covered()) == 0 {
 			t.Error("they do not come back")
 		}
 	})

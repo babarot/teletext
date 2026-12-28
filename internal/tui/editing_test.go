@@ -271,7 +271,7 @@ func TestEditGoneMeanwhile(t *testing.T) {
 	for _, late := range []time.Duration{2 * time.Second, 150 * time.Millisecond} {
 		in(t, 90, 16, diagram+story(9), drawsAll(drawn(200, 100), 0), func(x *world) {
 			x.pass(time.Second)
-			images := len(x.view.Images)
+			images := len(x.covered())
 			x.hushes = func() time.Duration { return late }
 			x.editor.do = func() { t.Error("the editor got the terminal") }
 			x.send(tea.KeyPressMsg(keyNamed("e")))
@@ -282,7 +282,7 @@ func TestEditGoneMeanwhile(t *testing.T) {
 			}
 			x.pass(late + restTime + 100*time.Millisecond)
 			x.has("Cannot edit, the file was deleted")
-			if x.m.inEditor() || !x.listens.Load() || !x.noisy.Load() || images == 0 || len(x.view.Images) != images {
+			if x.m.inEditor() || !x.listens.Load() || !x.noisy.Load() || images == 0 || len(x.covered()) != images {
 				t.Error("it is not as before")
 			}
 		})
@@ -360,7 +360,7 @@ func TestEditWithoutAnswers(t *testing.T) {
 		})
 		in(t, 70, 16, diagram, drawsAll(drawn(200, 100), 0), func(x *world) {
 			x.pass(time.Second)
-			images := len(x.view.Images)
+			images := len(x.covered())
 			x.hushes = func() time.Duration { return hushTime + time.Second }
 			x.editor.do = func() { t.Error("the editor gets the answer") }
 			x.send(tea.KeyPressMsg(keyNamed("e")))
@@ -372,7 +372,7 @@ func TestEditWithoutAnswers(t *testing.T) {
 			x.pass(200 * time.Millisecond)
 			x.has("Cannot open the editor: the terminal does not answer")
 			x.pass(5 * time.Second)
-			if x.m.inEditor() || !x.listens.Load() || !x.noisy.Load() || len(x.view.Images) != images || images == 0 {
+			if x.m.inEditor() || !x.listens.Load() || !x.noisy.Load() || len(x.covered()) != images || images == 0 {
 				t.Error("it is not as before")
 			}
 			x.hushes = at0
@@ -506,7 +506,7 @@ func TestEditBetween(t *testing.T) {
 			screens[x.styles()] = true
 			x.keys("G")
 			x.pass(2 * time.Second)
-			if len(x.view.Images) == 0 {
+			if len(x.covered()) == 0 {
 				t.Error("the diagram is not there")
 			}
 		})
@@ -542,11 +542,12 @@ func TestEditPictures(t *testing.T) {
 	t.Parallel()
 	in(t, 60, 20, diagram, drawsAll(drawn(200, 100), 0), func(x *world) {
 		x.pass(time.Second)
-		if len(x.view.Images) == 0 {
+		if len(x.covered()) == 0 {
 			t.Fatal("there are none")
 		}
 		x.keys("e") // the editor looks whether they are gone
-		if len(x.view.Images) == 0 || len(x.editor.opened) != 1 {
+		x.pass(100 * time.Millisecond)
+		if len(x.covered()) == 0 || len(x.editor.opened) != 1 {
 			t.Error("they are not back")
 		}
 	})

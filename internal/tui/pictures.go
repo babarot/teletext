@@ -67,6 +67,7 @@ type pictures struct {
 	near     []nearby
 	missing  render.Missing // the fonts that were told of
 	away     bool
+	supply   *supply
 }
 
 // look is all that pictures depend on, other than what they show. One that is
@@ -92,8 +93,8 @@ func (l *look) can() bool {
 	return l.known && l.protocol != tea.ImageProtocolHalfBlocks
 }
 
-func newPictures(start func(changed func(render.Request)) Pictures) *pictures {
-	p := &pictures{arrived: arrivals{signal: make(chan struct{}, 1)}, pace: pace{seen: make(chan struct{}, 1)}}
+func newPictures(w *wire, start func(changed func(render.Request)) Pictures) *pictures {
+	p := &pictures{supply: newSupply(w), arrived: arrivals{signal: make(chan struct{}, 1)}, pace: pace{seen: make(chan struct{}, 1)}}
 	p.draws = start(p.arrived.add)
 	p.look.Store(&look{})
 	return p
@@ -196,6 +197,7 @@ func (m *model) onDrawn(msg drawnMsg) tea.Cmd {
 			d.keepPlace(m, func() { d.rows.Refresh(refs...) })
 		}
 	}
+	p.supply.turn++
 	missing := p.missing
 	for _, r := range msg.pictures {
 		if s := p.draws.Get(r); s.Picture != nil && !s.Old && r.Fonts == p.look.Load().fonts {
@@ -593,6 +595,7 @@ func (m *model) askOnce(d *document) bool {
 		p.looked = p.arrived.number()
 	}
 	p.last, p.near, p.passed = now, nil, nil
+	p.supply.turn++
 
 	var wants []picture.Want
 	var stale []layout.Ref
@@ -644,11 +647,13 @@ func (m *model) askOnce(d *document) bool {
 		return false
 	}
 	d.keepPlace(m, func() { d.rows.Refresh(stale...) })
+	p.supply.turn++
 	return true
 }
 
-// leave takes the images from the terminal, for a program that takes it over for
-// a while, and back sends them again.
+// leave has no image be on the screen any more, for a program that takes the terminal
+// over for a while, and back has them be there again. The terminal is rid of them once
+// it is given away.
 func (p *pictures) leave() { p.away = true }
 func (p *pictures) back()  { p.away = false }
 
@@ -659,24 +664,29 @@ func (m *model) place(v *draw.View, d *document, r layout.Row, x, y int, on map[
 		if s.Pic != nil && !on[s.Pic.Ref] {
 			on[s.Pic.Ref] = true
 			is := picture.State{}
-			if req, ok := d.pics.requests[s.Pic.Ref]; ok {
+			req, ok := d.pics.requests[s.Pic.Ref]
+			if ok {
 				is = m.pictures.draws.Get(req)
 			}
-			if is.Picture != nil {
+			if is.Picture != nil || ok && m.tiled() { // the terminal can have it still
 				g := m.geometry()
 				box := image.Rect(x, y-s.Pic.Row, x+s.Pic.Cols, y-s.Pic.Row+s.Pic.Rows)
 				part := box.Intersect(image.Rect(g.x, g.above, g.x+g.w-barCells, g.above+g.room))
-				v.Images = append(v.Images, draw.Image{Image: is.Picture.Image, Box: box, Parts: []image.Rectangle{part}})
+				img := draw.Image{Box: box, Parts: []image.Rectangle{part}, Of: pictured{req, is.Sum}}
+				if is.Picture != nil {
+					img.Image = is.Picture.Image
+				}
+				v.Images = append(v.Images, img)
 			}
 		}
 		x += m.pen.Width(s.Text)
 	}
 }
 
-// images are those of a screen, as the terminal gets them.
+// images are those of a screen, as Bubble Tea gets them.
 func (m *model) images(v draw.View) []tea.Image {
 	p := m.pictures
-	if p.away || m.terminal.waits {
+	if p.away || m.terminal.waits || m.tiled() {
 		return nil
 	}
 	overlaid := p.shows.Protocol == tea.ImageProtocolSixel || p.shows.Protocol == tea.ImageProtocolITerm2
@@ -698,8 +708,8 @@ func (m *model) images(v draw.View) []tea.Image {
 	if overlaid {
 		return out
 	}
-	// Those near the screen stay with the terminal, so that they need not be
-	// sent again when one comes back to them
+	// A Kitty that cannot be given tiles. Those near the screen stay with the terminal, so
+	// that they need not be sent again when one comes back to them
 	for _, n := range p.near {
 		if is := p.draws.Get(n.request); is.Picture != nil {
 			out = append(out, tea.Image{Image: is.Picture.Image, Width: n.cols, Height: n.rows, Clip: &image.Rectangle{}})

@@ -48,6 +48,7 @@ type Image struct {
 	Image *image.RGBA
 	Box   image.Rectangle   // the cells that all of it takes, also off the screen
 	Parts []image.Rectangle // those where it is seen
+	Of    any               // what it shows, in a type of whoever put it there
 }
 
 // Move is i where the row that was the first is row y.

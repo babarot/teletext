@@ -115,7 +115,7 @@ func Run(ctx context.Context, o Options) error {
 	})
 	until, free := ends.context()
 	defer free()
-	p := tea.NewProgram(m, tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler(), tea.WithContext(until), tea.WithFilter(func(is tea.Model, msg tea.Msg) tea.Msg {
+	p := tea.NewProgram(m, tea.WithEnvironment(o.Env), tea.WithOutput(m.out.output()), tea.WithoutSignalHandler(), tea.WithContext(until), tea.WithFilter(func(is tea.Model, msg tea.Msg) tea.Msg {
 		if msg = ends.filter(is, msg); msg == nil {
 			return nil
 		}

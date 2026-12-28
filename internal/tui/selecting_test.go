@@ -613,7 +613,7 @@ func TestDragOverPictures(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 40, "one\n\n```mermaid\ngraph TD\nA-->B\n```\n\ntwo $x$ three\n", drawsAll(drawn(200, 100), 0), func(x *world) {
 		x.pass(3 * time.Second)
-		if len(x.view.Images) == 0 {
+		if len(x.covered()) == 0 {
 			t.Fatal("there is no picture")
 		}
 		x.drag("one", "three")

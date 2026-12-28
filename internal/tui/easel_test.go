@@ -2,6 +2,8 @@ package tui
 
 import (
 	"image"
+	"io"
+	"strings"
 	"sync"
 	"time"
 
@@ -35,7 +37,7 @@ func newEasel() *easel {
 
 // pictures are those of a model that is made by hand.
 func (e *easel) pictures() *pictures {
-	return newPictures(func(func(render.Request)) Pictures { return e })
+	return newPictures(newWire(io.Discard, strings.Clone), func(func(render.Request)) Pictures { return e })
 }
 
 func (e *easel) Want(wants []picture.Want) {
@@ -135,7 +137,7 @@ func (e *easel) forget() {
 // drawn is a picture of w by h pixels.
 func drawn(w, h int) picture.State {
 	size := image.Pt(w, h)
-	return picture.State{Picture: &render.Picture{Image: image.NewRGBA(image.Rectangle{Max: size}), Size: size}, Size: size}
+	return picture.State{Picture: &render.Picture{Image: image.NewRGBA(image.Rectangle{Max: size}), Size: size}, Size: size, Sum: uint64(w)<<32 | uint64(h)} //nolint:gosec // they are small
 }
 
 func failed(why text.Line) picture.State { return picture.State{Failed: true, Reason: why} }
