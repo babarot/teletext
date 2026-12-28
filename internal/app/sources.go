@@ -21,6 +21,9 @@ var errTwice = errors.New("- stands for the standard input, and can be given onc
 // document is what an argument names.
 type document struct {
 	path    string // as it was given
+	full    string // the whole path, without any ".."
+	read    string // the path to read it by
+	file    string // that as a full one
 	heading string // to begin at, or empty
 	stdin   bool   // it is the standard input, and has no path
 }
@@ -46,16 +49,49 @@ func documents(args []string) ([]document, error) {
 			continue
 		}
 		d := documentOf(arg)
-		path, err := filepath.Abs(d.path)
-		if err != nil {
+		if err := d.place(); err != nil {
 			return nil, failure{err}
 		}
-		if !seen[path] { // which is never -, being a full one
-			seen[path] = true
+		if !seen[d.full] { // which is never -, being a full one
+			seen[d.full] = true
 			out = append(out, d)
 		}
 	}
 	return out, nil
+}
+
+// place finds the path that tells the document from all others. To leave out
+// ".." together with the name before it leads elsewhere when that is a link. Then
+// the links are followed, and the document stays the one that is there now.
+func (d *document) place() error {
+	full, err := filepath.Abs(d.path)
+	if err != nil {
+		return err
+	}
+	d.full, d.read, d.file = full, d.path, full
+	if in, _ := filepath.Split(d.path); !slices.Contains(strings.Split(in, string(filepath.Separator)), "..") {
+		return nil
+	}
+	if d.file = d.path; !filepath.IsAbs(d.path) {
+		dir, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		d.file = dir + string(filepath.Separator) + d.path // which Join would shorten
+	}
+	in, name := filepath.Split(d.file)
+	seems, err := os.Stat(filepath.Dir(full))
+	is, wrong := os.Stat(in)
+	if err == nil && wrong == nil && os.SameFile(seems, is) {
+		d.read, d.file = full, full
+		return nil
+	}
+	if in, err = filepath.EvalSymlinks(in); err != nil {
+		return nil //nolint:nilerr // it cannot be read now either, and that is told later
+	}
+	d.full = filepath.Join(in, name)
+	d.read, d.file = d.full, d.full
+	return nil
 }
 
 // documentOf tells a heading from a file that has # in its name. The file that
@@ -123,22 +159,11 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 			}
 			s.Read = once(func() (string, error) { return src, err })
 		} else {
-			if s.Path, err = filepath.Abs(d.path); err != nil {
-				return nil, failure{err}
-			}
-			s.File = d.path
-			if !filepath.IsAbs(d.path) {
-				dir, err := os.Getwd()
-				if err != nil {
-					return nil, failure{err}
-				}
-				s.File = dir + string(filepath.Separator) + d.path
-			}
-			s.Dir = dirOf(s.File, s.Dir)
+			s.Path, s.File, s.Dir = d.full, d.file, filepath.Dir(d.full)
 			if err = found[i].err; found[i].again {
-				s.Read, s.Look = files.At(d.path).Read, files.At(d.path).Look
+				s.Read, s.Look = files.At(d.read).Read, files.At(d.read).Look
 			} else {
-				s.Read = once(func() (string, error) { return files.Once(d.path) })
+				s.Read = once(func() (string, error) { return files.Once(d.read) })
 			}
 		}
 		if err != nil {
@@ -171,28 +196,13 @@ func checked(docs []document) []reachable {
 		all.Go(func() {
 			for i := int(next.Add(1)) - 1; i < len(docs); i = int(next.Add(1)) - 1 {
 				if d := docs[i]; !d.stdin {
-					out[i].again, out[i].err = files.Check(d.path)
+					out[i].again, out[i].err = files.Check(d.read)
 				}
 			}
 		})
 	}
 	all.Wait()
 	return out
-}
-
-// dirOf is where the images of a file start from, or dir when that cannot be
-// told. A path that is joined to it loses each ".." together with the name before
-// it, and when that is a link the two do not lead back to where it stands. So one
-// with ".." in it is followed to the directory that it leads to.
-func dirOf(file, dir string) string {
-	in, _ := filepath.Split(file)
-	if !slices.Contains(strings.Split(in, string(filepath.Separator)), "..") {
-		return dir
-	}
-	if is, err := filepath.EvalSymlinks(in); err == nil {
-		return is
-	}
-	return dir
 }
 
 // once is for what has no other version.

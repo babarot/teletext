@@ -141,7 +141,7 @@ func TestFileOfALink(t *testing.T) {
 	}
 	t.Chdir(dir)
 	for _, path := range []string{"link/../a.md", dir + "/link/../a.md"} {
-		shown, err := sources(t.Context(), []document{{path: path}}, nil)
+		shown, err := sources(t.Context(), named(t, path), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -175,7 +175,7 @@ func TestDirOfALink(t *testing.T) {
 	if err := os.Symlink("far", filepath.Join(dir, "link")); err != nil {
 		t.Fatal(err)
 	}
-	shown, err := sources(t.Context(), []document{{path: dir + "/link/a.md"}}, nil)
+	shown, err := sources(t.Context(), named(t, dir+"/link/a.md"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

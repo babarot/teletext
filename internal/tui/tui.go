@@ -57,9 +57,9 @@ type Options struct {
 // Source is a document to show.
 type Source struct {
 	Path string // the whole path, or empty for what is no file
-	// File is the path that Read reads, as a full one. It can lead elsewhere
-	// than Path, which has no ".." in it: with a link before that, to leave
-	// both out changes where it goes.
+	// File is the path that Read reads, as a full one. It is Path, unless that
+	// has no ".." in it and this one has: when the directory cannot be found
+	// that the links before it lead to.
 	File    string
 	Name    text.Line // what it is called on the screen
 	Heading string    // to begin at, as in a link, or empty
