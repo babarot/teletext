@@ -79,6 +79,11 @@ func TestOutline(t *testing.T) {
 		{"yaml", "---\na: b\n---\n# c", `front "a: b" heading "c"`},
 		{"toml", "+++\n[a]\nb = 1\n+++\n", `front "[a]\nb = 1"`},
 		{"rules and no settings", "---\n\na\n\n---\n", `rule para "a" rule`},
+		{"what looks like a definition below a table", "a\nb|c\n-|-\n: d\n\ne", `para "a" table "b\tc" para ": d" para "e"`},
+		{"the same with nothing before the table", "b|c\n-|-\n: d", `table "b\tc" para ": d"`},
+		{"what is too far in for a definition", "a\nb|c\n-|-\n : d", `para "a" table "b\tc\n: d\t"`},
+		{"definitions below what is no table", "a\nb|c|d\n-|-\n: e", `defs(term "a" term "b|c|d" term "-|-" desc(para "e"))`},
+		{"a table with cells that are not there", "a\n|b||\n|-|-|\n: d\n\ne\n|b\\|c|\n|-|\n: d", `para "a" table "b\t" para ": d" para "e" table "b|c" para ": d"`},
 		{"link definitions", "[a]: b\n[c]: d\ne [a]", `para "e a"`},
 
 		{"html", "<div>\n  a <b>b</b>\n</div>\n<!-- c\n\nd -->\n", `para "a b"`},

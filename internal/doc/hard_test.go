@@ -134,6 +134,8 @@ var hard = []struct {
 	{"quotes that hide tags", filled(`<p " ="`)},
 	{"open wiki links", filled("[[a|")},
 	{"wiki links", filled("[[a|b]] ")},
+	{"definitions that are none", func(n int) string { return "a\n" + filled(" : x\n")(n-2) }},
+	{"definitions of nothing", func(n int) string { return "a\n" + filled(":\n")(n-2) }},
 	{"definitions in definitions", func(n int) string { return "a\n" + filled(": ")(n-2) }},
 	{"definitions in definitions by line", func(n int) string {
 		var b strings.Builder

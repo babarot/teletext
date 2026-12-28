@@ -542,6 +542,9 @@ func (f *flow) picture(img Image, at int, alt func()) {
 		if name == "." || name == "/" || len(name) > maxName || strings.HasPrefix(img.Src, "data:") {
 			name = "image"
 		}
+		if len(f.t.b) > from {
+			at = -1 // where the white space is that it has instead
+		}
 		f.put(name, at, 1)
 	}
 	f.alt, f.image = false, -1

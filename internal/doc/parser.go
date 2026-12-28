@@ -55,6 +55,7 @@ func newParsers() *parsers {
 	common := []util.PrioritizedValue[parser.BlockParser]{
 		util.Prioritized(parser.NewSetextHeadingParser(), 80),
 		util.Prioritized[parser.BlockParser](tooDeep{parser.NewParagraphParser(), p}, 90),
+		util.Prioritized[parser.BlockParser](afterTable{parser.NewParagraphParser()}, 95),
 		// The definitions of an extension come at 101 and 102.
 		util.Prioritized(parser.NewThematicBreakParser(), 200),
 		util.Prioritized(p.shallow(parser.NewListParser()), 300),
@@ -197,6 +198,69 @@ func (d tooDeep) Open(parent ast.Node, r mdtext.Reader, pc parser.Context) (ast.
 		}
 	}
 	return d.BlockParser.Open(parent, r, pc)
+}
+
+// afterTable has a line that would describe a term be a paragraph where the lines
+// before it end in a table, as the library has it where all of them are one. It
+// would else have the first of them be the term, and come after the table.
+type afterTable struct{ parser.BlockParser }
+
+func (afterTable) Trigger() []byte             { return []byte{':'} }
+func (afterTable) CanInterruptParagraph() bool { return true }
+
+func (a afterTable) Open(parent ast.Node, r mdtext.Reader, pc parser.Context) (ast.Node, parser.State) {
+	line, _ := r.PeekLine()
+	at := pc.BlockOffset()
+	n, ok := parent.LastChild().(*ast.Paragraph)
+	// One that is indented, or has nothing after the colon, describes nothing and
+	// goes on with the paragraph. To go through all of that for each of them would
+	// take forever.
+	if !ok || pc.BlockIndent() != 0 || at < 0 || at+1 >= len(line) || line[at+1] != ' ' && line[at+1] != '\t' || !endsInTable(n.Source(), r.Source()) {
+		return nil, parser.NoChildren
+	}
+	return a.BlockParser.Open(parent, r, pc)
+}
+
+// endsInTable tells whether the last lines of a paragraph are a table, and the
+// first ones are not. As the library has it, a table begins at the first line of
+// dashes, below a line that has no more cells.
+func endsInTable(lines []mdtext.Segment, src []byte) bool {
+	for i := 1; i < len(lines); i++ {
+		if n := dashes(lines[i].Bytes(src)); n > 0 {
+			return i > 1 && cellsOf(lines[i-1].Bytes(src)) <= n
+		}
+	}
+	return false
+}
+
+// dashes is how many columns a line has the table below it have, or 0.
+func dashes(line []byte) int {
+	n := 0
+	line = bytes.TrimSuffix(bytes.TrimPrefix(bytes.TrimSpace(line), []byte("|")), []byte("|"))
+	for col := range bytes.SplitSeq(line, []byte("|")) {
+		col = bytes.TrimSuffix(bytes.TrimPrefix(bytes.TrimSpace(col), []byte(":")), []byte(":"))
+		if len(col) == 0 || len(bytes.Trim(col, "-")) > 0 {
+			return 0
+		}
+		n++
+	}
+	return n
+}
+
+// cellsOf is how many cells a line has. An empty one at its end is none.
+func cellsOf(line []byte) int {
+	line = bytes.TrimPrefix(bytes.TrimSpace(line), []byte("|"))
+	line = bytes.TrimSuffix(line, []byte("|"))
+	n, from := 0, 0
+	for i, c := range line {
+		if c == '|' && (i == 0 || line[i-1] != '\\') {
+			n, from = n+1, i+1
+		}
+	}
+	if from < len(line) {
+		n++
+	}
+	return n
 }
 
 // indentedParagraph is a paragraph that can start with any indentation, where
