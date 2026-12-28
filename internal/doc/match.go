@@ -384,13 +384,38 @@ func (m *Moves) Block(old *Block) *Block { return m.to[old] }
 // was changed, what is before and after the change stays where it is, and what
 // is in it goes to its start. For a block that is gone it is the start of what
 // followed it, or the end of what was before.
-func (m *Moves) Place(p Place) Place {
-	b := m.old.Block(p.Key)
+func (m *Moves) Place(p Place) Place { return m.Places([]Place{p})[0] }
+
+// Places is Place for many of them, and takes hardly longer than for one: the
+// texts of a block are looked at once for all that are in it.
+func (m *Moves) Places(places []Place) []Place {
+	out := make([]Place, len(places))
+	in := map[*Block][]int{}
+	for i, p := range places {
+		b := m.old.Block(p.Key)
+		if b != nil && m.to[b] != nil {
+			in[b] = append(in[b], i)
+		} else {
+			out[i] = m.beside(b)
+		}
+	}
+	for b, all := range in {
+		offs := make([]int, len(all))
+		for k, i := range all {
+			offs[k] = places[i].Off
+		}
+		n := m.to[b]
+		for k, off := range carryAll(b.Text, n.Text, offs) {
+			out[all[k]] = Place{Key: n.Key, Off: off, Part: places[all[k]].Part}
+		}
+	}
+	return out
+}
+
+// beside is the place next to a block that is gone.
+func (m *Moves) beside(b *Block) Place {
 	if b == nil {
 		return m.first()
-	}
-	if n := m.to[b]; n != nil {
-		return Place{Key: n.Key, Off: carry(b.Text, n.Text, p.Off), Part: p.Part}
 	}
 	at := m.at[b]
 	for _, k := range m.order[at+1:] {
@@ -415,66 +440,167 @@ func (m *Moves) first() Place {
 	return Place{}
 }
 
-// carry is where byte off of a text is in what became of it. It looks at all of
-// the text, once for each call.
-func carry(old, now string, off int) int {
-	off = min(max(off, 0), len(old))
+// carry is where byte off of a text is in what became of it.
+func carry(old, now string, off int) int { return carryAll(old, now, []int{off})[0] }
+
+// carryAll is carry for several bytes.
+func carryAll(old, now string, offs []int) []int {
+	out := make([]int, len(offs))
+	for i, off := range offs {
+		out[i] = min(max(off, 0), len(old))
+	}
 	if old == now {
-		return off
+		return out
 	}
+	c := compare(old, now)
+	parts := map[int]*part{} // by where they begin
+	in := make([]*part, len(out))
+	for i, off := range out {
+		from := c.from
+		if c.once && off < from { // then a line can seem to be before the change and be after it
+			from = 0
+		}
+		if parts[from] == nil {
+			parts[from] = c.part(from)
+		}
+		in[i] = parts[from]
+		in[i].wants(off)
+	}
+	for _, p := range parts {
+		p.count()
+	}
+	for i, off := range out {
+		out[i] = c.carry(in[i], off)
+	}
+	return out
+}
+
+// change is how two versions of a text differ.
+type change struct {
+	old, now string
+	// before and after are how many bytes the two share at each end, in whole
+	// characters. common is before with the start of one.
+	before, after, common int
+	once                  bool // the rest was only added, or taken away
+	// from is where the first of the lines begins that the change is in, and
+	// rest how much there is after the last.
+	from, rest int
+}
+
+func compare(old, now string) *change {
+	c := &change{old: old, now: now}
 	n := min(len(old), len(now))
-	before := 0
-	for before < n && old[before] == now[before] {
-		before++
+	for c.before < n && old[c.before] == now[c.before] {
+		c.before++
 	}
-	after := 0
-	for after < n-before && old[len(old)-1-after] == now[len(now)-1-after] {
-		after++
+	for c.after < n-c.before && old[len(old)-1-c.after] == now[len(now)-1-c.after] {
+		c.after++
 	}
-	common, once := before, before+after == n // the rest was only added, or taken away
-	for before > 0 && before < len(now) && !utf8.RuneStart(now[before]) {
-		before--
+	c.common, c.once = c.before, c.before+c.after == n
+	for c.before > 0 && c.before < len(now) && !utf8.RuneStart(now[c.before]) {
+		c.before--
 	}
-	for after > 0 && !utf8.RuneStart(old[len(old)-after]) {
-		after--
+	for c.after > 0 && !utf8.RuneStart(old[len(old)-c.after]) {
+		c.after--
 	}
-	// All of the lines that the change is in, without the end of the last
-	from := strings.LastIndexByte(old[:before], '\n') + 1
-	rest := strings.IndexByte(old[len(old)-after:], '\n')
-	if rest < 0 {
-		rest = after
+	c.from = strings.LastIndexByte(old[:c.before], '\n') + 1
+	end := strings.IndexByte(old[len(old)-c.after:], '\n')
+	if end < 0 {
+		end = c.after
 	}
-	rest = after - rest
-	if once && off < from { // then a line can seem to be before the change and be after it
-		from = 0
+	c.rest = c.after - end
+	return c
+}
+
+// part is the lines that a change is in, or all up to the last of them.
+type part struct {
+	from    int
+	old     string
+	now     string
+	some    bool // there are any in the old text
+	lines   map[string]*seen
+	follows bool // it is not too large to look at the lines before one
+}
+
+// seen is how often a line is in the two, and where it was last.
+type seen struct{ old, now, at int }
+
+func (c *change) part(from int) *part {
+	p := &part{from: from, old: c.old[from : len(c.old)-c.rest], now: c.now[from : len(c.now)-c.rest], lines: map[string]*seen{}}
+	p.some = p.old != "" || c.rest > 0
+	if c.rest == 0 { // what follows the last line is not one
+		p.old, p.now = strings.TrimSuffix(p.old, "\n"), strings.TrimSuffix(p.now, "\n")
 	}
-	was, is := old[from:len(old)-rest], now[from:len(now)-rest]
-	within := off >= from && (was != "" || rest > 0)
-	if rest == 0 { // what follows the last line is not one
-		was, is = strings.TrimSuffix(was, "\n"), strings.TrimSuffix(is, "\n")
+	p.follows = !c.once && len(p.old)+len(p.now) <= tooLarge
+	return p
+}
+
+// has reports whether a byte of the old text is in the lines.
+func (p *part) has(off int) bool { return p.some && off >= p.from && off-p.from <= len(p.old) }
+
+// start is where the line of a byte begins, and first where that does that is
+// the first to be looked at for it.
+func (p *part) start(off int) (start, first int) {
+	start = strings.LastIndexByte(p.old[:off-p.from], '\n') + 1
+	first = start
+	for n := 0; p.follows && n < near && first > 0; n++ {
+		first = strings.LastIndexByte(p.old[:first-1], '\n') + 1
 	}
-	within = within && off-from <= len(was)
-	if within {
-		start := strings.LastIndexByte(was[:off-from], '\n') + 1
-		if line := lineAt(was, start); onlyAt(was, line) >= 0 {
-			if at := onlyAt(is, line); at >= 0 {
-				return from + at + off - from - start
-			}
+	return start, first
+}
+
+// wants has the lines be counted that are looked at for a byte.
+func (p *part) wants(off int) {
+	if !p.has(off) {
+		return
+	}
+	start, first := p.start(off)
+	for line, at := range linesOf(p.old[first:]) {
+		if at += first; at > start {
+			break
+		}
+		p.lines[line] = &seen{}
+	}
+}
+
+func (p *part) count() {
+	if len(p.lines) == 0 {
+		return
+	}
+	for line := range linesOf(p.old) {
+		if s := p.lines[line]; s != nil {
+			s.old++
 		}
 	}
-	shifted := off + len(now) - len(old)
+	for line, at := range linesOf(p.now) {
+		if s := p.lines[line]; s != nil {
+			s.now++
+			s.at = at
+		}
+	}
+}
+
+func (c *change) carry(p *part, off int) int {
+	within := p.has(off)
+	if within {
+		start, _ := p.start(off)
+		if s := p.lines[lineAt(p.old, start)]; s.old == 1 && s.now == 1 {
+			return p.from + s.at + off - p.from - start
+		}
+	}
+	shifted := off + len(c.now) - len(c.old)
 	switch {
-	case once:
-		return slide(old, now, off, common)
-	case off < from:
+	case c.once:
+		return slide(c.old, c.now, off, c.common)
+	case off < p.from:
 		return off
-	case !within, after > 0 && off >= len(old)-after:
+	case !within, c.after > 0 && off >= len(c.old)-c.after:
 		return shifted
 	}
-	if to, ok := follow(was, is, off-from); ok {
-		return min(from+to, len(now))
+	if to, ok := p.follow(off); ok {
+		return min(p.from+to, len(c.now))
 	}
-	return min(off, before)
+	return min(off, c.before)
 }
 
 const (
@@ -482,52 +608,29 @@ const (
 	tooLarge = 8 << 20 // bytes, of both texts
 )
 
-// follow finds what is now where byte off of some lines was, when they changed in
-// several places and its line cannot be told. A line that is there once in each
-// is the same line, and the nearest one before leads to it.
+// follow finds what is now where a byte was, when the lines changed in several
+// places and its own cannot be told. A line that is there once in each is the
+// same line, and the nearest one before leads to it.
 //
 // The screen waits for this, so it looks at no more than so many lines before,
 // and not at all at a text of many megabytes.
-func follow(old, now string, off int) (int, bool) {
-	if len(old)+len(now) > tooLarge {
+func (p *part) follow(off int) (int, bool) {
+	if !p.follows {
 		return 0, false
 	}
-	start := strings.LastIndexByte(old[:off], '\n') + 1
-	first := start
-	for n := 0; n < near && first > 0; n++ {
-		first = strings.LastIndexByte(old[:first-1], '\n') + 1
-	}
-	type seen struct{ old, now, at int }
-	lines := map[string]*seen{}
-	for line, at := range linesOf(old) {
-		s := lines[line]
-		if s == nil {
-			if at < first || at >= start {
-				continue
-			}
-			s = &seen{}
-			lines[line] = s
-		}
-		s.old++
-	}
-	for line, at := range linesOf(now) {
-		if s := lines[line]; s != nil {
-			s.now++
-			s.at = at
-		}
-	}
+	start, first := p.start(off)
 	// was and is are where the two are the same, line by line, up to the place
 	was, is, found := 0, 0, false
-	for line, at := range linesOf(old[first:]) {
+	for line, at := range linesOf(p.old[first:]) {
 		at += first
-		same := found && was == at && is <= len(now) && lineAt(now, is) == line
+		same := found && was == at && is <= len(p.now) && lineAt(p.now, is) == line
 		if at == start {
 			if same {
-				return is + off - start, true
+				return is + off - p.from - start, true
 			}
 			break
 		}
-		if s := lines[line]; s.old == 1 && s.now == 1 {
+		if s := p.lines[line]; s.old == 1 && s.now == 1 {
 			was, is, found = at, s.at, true
 		} else if !same {
 			continue
@@ -536,31 +639,6 @@ func follow(old, now string, off int) (int, bool) {
 		is += len(line) + 1
 	}
 	return is, found
-}
-
-// onlyAt is where a line is in a text, or -1 when it is not there just once.
-func onlyAt(s, line string) int {
-	at := -1
-	for from := 0; from <= len(s); {
-		i := strings.Index(s[from:], line)
-		if i < 0 {
-			break
-		}
-		i += from
-		end := i + len(line)
-		if (i == 0 || s[i-1] == '\n') && (end == len(s) || s[end] == '\n') {
-			if at >= 0 {
-				return -1
-			}
-			at = i
-		}
-		next := strings.IndexByte(s[i:], '\n')
-		if next < 0 {
-			break
-		}
-		from = i + next + 1
-	}
-	return at
 }
 
 func lineAt(s string, at int) string {

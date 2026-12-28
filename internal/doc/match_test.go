@@ -287,6 +287,77 @@ func TestCarryAtRandom(t *testing.T) {
 	}
 }
 
+// TestPlaces has many places go to the next version at once, and each to where it
+// goes alone.
+func TestPlaces(t *testing.T) {
+	r := rand.New(rand.NewPCG(2, 2)) //nolint:gosec // it is to be the same each time
+	some := func(n int) string {
+		var b strings.Builder
+		for range n {
+			switch r.IntN(6) {
+			case 0:
+				fmt.Fprintf(&b, "# %d\n\n", r.IntN(9))
+			case 1:
+				b.WriteString("```\n")
+				for range r.IntN(30) {
+					fmt.Fprintf(&b, "%s日 %d\n", strings.Repeat(" ", r.IntN(3)), r.IntN(20))
+				}
+				b.WriteString("```\n\n")
+			default:
+				fmt.Fprintf(&b, "word %d\nand 本 %d\n\n", r.IntN(9), r.IntN(9))
+			}
+		}
+		return b.String()
+	}
+	for range 200 {
+		before, after := some(5), some(5)
+		old, now := mustParse(t, before+some(4)+after), mustParse(t, before+some(4)+after)
+		m := Match(old, now)
+		places := []Place{{}}
+		for b := range old.All() {
+			for range 3 {
+				places = append(places, Place{Key: b.Key, Off: r.IntN(len(b.Text) + 1), Part: r.Float64()})
+			}
+		}
+		for i, p := range m.Places(places) {
+			if alone := m.Place(places[i]); p != alone {
+				t.Fatalf("%+v goes to %+v, and alone to %+v", places[i], p, alone)
+			}
+		}
+	}
+	if got := Match(mustParse(t, "a"), mustParse(t, "b")).Places(nil); len(got) != 0 {
+		t.Errorf("no places are %v", got)
+	}
+}
+
+// TestPlacesLarge has a thousand places in one large piece of code that changed
+// at both ends.
+func TestPlacesLarge(t *testing.T) {
+	const limit = 5 * time.Second
+	var b strings.Builder
+	for i := range 60_000 {
+		fmt.Fprintf(&b, "line %d of code that is long\n", i)
+	}
+	old := mustParse(t, "```\n"+b.String()+"```")
+	now := mustParse(t, "```\nnew\n"+strings.Replace(b.String(), "line 30000 ", "line x ", 1)+"end\n```")
+	places := make([]Place, 1000)
+	for i := range places {
+		places[i] = Place{Key: old.Blocks[0].Key, Off: i * len(old.Blocks[0].Text) / len(places)}
+	}
+	m := Match(old, now)
+	start := used(t)
+	got := m.Places(places)
+	if d := used(t) - start; d > limit {
+		t.Errorf("it took %v", d)
+	}
+	for i, p := range got {
+		was, in := lineWith(old.Blocks[0].Text, places[i].Off)
+		if is, at := lineWith(now.Blocks[0].Text, p.Off); (is != was || at != in) && !strings.HasPrefix(was, "line 30000 ") {
+			t.Fatalf("%q byte %d is now %q byte %d", was, in, is, at)
+		}
+	}
+}
+
 // lineWith is the line that a byte is in, and how far into it.
 func lineWith(s string, at int) (string, int) {
 	from := strings.LastIndexByte(s[:at], '\n') + 1
