@@ -430,6 +430,7 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 			},
 			Editor:  x.editor,
 			Version: "v0.2.0",
+			Out:     direct{x},
 			Log:     slog.New(slog.NewJSONHandler(&x.log, nil)),
 		}
 		x.rel = newReleases(t)
@@ -531,6 +532,23 @@ func (x *world) took(msg tea.Msg) {
 	default:
 		x.msgs <- msg
 	}
+}
+
+// direct is the terminal for what is written past Bubble Tea.
+type direct struct{ x *world }
+
+func (a direct) Write(b []byte) (int, error) {
+	raw := string(b)
+	go func() { // it takes its time to answer
+		a.x.took(tea.RawMsg{Msg: raw})
+		if strings.Contains(raw, ansi.RequestForegroundColor) {
+			a.x.took(tea.RequestForegroundColor())
+		}
+		if strings.Contains(raw, ansi.RequestBackgroundColor) {
+			a.x.took(tea.RequestBackgroundColor())
+		}
+	}()
+	return len(b), nil
 }
 
 // send gives the model a message.

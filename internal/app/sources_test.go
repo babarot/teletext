@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -103,5 +104,46 @@ func TestReadAll(t *testing.T) {
 	defer func() { _, _ = w.Close(), r.Close() }()
 	if _, err := readAll(ctx, r); !errors.Is(err, context.Canceled) {
 		t.Errorf("a pipe that is held open: %v", err)
+	}
+}
+
+// TestSourcesInOrder has many files, some of which cannot be read. They and what
+// is wrong keep the order of the arguments.
+func TestSourcesInOrder(t *testing.T) {
+	dir := t.TempDir()
+	var docs, gone []document
+	for i := range 100 {
+		name := fmt.Sprintf("%02d.md", i)
+		if i%3 > 0 {
+			put(t, dir, name, "text")
+		} else {
+			gone = append(gone, document{path: filepath.Join(dir, name)})
+		}
+		docs = append(docs, document{path: filepath.Join(dir, name)})
+	}
+	out, err := sources(t.Context(), docs, nil)
+	if err != nil || len(out) != len(docs) {
+		t.Fatalf("%d documents, %v", len(out), err)
+	}
+	for i, s := range out {
+		if s.Path != docs[i].path {
+			t.Errorf("document %d is %s", i, s.Path)
+		}
+		if _, _, err := s.Read(t.Context()); (err != nil) != (i%3 == 0) {
+			t.Errorf("%s: %v", s.Path, err)
+		}
+	}
+	_, err = sources(t.Context(), gone, nil)
+	if err == nil {
+		t.Fatal("nothing can be read, and that is no error")
+	}
+	lines := strings.Split(err.Error(), "\n")
+	if len(lines) != len(gone) {
+		t.Fatalf("%d lines for %d files:\n%v", len(lines), len(gone), err)
+	}
+	for i, l := range lines {
+		if !strings.Contains(l, filepath.Base(gone[i].path)) {
+			t.Errorf("line %d is %q", i, l)
+		}
 	}
 }

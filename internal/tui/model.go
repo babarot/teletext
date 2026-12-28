@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"strings"
 	"time"
@@ -77,6 +78,7 @@ type model struct {
 	drag    dragging
 	bar     bar
 
+	out       io.Writer // the terminal, for what cannot wait for the renderer
 	openURL   func(ctx context.Context, url string) error
 	browsing  *job // an address is being opened
 	following following
@@ -89,7 +91,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o),
-		openURL: o.OpenURL,
+		openURL: o.OpenURL, out: o.Out,
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err

@@ -72,6 +72,8 @@ type opening struct {
 	editor string
 	// late is how long the terminal takes to tell that it is quiet.
 	late time.Duration
+	// colors answers what is asked about them, instead of the emulator.
+	colors *colors
 	// hub has it be a release of this version, with a site for GitHub.
 	hub     *hub
 	version string
@@ -143,6 +145,11 @@ func open(t testing.TB, o opening) *program {
 			if quiet := []byte("\x1b[?2031$p"); o.late > 0 && bytes.Contains(seen, quiet) { // the emulator would answer at once
 				seen = bytes.ReplaceAll(seen, quiet, nil)
 				time.AfterFunc(o.late, func() { _, _ = io.WriteString(master, "\x1b[?2031;2$y") })
+			}
+			if o.colors != nil {
+				rest, answer := o.colors.takes(seen)
+				seen = []byte(rest)
+				_, _ = io.WriteString(master, answer)
 			}
 			p.mu.Lock()
 			_, _ = p.emu.Write(seen)

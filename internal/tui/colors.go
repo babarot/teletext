@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image/color"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -63,9 +64,16 @@ func (t *terminal) forget() {
 func (m *model) listen() tea.Cmd { return tea.Raw(ansi.SetModeLightDark) }
 
 // firstAsk is ask, with the first screen waiting for the answer.
+//
+// The renderer writes what it is given at its next turn, and the first screen
+// one turn after the answer at the soonest. So the first question goes to the
+// terminal at once. It is one write, as all of the renderer are, and none of
+// them can come within it. It is no command: one may still be on its way when
+// the program has ended, and the answer would go to the shell.
 func (m *model) firstAsk() tea.Cmd {
 	m.terminal.waits = true
-	return tea.Batch(m.ask(), m.terminal.answer.after(answerTime, func() tea.Cmd {
+	_, _ = io.WriteString(m.out, sixteen()+ansi.RequestForegroundColor+ansi.RequestBackgroundColor)
+	return tea.Batch(m.asks(nil), m.terminal.answer.after(answerTime, func() tea.Cmd {
 		m.terminal.waits = false
 		return nil
 	}))
@@ -77,19 +85,26 @@ func (m *model) firstAsk() tea.Cmd {
 // The background is asked for last. A terminal answers in order, so that one
 // tells that all the others are there.
 func (m *model) ask() tea.Cmd {
-	t := &m.terminal
-	if t.asking || m.editing.run != nil { // else the editor may get the answers
+	if m.terminal.asking || m.editing.run != nil { // else the editor may get the answers
 		return nil
 	}
+	return m.asks(tea.Sequence(tea.Raw(sixteen()), tea.RequestForegroundColor, tea.RequestBackgroundColor))
+}
+
+// asks has a command ask for the colors.
+func (m *model) asks(cmd tea.Cmd) tea.Cmd {
+	t := &m.terminal
 	t.asking, t.again, t.told = true, false, theme.Terminal{}
-	var sixteen strings.Builder
-	for i := range len(t.told.ANSI) {
-		fmt.Fprintf(&sixteen, "\x1b]4;%d;?\x07", i)
+	return tea.Batch(cmd, t.silent.after(silence, m.onSilence))
+}
+
+// sixteen asks for the 16 colors.
+func sixteen() string {
+	var b strings.Builder
+	for i := range 16 {
+		fmt.Fprintf(&b, "\x1b]4;%d;?\x07", i)
 	}
-	return tea.Batch(
-		tea.Sequence(tea.Raw(sixteen.String()), tea.RequestForegroundColor, tea.RequestBackgroundColor),
-		t.silent.after(silence, m.onSilence),
-	)
+	return b.String()
 }
 
 // onTurn takes in that the terminal is dark or light now.

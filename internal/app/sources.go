@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
@@ -103,9 +105,10 @@ func readAll(ctx context.Context, r io.Reader) (string, error) {
 // program that writes to it may ask the user something on the same terminal.
 // When none can be read, the error tells why of each.
 func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Source, error) {
+	found := checked(docs)
 	var out []tui.Source
 	var wrong several
-	for _, d := range docs {
+	for i, d := range docs {
 		s := tui.Source{Name: d.name(), Heading: d.heading}
 		var err error
 		// Without a path it is the directory that teletext was started in
@@ -132,8 +135,7 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 				s.File = dir + string(filepath.Separator) + d.path
 			}
 			s.Dir = dirOf(s.File, s.Dir)
-			var again bool
-			if again, err = files.Check(d.path); again {
+			if err = found[i].err; found[i].again {
 				s.Read, s.Look = files.At(d.path).Read, files.At(d.path).Look
 			} else {
 				s.Read = once(func() (string, error) { return files.Once(d.path) })
@@ -148,6 +150,34 @@ func sources(ctx context.Context, docs []document, stdin io.Reader) ([]tui.Sourc
 		return nil, failure{wrong}
 	}
 	return out, nil
+}
+
+// atOnce is how many files are looked at together.
+const atOnce = 16
+
+// reachable is what files.Check tells of a document.
+type reachable struct {
+	again bool
+	err   error
+}
+
+// checked looks at the files, several at once: to open one takes a while, and
+// nothing is on the screen before all were.
+func checked(docs []document) []reachable {
+	out := make([]reachable, len(docs))
+	var next atomic.Int64
+	var all sync.WaitGroup
+	for range min(atOnce, len(docs)) {
+		all.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(docs); i = int(next.Add(1)) - 1 {
+				if d := docs[i]; !d.stdin {
+					out[i].again, out[i].err = files.Check(d.path)
+				}
+			}
+		})
+	}
+	all.Wait()
+	return out
 }
 
 // dirOf is where the images of a file start from, or dir when that cannot be
