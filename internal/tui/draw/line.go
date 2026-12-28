@@ -2,6 +2,7 @@ package draw
 
 import (
 	"image/color"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -13,6 +14,10 @@ import (
 type Style struct {
 	Ink, Ground                     color.Color
 	Bold, Italic, Underline, Strike bool
+	// Link is where the terminal leads one who asks it to. The runs of a link
+	// that goes on in the next row have the same Group, and are one there.
+	Link  text.URL
+	Group int32
 }
 
 // Run is text in one style.
@@ -156,7 +161,13 @@ func (l Line) String() string {
 			continue
 		}
 		b.WriteString(r.sgr())
-		b.WriteString(r.Text.String())
+		if linked := r.Link != (text.URL{}); linked {
+			b.WriteString(ansi.SetHyperlink(r.Link.String(), "id="+strconv.Itoa(int(r.Group))))
+			b.WriteString(r.Text.String())
+			b.WriteString(ansi.ResetHyperlink())
+		} else {
+			b.WriteString(r.Text.String())
+		}
 		b.WriteString(ansi.ResetStyle)
 		apart = true
 	}

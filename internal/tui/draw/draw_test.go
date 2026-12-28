@@ -297,3 +297,15 @@ func TestRandomText(t *testing.T) {
 		}
 	}
 }
+
+func TestLineLink(t *testing.T) {
+	u, _ := text.NewURL("https://example.com/;a")
+	l := Pen{}.Line(Run{text.Code("ab"), Style{Link: u, Group: 7, Bold: true}}, Run{text.Code("cd"), Style{Link: u, Group: 7}}, Run{Text: text.Code("e")})
+	want := "\x1b[1m\x1b]8;id=7;https://example.com/;a\aab\x1b]8;;\a\x1b[m" + "\x1b[m\x1b]8;id=7;https://example.com/;a\acd\x1b]8;;\a\x1b[m" + "e"
+	if got := l.String(); got != want {
+		t.Errorf("String() = %q, want %q", got, want)
+	}
+	if got := (Pen{}).Fit(l, 2, nil).Runs()[0].Link; got != u {
+		t.Errorf("cut, it leads to %q", got)
+	}
+}
