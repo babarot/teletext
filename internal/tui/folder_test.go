@@ -111,7 +111,12 @@ func (f *folder) Source(path string) Source {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	d := f.files[path]
-	return Source{Path: path, Name: text.Name(strings.TrimPrefix(path, "/k/")), Read: d.read, Look: d.look}
+	if d == nil { // it may come
+		d = newDisk("")
+		d.lose(errGone)
+		f.files[path] = d
+	}
+	return Source{Path: path, File: path, Dir: filepath.Dir(path), Name: text.Name(strings.TrimPrefix(path, "/k/")), Read: d.read, Look: d.look}
 }
 
 // put has one more file be there.

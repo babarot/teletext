@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/editor"
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/logging"
@@ -357,7 +358,8 @@ func (m *model) deaf(msg tea.Msg) bool {
 // read again.
 type edited struct{ failed text.Line }
 
-// editHere opens the document on the screen at the line that is read.
+// editHere opens the document on the screen at the link or toggle that is chosen,
+// or at the line that is read.
 func (m *model) editHere() tea.Cmd {
 	d := m.doc()
 	if d.coming {
@@ -369,7 +371,14 @@ func (m *model) editHere() tea.Cmd {
 	if d.rows == nil { // they are on their way
 		return nil
 	}
-	return m.edit(d, d.lineRead())
+	line := d.lineRead()
+	if s, ok := d.chosen(m); ok {
+		line = d.doc.Line(s.Block.From)
+		if s.Link >= 0 {
+			line = d.doc.LineOf(doc.Place{Key: s.Block.Key, Off: int(d.doc.Links[s.Link].From)})
+		}
+	}
+	return m.edit(d, line)
 }
 
 // edit opens the document on the screen at a line.

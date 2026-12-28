@@ -35,6 +35,10 @@ type search struct {
 	// start is where one was when it began. Each time that something else is
 	// written, the match gone to is the first from there on.
 	start doc.Place
+	// from is the same place for the history, and went tells that the text was
+	// moved since.
+	from *been
+	went bool
 
 	of    wanted // of the job, or of found
 	job   *job   // or nil
@@ -82,7 +86,9 @@ func (m *model) beginSearch(d *document) {
 	m.endSearch()
 	m.tree.focus = false
 	start, _ := d.rows.PlaceAt(d.top)
-	d.keepPlace(m, func() { m.search = &search{field: field.New(queryLimit), typing: true, start: start, at: -1} })
+	d.keepPlace(m, func() {
+		m.search = &search{field: field.New(queryLimit), typing: true, start: start, from: d.place(m), at: -1}
+	})
 }
 
 // endSearch leaves the text where it is.
@@ -253,9 +259,13 @@ func (m *model) takeSteps(d *document) tea.Cmd {
 		return nil
 	}
 	s.at = ((s.at+s.steps)%n + n) % n
+	agreed := s.enter
 	s.enter, s.steps = false, 0
 	s.place, s.has = s.found.place(s.at), true
 	m.seeMatch(d, true)
+	if agreed && s.went {
+		m.keepPlaceOf(d, s.from)
+	}
 	return nil
 }
 
@@ -275,7 +285,11 @@ func (m *model) see(d *document, p doc.Place, n int, open bool) {
 		row, shown = d.rows.RowOf(p)
 	}
 	if room := m.geometry().room; row < d.top || row >= d.top+room {
+		was := d.top
 		d.scroll(m, row-room/3)
+		if m.search != nil && d.top != was {
+			m.search.went = true
+		}
 	}
 	if shown {
 		d.code = d.rows.Shift(d.rows.ShiftTo(p, n))

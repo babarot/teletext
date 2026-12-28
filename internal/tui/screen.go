@@ -130,7 +130,7 @@ func (m *model) drawText(v *draw.View) {
 		}
 	case d.rows != nil:
 		x, p, on := m.left(d.plan.width), m.painter(), map[layout.Ref]bool{}
-		p.found = m.matches()
+		p.found, p.of, p.on = m.matches(), d, d.focus.on
 		for i, r := range d.rows.Rows(d.top, d.top+g.room) {
 			l := p.row(r)
 			m.put(v, g.above+i, x, l)
@@ -139,7 +139,25 @@ func (m *model) drawText(v *draw.View) {
 			if r.Fold != layout.NoFold {
 				v.Places = append(v.Places, draw.Place{X: x, Y: g.above + i, W: l.Width(), H: 1, Target: foldPlace{r.Block}})
 			}
+			m.placeLinks(v, d, r, x, g.above+i)
 		}
+	}
+}
+
+// placeLinks has the links of a row, which is y, be there to be pressed.
+func (m *model) placeLinks(v *draw.View, d *document, r layout.Row, x, y int) {
+	n := len(v.Places)
+	for _, s := range r.Segs {
+		w := m.pen.Width(s.Text)
+		if s.Link >= 0 {
+			at := linkPlace{d.doc, s.Link}
+			if last := len(v.Places) - 1; last >= n && v.Places[last].Target == at && v.Places[last].X+v.Places[last].W == x {
+				v.Places[last].W += w
+			} else if x < m.w-barCells {
+				v.Places = append(v.Places, draw.Place{X: x, Y: y, W: w, H: 1, Target: at})
+			}
+		}
+		x += w
 	}
 }
 

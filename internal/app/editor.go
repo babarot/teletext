@@ -22,14 +22,14 @@ import (
 // counts as open.
 const opened = 500 * time.Millisecond
 
-// ownEditor is open.editor of the user's own config file, also when --config
+// ownOpen are the commands of the user's own config file, also when --config
 // names another: whoever wrote that must not choose what runs.
-func ownEditor(env xdg.Env) string {
+func ownOpen(env xdg.Env) config.Open {
 	dir, err := xdg.ConfigDir(env)
 	if err != nil {
-		return ""
+		return config.Open{}
 	}
-	return config.Load(filepath.Join(dir, config.FileName)).Settings.Open.Editor
+	return config.Load(filepath.Join(dir, config.FileName)).Settings.Open
 }
 
 // editorFor is the command that opens the file at a full path, if its program is
@@ -61,7 +61,7 @@ type editors struct {
 // Open makes ready to open a file. The settings are read each time, so that a
 // change of them counts at once.
 func (e editors) Open(_ context.Context, path string, line int) (tui.Opening, error) {
-	c, err := editorFor(e.env, editor.Sources{Setting: ownEditor(e.env), Visual: e.env.Get("VISUAL"), Editor: e.env.Get("EDITOR")}, path, line)
+	c, err := editorFor(e.env, editor.Sources{Setting: ownOpen(e.env).Editor, Visual: e.env.Get("VISUAL"), Editor: e.env.Get("EDITOR")}, path, line)
 	if err != nil {
 		return tui.Opening{}, err
 	}

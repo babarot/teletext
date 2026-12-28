@@ -20,6 +20,7 @@ type messagePlace struct{}
 type press struct {
 	down   bool
 	x, y   int
+	ctrl   bool // the key is held too
 	target any
 }
 
@@ -45,7 +46,7 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 			m.pressBar(hit.Y)
 			break
 		}
-		m.press = press{down: true, x: msg.X, y: msg.Y, target: hit.Target}
+		m.press = press{down: true, x: msg.X, y: msg.Y, ctrl: msg.Mod.Contains(tea.ModCtrl), target: hit.Target}
 	case tea.MouseMotionMsg:
 		if m.tree.held {
 			if msg.Button == tea.MouseNone {
@@ -71,17 +72,17 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 		p := m.press
 		m.press = press{}
 		if p.down && p.target != nil && p.x == msg.X && p.y == msg.Y && m.hit(p.x, p.y).Target == p.target {
-			return m.pressed(p.target, p.x)
+			return m.pressed(p)
 		}
 	}
 	return nil
 }
 
-// pressed does what was pressed at column x.
-func (m *model) pressed(target any, x int) tea.Cmd {
-	switch t := target.(type) {
+// pressed does what was pressed.
+func (m *model) pressed(p press) tea.Cmd {
+	switch t := p.target.(type) {
 	case popup.At:
-		return m.donePopup(m.over.box.Press(m.popupScreen(), t, x))
+		return m.donePopup(m.over.box.Press(m.popupScreen(), t, p.x))
 	case outside:
 		m.closePopup()
 	case filesPlace:
@@ -92,6 +93,10 @@ func (m *model) pressed(target any, x int) tea.Cmd {
 		return m.pressTree(t.id)
 	case foldPlace:
 		m.doc().foldOne(m, t.block)
+	case linkPlace:
+		if d := m.doc(); d.doc == t.of {
+			return m.openLink(d, t.link, p.ctrl)
+		}
 	case messagePlace:
 		m.message.clear()
 	case tabPlace:

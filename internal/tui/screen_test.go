@@ -190,6 +190,9 @@ func TestGeometry(t *testing.T) {
 
 var sgr = regexp.MustCompile("\x1b\\[[0-9;:]*m")
 
+// hyperlink is the start of one, or its end: an address that can be seen.
+var hyperlink = regexp.MustCompile("\x1b\\]8;(id=[0-9]+;(https?|mailto):[!-~]+|;)\x07")
+
 // checkScreen looks at what has to be true of every screen.
 func checkScreen(x *world) {
 	x.t.Helper()
@@ -202,7 +205,7 @@ func checkScreen(x *world) {
 			x.t.Fatalf("line %d is %d wide and says %d, on a screen of %d: %q", y, n, l.Width(), x.m.w, l.Plain())
 		}
 	}
-	for _, r := range sgr.ReplaceAllString(x.m.View().Content, "") {
+	for _, r := range sgr.ReplaceAllString(hyperlink.ReplaceAllString(x.m.View().Content, ""), "") {
 		if r != '\n' && (r < ' ' || r >= 0x7f && r < 0xa0) {
 			x.t.Fatalf("%q is on the screen", r)
 		}

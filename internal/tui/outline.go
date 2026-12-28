@@ -124,6 +124,7 @@ func (o *outline) Enter(i int) tea.Cmd {
 	m, d, b := o.m, o.m.doc(), o.rows[i].block
 	m.closePopup()
 	if d.rows != nil && !d.coming && d.doc.Block(b.Key) == b {
+		m.remember(d)
 		d.goTo(m, doc.Place{Key: b.Key})
 	}
 	return nil

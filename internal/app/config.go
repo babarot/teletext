@@ -162,7 +162,7 @@ func editConfig(cmd *cobra.Command, path string, env xdg.Env, stdin io.Reader) e
 	// line, and often one that does not wait for the file to close.
 	s := editor.Sources{Visual: env.Get("VISUAL"), Editor: env.Get("EDITOR")}
 	if strings.TrimSpace(s.Visual+s.Editor) == "" {
-		s.Setting = ownEditor(env)
+		s.Setting = ownOpen(env).Editor
 	}
 	c, err := editorFor(env, s, path, 1) // known before a file is made for it
 	if err != nil {

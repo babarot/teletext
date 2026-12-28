@@ -15,8 +15,8 @@ const openAsk = 20
 // openFile goes to the document of a file, and opens it if it is not open yet: at
 // the right of the one on the screen, or by the setting in its place.
 func (m *model) openFile(path string) tea.Cmd {
-	if i := slices.IndexFunc(m.docs, func(d *document) bool { return d.src.Path == path }); i >= 0 {
-		return m.choose(m.docs[i])
+	if open := m.tabOf(path); open != nil {
+		return m.choose(open)
 	}
 	if m.disk == nil {
 		return nil
@@ -26,12 +26,8 @@ func (m *model) openFile(path string) tea.Cmd {
 		m.add([]*document{d})
 		return m.choose(d)
 	}
-	for _, in := range [][]*document{m.docs, m.tabs.given} {
-		in[slices.Index(in, was)] = d
-	}
-	m.sortDocs()
-	m.nameTabs()
-	return m.choose(d)
+	m.remember(was)
+	return m.replace(d)
 }
 
 // canGo reports whether another document may take the place of this one. What

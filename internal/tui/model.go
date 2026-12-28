@@ -73,6 +73,11 @@ type model struct {
 	mark    mark
 	press   press
 	bar     bar
+
+	openURL   func(ctx context.Context, url string) error
+	browsing  *job // an address is being opened
+	following following
+	places    int // how many were remembered
 }
 
 func newModel(ctx context.Context, o Options) (*model, error) {
@@ -81,6 +86,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
 		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{},
+		openURL: o.OpenURL,
 	}
 	if err := m.chooseTheme(); err != nil {
 		return nil, err
@@ -120,6 +126,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := tea.Batch(m.takeBack(), m.take(msg))
 	sample := m.setSample()
 	m.arrive()
+	m.takeAim()
 	m.setTabs()
 	lists := m.setLists()
 	m.askPictures()
@@ -182,6 +189,12 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		m.onImages(msg)
 	case drawnMsg:
 		return m.onDrawn(msg)
+	case pathMsg:
+		return m.onPath(msg)
+	case browsedMsg:
+		return m.onBrowsed(msg)
+	case recalledMsg:
+		return msg.of.onRecalled(m, msg)
 	case soughtMsg:
 		m.onSought(msg)
 	case romajiMsg:

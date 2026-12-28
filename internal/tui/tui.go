@@ -34,8 +34,11 @@ type Options struct {
 	Pictures func(changed func(render.Request)) Pictures
 	// Romaji opens the dictionary at a path of the settings, in the background.
 	// Without it Japanese is not found by Latin letters.
-	Romaji  func(ctx context.Context, path string) (*migemo.Dict, error)
-	Editor  Editor // or nil, and then nothing can be edited
+	Romaji func(ctx context.Context, path string) (*migemo.Dict, error)
+	Editor Editor // or nil, and then nothing can be edited
+	// OpenURL opens an address outside of the program, in the background. It is
+	// always one of http, https or mailto. Without it none is opened.
+	OpenURL func(ctx context.Context, url string) error
 	Log     *slog.Logger
 	Version string // which one runs, as the list of keys tells it
 	Env     []string

@@ -60,10 +60,11 @@ type world struct {
 
 	// deaf is a terminal that answers no question about its modes, and else it
 	// answers after hushes.
-	deaf   bool
-	hushes func() time.Duration
-	noisy  atomic.Bool // whether it sends keys for the mouse and the focus
-	editor *fakeEditor
+	deaf    bool
+	hushes  func() time.Duration
+	noisy   atomic.Bool // whether it sends keys for the mouse and the focus
+	editor  *fakeEditor
+	browser *browser
 
 	folder *folder // the files that are not open, or nil
 	disk   *disk   // where the document is
@@ -379,6 +380,22 @@ func (e *fakeEditor) Run() error {
 	return e.ends
 }
 
+// browser is what addresses are opened in.
+type browser struct {
+	mu     sync.Mutex
+	opened []string
+	wrong  error
+	slow   time.Duration
+}
+
+func (b *browser) open(_ context.Context, url string) error {
+	time.Sleep(b.slow)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.opened = append(b.opened, url)
+	return b.wrong
+}
+
 // in runs f with a document on a screen of w by h. It is on the screen already
 // when f begins.
 func in(t *testing.T, w, h int, src string, change func(setup), f func(w *world)) {
@@ -399,7 +416,9 @@ func begin(t *testing.T, w, h int, src string, change func(setup), f func(w *wor
 			back: color.RGBA{0x1d, 0x1f, 0x21, 0xff}, fore: color.RGBA{0xc5, 0xc8, 0xc6, 0xff}, colors: &finder{wait: at0}, hushes: at0}
 		x.noisy.Store(true)
 		x.editor = &fakeEditor{x: x, ready: at0, do: func() {}}
+		x.browser = &browser{}
 		o := Options{
+			OpenURL: x.browser.open,
 			Sources: []Source{{Path: "/k/a.md", File: "/k/a.md", Name: text.Name("a.md"), Dir: "/docs", Read: x.disk.read, Look: x.disk.look}},
 			Live:    config.NewLive(config.Default()),
 			Config:  x.conf,
@@ -571,7 +590,8 @@ func keyNamed(name string) tea.Key {
 		"enter": {Code: tea.KeyEnter}, "backspace": {Code: tea.KeyBackspace},
 		"ctrl+n": {Code: 'n', Mod: tea.ModCtrl}, "ctrl+p": {Code: 'p', Mod: tea.ModCtrl},
 		"ctrl+o": {Code: 'o', Mod: tea.ModCtrl}, "ctrl+x": {Code: 'x', Mod: tea.ModCtrl},
-		"tab": {Code: tea.KeyTab}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
+		"ctrl+enter": {Code: tea.KeyEnter, Mod: tea.ModCtrl},
+		"tab":        {Code: tea.KeyTab}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 	}
 	if k, ok := special[name]; ok {
 		return k
@@ -762,7 +782,7 @@ func beside(pairs ...string) func(setup) {
 			d := newDisk(pairs[i+1])
 			s.world.disks = append(s.world.disks, d)
 			s.options.Sources = append(s.options.Sources, Source{
-				Path: pairs[i], File: pairs[i], Name: text.Name(filepath.Base(pairs[i])), Read: d.read, Look: d.look,
+				Path: pairs[i], File: pairs[i], Name: text.Name(filepath.Base(pairs[i])), Dir: filepath.Dir(pairs[i]), Read: d.read, Look: d.look,
 			})
 		}
 	}

@@ -24,7 +24,7 @@ func (l *Layout) Texts() []Text {
 	var add func(x *box)
 	add = func(x *box) {
 		if _, drawn := x.body.(pictureBody); x.b != nil && x.b.Text != "" && !x.part && !drawn {
-			out = append(out, Text{x.b, l.hidden(x)})
+			out = append(out, Text{x.b, l.hidden(x, 0, len(x.b.Text))})
 		}
 		for _, k := range x.kids {
 			add(k)
@@ -34,11 +34,12 @@ func (l *Layout) Texts() []Text {
 	return out
 }
 
-func (l *Layout) hidden(x *box) [][2]int {
+// hidden are the parts that Text tells of, as far as they are between two bytes.
+func (l *Layout) hidden(x *box, from, to int) [][2]int {
 	var out [][2]int
-	pics := *picsOf(x.body)
-	for i := range x.b.Spans {
-		sp := &x.b.Spans[i]
+	pics, spans := *picsOf(x.body), x.b.Spans
+	for i := sort.Search(len(spans), func(i int) bool { return int(spans[i].To) > from }); i < len(spans) && int(spans[i].From) < to; i++ {
+		sp := &spans[i]
 		at := sort.Search(len(pics), func(n int) bool { return int(pics[n].span) >= i })
 		drawn := at < len(pics) && int(pics[at].span) == i && pics[at].drawn.inText(x, l.roomAt(x, int(sp.From)))
 		if drawn || sp.Style&doc.NoteRef != 0 {

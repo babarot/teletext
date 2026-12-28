@@ -20,6 +20,33 @@ type spot struct {
 	end bool
 }
 
+// moved has the spot be in the next version of a document.
+func (s *spot) moved(old *doc.Doc, moves *doc.Moves) {
+	if s.head {
+		return
+	}
+	if b := old.Block(s.at.Key); sameIn(moves, b) == nil {
+		// The rows that were between may be gone as well
+		s.below = min(s.below, 0)
+		if moves.Block(b) == nil {
+			s.below = 0
+		}
+	}
+	s.at = moves.Place(s.at)
+}
+
+// sameIn is a block in the next version of its document, if it says the same
+// there.
+func sameIn(moves *doc.Moves, b *doc.Block) *doc.Block {
+	if b == nil {
+		return nil
+	}
+	if n := moves.Block(b); n != nil && n.Text == b.Text && n.Info == b.Info {
+		return n
+	}
+	return nil
+}
+
 // maxTop is the last row that can be the first on the screen.
 func (d *document) maxTop(m *model) int {
 	if d.rows == nil {
@@ -39,7 +66,8 @@ func (d *document) maxTop(m *model) int {
 func (d *document) scroll(m *model, row int) {
 	was := d.top
 	d.top = min(max(row, 0), d.maxTop(m))
-	d.held = nil
+	d.held, d.aim, d.reviving = nil, nil, nil // one is on the way elsewhere now
+	giveUp(&d.recalling)
 	if d.top != was {
 		m.bar.moved = true
 	}

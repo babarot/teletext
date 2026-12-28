@@ -21,6 +21,7 @@ const (
 	aboutHeading
 	aboutFonts
 	aboutEditor
+	aboutLink
 	aboutRomaji
 	subjects
 )

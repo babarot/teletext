@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/config"
+	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/keymap"
 )
@@ -49,9 +50,13 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.CodeRight:    about(func(m *model, d *document) tea.Cmd { return m.moveCode(d, 1) }),
 		keymap.Search:       quiet(func(m *model, d *document) { m.beginSearch(d) }),
 		keymap.Outline:      about(func(m *model, d *document) tea.Cmd { return m.openOutline(d) }),
-		keymap.NextLink:     quiet(func(m *model, _ *document) { m.stepLink(1) }),
-		keymap.PrevLink:     quiet(func(m *model, _ *document) { m.stepLink(-1) }),
-		keymap.Escape:       quiet(func(m *model, _ *document) { m.endSearch() }),
+		keymap.NextLink:     about(func(m *model, d *document) tea.Cmd { return m.stepLink(d, 1) }),
+		keymap.PrevLink:     about(func(m *model, d *document) tea.Cmd { return m.stepLink(d, -1) }),
+		keymap.Escape:       quiet(func(m *model, d *document) { m.escape(d) }),
+		keymap.Open:         about(func(m *model, d *document) tea.Cmd { return m.openChosen(d) }),
+		keymap.OpenInNewTab: about(func(m *model, d *document) tea.Cmd { return m.openInTab(d) }),
+		keymap.Back:         func(m *model) tea.Cmd { return m.goBack(false) },
+		keymap.Forward:      func(m *model) tea.Cmd { return m.goBack(true) },
 		keymap.Edit:         func(m *model) tea.Cmd { return m.editHere() },
 		keymap.Narrower:     func(m *model) tea.Cmd { return m.stepWidth(-1) },
 		keymap.Wider:        func(m *model) tea.Cmd { return m.stepWidth(1) },
@@ -73,11 +78,13 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 	}
 }
 
-// stepLink goes to the next match while there is a search.
-func (m *model) stepLink(by int) {
+// escape ends the search, or else has no link be chosen.
+func (m *model) escape(d *document) {
 	if m.search != nil {
-		m.stepSearch(by)
+		m.endSearch()
+		return
 	}
+	d.focus.on = layout.Stop{}
 }
 
 // moveCode moves the code that is cut at the edge.

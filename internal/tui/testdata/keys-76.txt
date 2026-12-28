@@ -17,22 +17,22 @@
     │                                                                  ┃
     │ ▾ Read                                                           ┃
     │   n p                 Next, previous link or toggle              ┃
+    │   ⏎                   Open the selected link or toggle           ┃
+    │   t ^Enter            Open the link in a new tab                 ┃
+    │   H L                 Back, forward                              ┃
     │   /                   Search in the document                     ┃
     │   o                   Outline                                    ┃
     │   O C                 Expand, collapse all details               ┃
     │                                                                  ┃
     │ ▾ Files                                                          ┃
     │   P ^p                Find a file by name                        ┃
-    │   f                   Browse files in a tree                     ┃
-    │   Tab ⇧Tab            Next, previous tab                         ┃
-    │   x                   Close the tab                              ┃
-    │   { }                 Move the tab left, right                   ┃
-    │   s                   Switch the order of tabs                   ┃
+    │   f                   Browse files in a tree                     │
+    │   Tab ⇧Tab            Next, previous tab                         │
+    │   x                   Close the tab                              │
+    │   { }                 Move the tab left, right                   │
+    │   s                   Switch the order of tabs                   │
     │                                                                  │
     │ ▾ Edit and settings                                              │
-    │   e                   Open here in your editor                   │
-    │   ,                   Settings                                   │
-    │   < >                 Narrower, wider text                       │
     │ z unfold all   Esc close                                         │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.
@@ -61,11 +61,14 @@
     │                                                                  ┃
     │ ▾ Read                                                           ┃
     │   n p                 Next, previous link or toggle              ┃
+    │   ⏎                   Open the selected link or toggle           ┃
+    │   t ^Enter            Open the link in a new tab                 ┃
+    │   H L                 Back, forward                              ┃
     │   /                   Search in the document                     ┃
-    │   o                   Outline                                    ┃
-    │   O C                 Expand, collapse all details               ┃
-    │                                                                  ┃
-    │ ▾ Files                                                          ┃
+    │   o                   Outline                                    │
+    │   O C                 Expand, collapse all details               │
+    │                                                                  │
+    │ ▾ Files                                                          │
     │   P ^p                Find a file by name                        │
     │   f                   Browse files in a tree                     │
     │   Tab ⇧Tab            Next, previous tab                         │
@@ -74,9 +77,6 @@
     │   s                   Switch the order of tabs                   │
     │                                                                  │
     │ ▾ Edit and settings                                              │
-    │   e                   Open here in your editor                   │
-    │   ,                   Settings                                   │
-    │   < >                 Narrower, wider text                       │
     │ z fold all   Esc close                                           │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.
@@ -94,7 +94,6 @@
     Paragraph 1.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │   x                   Close the tab                              │
     │   { }                 Move the tab left, right                   │
     │   s                   Switch the order of tabs                   │
     │                                                                  │
@@ -105,8 +104,8 @@
     │   :                   Find a command by name                     │
     │   ?                   Keys                                       │
     │   q ^c                Quit                                       │
-    │                                                                  ┃
-    │ ▾ In a list                                                      ┃
+    │                                                                  │
+    │ ▾ In a list                                                      │
     │   type                Filter                                     ┃
     │   ↓ ↑ ^n ^p           Next, previous row                         ┃
     │   ⏎                   Open or run it                             ┃
@@ -120,7 +119,8 @@
     │ ▾ Mouse                                                          ┃
     │   wheel               Scroll; over the tabs, move them           ┃
     │   ⇧wheel              Scroll code that is not wrapped            ┃
-    │   click               Fold a section, pick a tab                 ┃
+    │   click               Open a link, fold a section, pick a tab    ┃
+    │   ^click              Open the link in a new tab                 ┃
     │ z fold all   Esc close                                           │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.

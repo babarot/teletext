@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unsafe"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -25,6 +26,7 @@ import (
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
 	"github.com/babarot/teletext/internal/tui/keymap"
 )
 
@@ -40,6 +42,7 @@ type sim struct {
 	all   []step
 	hush  atomic.Int64 // how long the terminal takes to be quiet
 	edits int
+	goes  bool   // the document is on its way to a place
 	leads bool   // the step can have the sample go to where a value shows
 	match string // the one that a search has gone to
 }
@@ -297,6 +300,38 @@ var steps = []step{
 		}
 		return keyOf("n", "e", "m", "1", ".")(s)
 	}},
+	{"links", 4, true, keyOf("n", "p", "enter", "t")},
+	{"follow", 16, true, func(s *sim) string {
+		for i := 0; i < 5 && (s.m.over != nil || s.m.trying()); i++ {
+			s.keyNow("esc")
+		}
+		s.pass(time.Duration(s.r.IntN(300)) * time.Millisecond) // else there are seldom rows
+		if s.r.IntN(3) == 0 {
+			var links []draw.Place
+			for _, p := range s.m.screen().Places {
+				if _, ok := p.Target.(linkPlace); ok {
+					links = append(links, p)
+				}
+			}
+			if len(links) == 0 {
+				return "there is none to press"
+			}
+			p := links[s.r.IntN(len(links))]
+			s.reading, s.held = false, nil
+			s.send(tea.MouseClickMsg{X: p.X, Y: p.Y, Button: tea.MouseLeft})
+			s.reading, s.held = false, nil
+			s.send(tea.MouseReleaseMsg{X: p.X, Y: p.Y, Button: tea.MouseLeft})
+			return fmt.Sprint("press ", p.X, ",", p.Y)
+		}
+		s.keyNow("esc")
+		for range 1 + s.r.IntN(15) {
+			s.reading, s.held = false, nil // each may scroll
+			s.keyNow("n")
+		}
+		s.reading, s.held = false, nil
+		return fmt.Sprint(s.m.doc().focus.on.Link, " ", keyOf("enter", "enter", "enter", "t", "ctrl+enter")(s))
+	}},
+	{"back and forward", 10, true, keyOf("H", "H", "H", "L", "L")},
 	{"search", 5, true, keyOf("/")},
 	{"in a search", 14, true, func(s *sim) string {
 		if s.m.search == nil {
@@ -445,6 +480,50 @@ var tabChecks = []struct {
 		}
 		return ""
 	}},
+	{"a file has one tab", func(s *sim) string {
+		has := map[string]bool{}
+		for _, d := range s.m.docs {
+			if has[d.src.Path] {
+				return "one has two"
+			}
+			has[d.src.Path] = true
+		}
+		return ""
+	}},
+	{"what is remembered has an end", func(s *sim) string {
+		texts := map[*byte]int{}
+		for _, d := range s.m.all() {
+			if n := len(d.trail.back) + len(d.trail.next); n > mostPlaces {
+				return fmt.Sprintf("%d places of a tab", n)
+			}
+			for _, b := range slices.Concat(d.trail.back, d.trail.next) {
+				for ; b != nil; b = b.last {
+					if b.whole {
+						texts[unsafe.StringData(b.text)] = len(b.text)
+					}
+				}
+			}
+		}
+		sum := 0
+		for _, n := range texts {
+			sum += n
+		}
+		if sum > mostText {
+			return fmt.Sprintf("%d bytes of text", sum)
+		}
+		return ""
+	}},
+	{"what is chosen is there", func(s *sim) string {
+		d := s.m.doc()
+		on := d.focus.on
+		if on.Block == nil || d.doc == nil {
+			return ""
+		}
+		if d.doc.Block(on.Block.Key) != on.Block || on.Link >= len(d.doc.Links) {
+			return "it is in another version"
+		}
+		return ""
+	}},
 	{"the chosen tab is seen", func(s *sim) string {
 		if s.m.w < narrow {
 			return "" // it has the title
@@ -527,6 +606,10 @@ var checks = []struct {
 	{"what is read stays", func(s *sim) string {
 		d := s.m.doc()
 		s.turn()
+		if s.goes || d.reviving != nil || d.aim != nil { // it is there after this message, or some later one
+			s.goes = d.reviving != nil || d.aim != nil
+			s.reading, s.held = false, nil
+		}
 		if is := s.goneTo(); is != s.match { // which it does once it is found
 			s.match, s.reading, s.held = is, false, nil
 		}
@@ -734,7 +817,7 @@ func (s *sim) anew() string {
 	d := s.m.doc()
 	m := *s.m
 	of := newDocument(d.src)
-	of.doc, of.pics = d.doc, d.pics
+	of.doc, of.pics, of.focus = d.doc, d.pics, d.focus
 	of.tab = d.tab
 	m.tree.rows = slices.Clone(m.tree.rows)
 	for i, r := range m.tree.rows {
@@ -770,7 +853,7 @@ func TestSimulation(t *testing.T) {
 			seeds = 1
 		}
 	}
-	docs := []string{sample(t, walkthrough), sample(t, blocks), strings.Repeat(sample(t, blocks)+"\n\n", 5), "", "a\n"}
+	docs := []string{links + sample(t, walkthrough) + links, links + sample(t, blocks), strings.Repeat(sample(t, blocks)+"\n\n", 5) + links, "", "a\n"}
 	for seed := from; seed < from+seeds; seed++ {
 		open := slices.Concat(docs[seed%len(docs):], docs)[:1+seed%6]
 		t.Run(fmt.Sprint(seed), func(t *testing.T) { simulate(t, seed, open) })
@@ -796,6 +879,12 @@ func drawAny(r render.Request) (picture.State, time.Duration) {
 	return drawn(min(1+n/20%1500, r.Max.X), min(1+n/20%977*3, r.Max.Y)), wait
 }
 
+// links lead to every kind of place there is in a simulation.
+// Of each pair the first goes from the folder, and the other from one in it.
+const links = "\n\n[a](0/more-0.md) [a](../0/more-0.md) [b](1/name.md#code) [b](../1/name.md#code) [c](1/more-1.md) [c](../1/more-1.md) " +
+	"[d](a.md#nothing) [d](../a.md#top) [e](0/name.md#more) [e](../0/name.md#more) [f](0/more-6.md#more) [f](../0/more-6.md#more)\n\n" +
+	"[gone](none.md) [web](https://example.com/a) [bad](javascript:a) [top](#top) [script](run.sh) [more](#more) [nothing](#nothing)\n\n"
+
 func simulate(t *testing.T, seed int, open []string) {
 	r := rand.New(rand.NewPCG(uint64(seed), 1)) //nolint:gosec // it is to be the same each time
 	s := &sim{r: r, of: map[*document]*memory{}}
@@ -810,12 +899,13 @@ func simulate(t *testing.T, seed int, open []string) {
 	}
 	shows := []tea.ImageProtocol{tea.ImageProtocolKitty, tea.ImageProtocolKitty, tea.ImageProtocolSixel, tea.ImageProtocolHalfBlocks, tea.ImageProtocolAuto}[r.IntN(5)]
 	begin(t, 40+r.IntN(100), 5+r.IntN(40), open[0], func(x setup) {
+		x.options.Sources[0].Dir = "/k"
 		for i, src := range open[1:] {
 			beside(fmt.Sprintf("/k/%d/%s.md", i%2, strings.Repeat("name", 1+i/2)), src)(x)
 		}
 		var more []string
 		for i := range seed % 3 * 9 {
-			more = append(more, fmt.Sprintf("%d/more-%d.md", i%2, i), []string{"# More\n\n" + open[0], "Words\n", ""}[i%3])
+			more = append(more, fmt.Sprintf("%d/more-%d.md", i%2, i), []string{"# More\n\n" + open[0], "Words\n" + links, ""}[i%3])
 		}
 		among(more...)(x)
 		x.world.folder.wait = list
@@ -859,9 +949,13 @@ func simulate(t *testing.T, seed int, open []string) {
 				}
 			}
 		}
+		steps := slices.Clone(steps)
 		total := 0
-		for _, st := range steps {
-			total += st.weight
+		for i := range steps {
+			if n := steps[i].name; seed%3 == 1 && (n == "follow" || n == "back and forward") { // one does little else
+				steps[i].weight *= 8
+			}
+			total += steps[i].weight
 		}
 		for range 150 {
 			n := r.IntN(total)
@@ -903,7 +997,7 @@ func simulate(t *testing.T, seed int, open []string) {
 		for range x.m.docs {
 			x.pass(time.Minute)
 			if d := x.m.doc(); d.coming || d.doc.Source() != s.file.says() || d.err != nil || d.unsure {
-				x.t.Fatalf("the screen is not that of the file, with %v", d.err)
+				x.t.Fatalf("the screen is not that of the file, with %v; it is coming: %v, and not sure: %v", d.err, d.coming, d.unsure)
 			}
 			x.send(tea.MouseReleaseMsg{Button: tea.MouseLeft})
 			x.send(tea.FocusMsg{})

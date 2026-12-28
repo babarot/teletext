@@ -81,7 +81,7 @@ func list(ctx context.Context, dir string, above []string, most int) (Listing, e
 						continue
 					}
 				}
-			case !kind.IsRegular() || !isMarkdown(name):
+			case !kind.IsRegular() || !IsMarkdown(name):
 				continue
 			}
 			if len(out.Dirs)+len(out.Files) == most {
@@ -110,7 +110,7 @@ func infos(paths []string) []fs.FileInfo {
 	return out
 }
 
-func isMarkdown(name string) bool {
+func IsMarkdown(name string) bool {
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".md", ".markdown":
 		return true

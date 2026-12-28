@@ -133,34 +133,19 @@ func (d *document) fill(v *version, state layout.State) layout.State {
 // turn has the next version take the place of the one on the screen, in all that
 // names a part of it. The rows are not changed here.
 func (d *document) turn(v *version) {
-	same := func(b *doc.Block) *doc.Block { // that says the same
-		if b == nil {
-			return nil
-		}
-		if n := v.moves.Block(b); n != nil && n.Text == b.Text && n.Info == b.Info {
-			return n
-		}
-		return nil
+	if d.held != nil {
+		d.held.moved(d.doc, v.moves)
 	}
-	if h := d.held; h != nil && !h.head {
-		if same(d.doc.Block(h.at.Key)) == nil {
-			// The rows that were between may be gone as well
-			h.below = min(h.below, 0)
-			if v.moves.Block(d.doc.Block(h.at.Key)) == nil {
-				h.below = 0
-			}
-		}
-		h.at = v.moves.Place(h.at)
-	}
+	d.focus.moved(d.doc, v)
 	found := map[doc.Key]bool{}
 	for k := range d.found {
-		if n := same(d.doc.Block(k)); n != nil {
+		if n := sameIn(v.moves, d.doc.Block(k)); n != nil {
 			found[n.Key] = true
 		}
 	}
 	d.found = found
 	if f := d.finding; f != nil {
-		if f.block = same(f.block); f.block == nil {
+		if f.block = sameIn(v.moves, f.block); f.block == nil {
 			f.end()
 			d.finding = nil
 		}

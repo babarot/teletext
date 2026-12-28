@@ -16,6 +16,8 @@ type painter struct {
 	inks   [layout.Caution + 1]color.Color
 	ground [layout.HeadingBand + 1]color.Color
 	found  painted
+	of     *document   // whose rows they are
+	on     layout.Stop // the link or toggle that is chosen, if any
 }
 
 func (m *model) painter() painter {
@@ -49,7 +51,14 @@ func (m *model) painter() painter {
 func (p painter) row(r layout.Row) draw.Line {
 	runs := make([]draw.Run, 0, len(r.Segs))
 	for _, s := range r.Segs {
-		runs = p.found.add(runs, p.pen, r.Block, s, p.style(s))
+		st := p.style(s)
+		if s.Link >= 0 {
+			st.Link, st.Group = p.of.urlOf(s.Link), int32(s.Link)+1 //nolint:gosec // a document has no more than fit
+		}
+		if on := p.on; on.Block != nil && on.Block == r.Block && (on.Link >= 0 && on.Link == s.Link || on.Link < 0 && r.Fold != layout.NoFold) {
+			st.Ink, st.Ground = p.theme.TabActive.Text, p.theme.TabActive.Ground
+		}
+		runs = p.found.add(runs, p.pen, r.Block, s, st)
 	}
 	return p.pen.Line(runs...)
 }

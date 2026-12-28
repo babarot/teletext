@@ -38,7 +38,20 @@ type document struct {
 	code int            // by how much code is moved to the left
 
 	choosing
-	pics inView
+	pics  inView
+	focus focus
+	aim   *aim // or nil
+
+	trail trail
+	// reviving is the place in the history that the document is on its way to, or
+	// nil. Until there are rows, basis is the version to begin with, if that is
+	// kept: the last one read, which the place need not be in. recalling reads a
+	// kept version, and recalled tells that the document has it, and that it is
+	// not known to be that of the file.
+	reviving  *been
+	basis     *been
+	recalling *job
+	recalled  bool
 
 	loading *job
 	laying  *laying
@@ -216,8 +229,17 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	if d.rows == nil {
 		rows.Refresh()
 		d.rows, d.plan = rows, p
-		d.begin(m)
-		return nil
+		d.basis = nil
+		if d.reviving == nil {
+			d.begin(m)
+			return nil
+		}
+		goes := d.resume(m)
+		if d.recalled {
+			d.recalled = false
+			return tea.Batch(goes, d.check(m))
+		}
+		return goes
 	}
 	keep := d.keepPlace
 	if p.details != d.plan.details || p.front != d.plan.front {
@@ -255,7 +277,7 @@ func (d *document) begin(m *model) {
 	}
 	p, ok := d.doc.Target(d.src.Heading)
 	if !ok {
-		d.unfound = text.Concat(text.Const("Heading not found: #"), text.Name(d.src.Heading))
+		d.unfound = noHeading(d.src.Heading)
 		if d == m.doc() {
 			d.warn(m)
 		}

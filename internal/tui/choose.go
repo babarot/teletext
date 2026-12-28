@@ -73,6 +73,7 @@ func (m *model) choose(d *document) tea.Cmd {
 func (m *model) bring(d *document, change func()) tea.Cmd {
 	was := m.doc()
 	m.endSearch()
+	m.stopFollowing()
 	m.keep()
 	var left tea.Cmd
 	if was == m.sample || slices.Contains(m.docs, was) {
@@ -90,6 +91,7 @@ func (m *model) bring(d *document, change func()) tea.Cmd {
 	m.lost.of = nil
 	m.warn(aboutHeading, text.Line{})
 	m.warn(aboutEditor, text.Line{})
+	m.warn(aboutLink, text.Line{})
 	return tea.Batch(left, d.enter(m))
 }
 
@@ -143,6 +145,9 @@ func (d *document) enter(m *model) tea.Cmd {
 			return nil
 		}),
 	}
+	if d.basis != nil && d.doc == nil {
+		return tea.Batch(append(cmds, d.resume(m))...)
+	}
 	if d.doc == nil && d.err == nil {
 		if d.loading == nil { // else it can be read only once, and is
 			cmds = append(cmds, d.open(m))
@@ -151,6 +156,9 @@ func (d *document) enter(m *model) tea.Cmd {
 	}
 	if d.rows != nil && d.held != nil {
 		d.settle(m) // there may be room for more rows now, or for less
+	}
+	if d.reviving != nil && d.rows != nil {
+		cmds = append(cmds, d.resume(m))
 	}
 	return tea.Batch(append(cmds, d.layOut(m), d.check(m))...)
 }
@@ -192,6 +200,9 @@ func (d *document) onNow(m *model, msg nowMsg) tea.Cmd {
 		return d.cannotTell(m)
 	}
 	d.there, d.tried = msg.found, false
+	if !d.due() {
+		d.unsure = false
+	}
 	return d.catchUp(m)
 }
 
@@ -213,6 +224,7 @@ func (m *model) arrive() {
 	}
 	waits := d.checking != nil || d.loading != nil || d.next != nil
 	switch {
+	case d.recalling != nil && !d.late: // and then it goes to its place later
 	case waits && d.late && d.rows != nil && d.plan == m.plan():
 		d.unsure = true
 		m.show()
@@ -245,7 +257,7 @@ func (d *document) warn(m *model) {
 // leave has the document go to the back as it was seen last.
 func (d *document) leave(m *model) tea.Cmd {
 	d.hasCome()
-	d.unsure, d.edited = false, nil
+	d.unsure, d.edited, d.aim = false, nil, nil
 	if d.rows != nil && d.held == nil {
 		d.held = d.read(m)
 	}
@@ -256,7 +268,7 @@ func (d *document) leave(m *model) tea.Cmd {
 	if d.rows == nil && (d.doc != nil || d.err == nil) { // as if it had not been chosen
 		giveUp(&d.looking)
 		d.doc, d.err, d.found = nil, nil, map[doc.Key]bool{}
-		d.stamp, d.there, d.tried = files.Stamp{}, files.Found{}, false
+		d.stamp, d.there, d.tried, d.recalled = files.Stamp{}, files.Found{}, false, false
 		return nil
 	}
 	if d.looking == nil {
@@ -270,6 +282,7 @@ func (d *document) leave(m *model) tea.Cmd {
 // read, and what is not in it could not be found again in the one after.
 func (d *document) halt() {
 	giveUp(&d.checking)
+	giveUp(&d.recalling)
 	giveUp(&d.loading)
 	if d.laying != nil {
 		d.laying.end()
@@ -287,6 +300,7 @@ func (d *document) halt() {
 func (d *document) drop() {
 	d.hasCome()
 	giveUp(&d.checking)
+	giveUp(&d.recalling)
 	giveUp(&d.loading)
 	giveUp(&d.looking)
 	if d.laying != nil {
