@@ -160,7 +160,7 @@ func (m *model) lostBox() draw.View {
 // marked reports whether there is something new to read when the tab is chosen.
 // A version that could not be read is none.
 func (m *model) marked(d *document) bool {
-	return d != m.shown && d.due() && d.there.Stamp != d.failed
+	return d != m.shown && (d.due() && d.there.Stamp != d.failed || d.fresh && d.doc == nil && d.err == nil)
 }
 
 // reason is err without the path, which is that of the document.

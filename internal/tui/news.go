@@ -169,7 +169,7 @@ func (m *model) followNews() tea.Cmd {
 		return nil
 	}
 	var cmds []tea.Cmd
-	if d := m.doc(); !n.begun && !m.terminal.waits && (d.rows != nil || d.err != nil) {
+	if !n.begun && m.ready() {
 		n.begun = true
 		cmds = append(cmds, n.first.after(newsWait, m.startNews))
 	}

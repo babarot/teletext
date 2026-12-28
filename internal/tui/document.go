@@ -38,6 +38,9 @@ type document struct {
 	held *spot          // what is read there, while the rows change
 	code int            // by how much code is moved to the left
 
+	unread unread // for the rounds
+	fresh  bool   // it changed since it was opened, and was not on the screen yet
+
 	choosing
 	pics  inView
 	focus focus

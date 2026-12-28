@@ -101,6 +101,7 @@ type disk struct {
 	looks  int
 	wait   func() time.Duration // before each read
 	hung   time.Time            // until when it tells nothing
+	lag    time.Duration        // before each look
 	busy   bool                 // it is written all the time
 }
 
@@ -110,7 +111,7 @@ func newDisk(src string) *disk {
 
 func (d *disk) look() files.Found {
 	d.mu.Lock()
-	hung := time.Until(d.hung)
+	hung := max(time.Until(d.hung), d.lag)
 	d.mu.Unlock()
 	time.Sleep(hung)
 	d.mu.Lock()

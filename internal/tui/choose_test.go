@@ -36,8 +36,7 @@ func (x *world) empty() bool {
 	return strings.TrimSpace(strings.Join(x.lines()[g.above:g.above+g.room], "")) == ""
 }
 
-// TestReadWhenShown has no file be read before it is on the screen, nor looked
-// at.
+// TestReadWhenShown has no file be read before it is on the screen.
 func TestReadWhenShown(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 12, "First.\n", beside("/k/b.md", "Second.\n", "/k/c.md", "Third.\n"), func(x *world) {
@@ -48,8 +47,8 @@ func TestReadWhenShown(t *testing.T) {
 			}
 			return n
 		}
-		if got := reads(); !slices.Equal(got, []int{1, 0, 0}) || x.disks[1].looks != 0 {
-			t.Errorf("they were read %v times, and looked at %d", got, x.disks[1].looks)
+		if got := reads(); !slices.Equal(got, []int{1, 0, 0}) {
+			t.Errorf("they were read %v times", got)
 		}
 		x.keys("tab", "tab", "tab", "tab")
 		if got := reads(); !slices.Equal(got, []int{1, 1, 1}) {

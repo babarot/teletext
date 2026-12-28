@@ -116,7 +116,7 @@ func TestAsked(t *testing.T) {
 			ask("/k/z.md", "none", "/k/z.md", "by-hand", "/k/c.md", "", "/k/z.md", "")
 			names = map[string]string{"none": "a.md m.md b.md z.md* c.md", "name": "a.md b.md c.md m.md z.md*"}[sort]
 			x.reads("several", names, "By hand")
-			if n := x.folder.files["/k/c.md"].asked(); n != 0 {
+			if n := x.folder.files["/k/c.md"].wasRead(); n != 0 {
 				t.Errorf("one that was not chosen was read %d times", n)
 			}
 			ask("/k/none.md", "")

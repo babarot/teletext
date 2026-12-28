@@ -182,11 +182,18 @@ func (x *world) isOpen(want string) {
 func (f *folder) read() int {
 	n := 0
 	for _, d := range f.files {
-		if d.asked() > 0 {
+		if d.wasRead() > 0 {
 			n++
 		}
 	}
 	return n
+}
+
+// wasRead is how often a file was read.
+func (d *disk) wasRead() int {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.reads
 }
 
 // asked is how often a file was read or looked at.

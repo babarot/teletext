@@ -47,9 +47,11 @@ type model struct {
 	theme    theme.Theme
 	pen      draw.Pen
 
-	w, h  int
-	docs  []*document // in the order of their tabs
-	shown *document   // the one of docs whose tab is chosen
+	w, h   int
+	docs   []*document // in the order of their tabs
+	shown  *document   // the one of docs whose tab is chosen
+	up     bool        // there was a document on the screen, or why there is none
+	rounds *rounds
 	// sample is there while the panel of the settings is, once it was asked for.
 	// aside is what is on the screen in the place of shown: the sample, or nil.
 	sample, aside *document
@@ -96,7 +98,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
-		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o),
+		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o), rounds: newRounds(),
 		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests}, keeping: keeping{keeper: newKeeper(o.State)},
 		book: book{heads: map[string]headings{}, hung: map[string]bool{}, removed: map[string]bool{}},
 	}
@@ -146,6 +148,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// ready reports whether there is a document on the screen, or why there is none.
+func (m *model) ready() bool {
+	return !m.terminal.waits && (m.doc().rows != nil || m.doc().err != nil)
+}
+
 // after is called after everything that happens, and has the rest follow it. To
 // call it again changes nothing.
 func (m *model) after() tea.Cmd {
@@ -156,7 +163,8 @@ func (m *model) after() tea.Cmd {
 	asks := m.askNews()
 	lists := m.setLists()
 	m.askPictures()
-	return tea.Batch(sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
+	m.up = m.up || m.ready()
+	return tea.Batch(sample, asks, lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
 }
 
 // take takes a message in.
@@ -205,6 +213,8 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return msg.of.onLoaded(m, msg)
 	case foundMsg:
 		return msg.of.onFound(m, msg)
+	case roundMsg:
+		m.onRound(msg)
 	case nowMsg:
 		return msg.of.onNow(m, msg)
 	case laidMsg:

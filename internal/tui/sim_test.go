@@ -23,6 +23,7 @@ import (
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/doc"
+	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/match"
 	"github.com/babarot/teletext/internal/migemo"
 	"github.com/babarot/teletext/internal/picture"
@@ -71,8 +72,9 @@ type memory struct {
 	// file it has been coming to it.
 	seen, coming bool
 	since        int64
-	before       int  // how often the file was read and looked at until it was opened
-	listed       bool // the list of bookmarks still reads it, for its headings
+	before       int         // how often the file was read until it was opened
+	first        files.Found // how the file was then
+	listed       bool        // the list of bookmarks still reads it, for its headings
 }
 
 // follow has the memory be that of the document on the screen.
@@ -84,10 +86,10 @@ func (s *sim) follow() {
 				f = newDisk(sampleText) // nobody reads or writes it
 			}
 			synctest.Wait() // a look that was given up may still come to the file
-			s.of[d] = &memory{file: f, shapes: map[string]int{}, before: f.asked(), listed: true}
+			s.of[d] = &memory{file: f, shapes: map[string]int{}, before: f.wasRead(), first: f.look(), listed: true}
 		}
 		if of, lists := s.of[d], s.m.book.asking == d.src.Path; of.listed || lists {
-			of.before, of.listed = of.file.asked(), lists
+			of.before, of.listed = of.file.wasRead(), lists
 		}
 	}
 	for d := range s.of {
@@ -743,7 +745,7 @@ var tabChecks = []struct {
 	}},
 	{"what is not shown is not read", func(s *sim) string {
 		for d, of := range s.of {
-			if d != s.m.sample && !of.seen && !of.listed && of.file.asked() > of.before {
+			if d != s.m.sample && !of.seen && !of.listed && of.file.wasRead() > of.before {
 				return "one was"
 			}
 		}
@@ -1298,6 +1300,15 @@ func simulate(t *testing.T, seed int, open []string) {
 		x.pass(5 * time.Second)
 		if waits, _ := x.caller.counts(); waits != 0 {
 			x.t.Errorf("%d that were asked for are not open", waits)
+		}
+		for _, d := range x.m.docs {
+			if !x.m.isUnread(d) {
+				continue
+			}
+			is, marked := s.of[d].file.look(), x.m.marked(d)
+			if !d.unread.known || marked == is.Same(d.unread.first) || marked && d.unread.first.Err == nil && is.Same(s.of[d].first) {
+				x.t.Errorf("%s was not seen, and is marked: %v, with %v and at first %+v", d.src.Path, marked, is, d.unread)
+			}
 		}
 		for range x.m.docs {
 			x.pass(time.Minute)
