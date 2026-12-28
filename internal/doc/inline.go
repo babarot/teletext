@@ -30,11 +30,73 @@ type flow struct {
 	linkFrom    int     // where the text of the link starts, or -1 before it has any
 	alt         bool    // it is in the text of an image
 	sources     *Image  // of the <picture> it is in
+	unseen      unseen
 
 	firstLink int
 	images    int
 	names     []name  // without a block
 	ends      []token // the tags around blocks that start or end in it
+}
+
+// unseen is what is left out of a text with <script> and <style>. As in a
+// browser the first end of one ends it, whatever is in between, and so nothing
+// in between is looked at. One that has no end in the same text is taken for a
+// tag that means nothing: to go on to the end would leave out what the reader may
+// need, and tell nobody.
+type unseen struct {
+	of   ast.Node       // the text: a paragraph, a heading, a cell, or that of an image
+	in   string         // the tag that it is in now, or empty
+	ends map[string]int // where the last end of each is, once there was a start
+}
+
+// endOf is where the first end of a <script> or a <style> in s starts and ends,
+// or -1. It can be in what is a comment or an attribute elsewhere.
+func endOf(s, tag string) (start, end int) {
+	for i := 0; ; i += 2 {
+		n := strings.Index(s[i:], "</")
+		if n < 0 {
+			return -1, -1
+		}
+		i += n
+		rest := s[i+2:]
+		if len(rest) <= len(tag) || !strings.EqualFold(rest[:len(tag)], tag) || !strings.ContainsRune(" \t\n/>", rune(rest[len(tag)])) {
+			continue
+		}
+		if n := strings.IndexByte(rest, '>'); n >= 0 {
+			return i, i + 2 + n + 1
+		}
+		return i, len(s)
+	}
+}
+
+// starts reports whether something is left out from the tag t on, whose last
+// byte is at.
+func (u *unseen) starts(f *flow, t token, at int) bool {
+	if t.closes || t.name != "script" && t.name != "style" {
+		return false
+	}
+	if u.ends == nil { // once for each text, which can have many starts
+		u.ends = map[string]int{}
+		_ = ast.Walk(u.of, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+			if _, ok := n.(*ast.Image); ok && n != u.of {
+				return ast.WalkSkipChildren, nil
+			}
+			if raw, ok := n.(*ast.RawHTML); ok && entering {
+				v := f.tags(raw)
+				for _, tag := range []string{"script", "style"} {
+					for i := 0; ; {
+						start, end := endOf(v.s[i:], tag)
+						if end < 0 {
+							break
+						}
+						u.ends[tag], i = v.of(i+start), i+end
+					}
+				}
+			}
+			return ast.WalkContinue, nil
+		})
+	}
+	return u.ends[t.name] > at
 }
 
 func (b *builder) newFlow(v view) *flow {
@@ -46,6 +108,7 @@ func (b *builder) newFlow(v view) *flow {
 // inline reads what is in the lines of a block of the parser.
 func (b *builder) inline(n ast.Node, v view) *flow {
 	f := b.newFlow(v)
+	f.unseen.of = n
 	f.nodes(n)
 	f.finish()
 	return f
@@ -123,6 +186,16 @@ func bit(s Style) int {
 }
 
 func (f *flow) node(n ast.Node) {
+	if f.unseen.in != "" {
+		switch n := n.(type) {
+		case *ast.RawHTML: // which can be the end
+			f.raw(n)
+		case *ast.Image:
+		default:
+			f.nodes(n)
+		}
+		return
+	}
 	switch n := n.(type) {
 	case *ast.Text:
 		if n.Value.IsOwned() {
@@ -172,6 +245,9 @@ func (f *flow) node(n ast.Node) {
 		f.in(NoteRef, func() { f.words(label, n.Label.Index().Start, false) })
 		f.leave()
 	case *ast.Image:
+		around := f.unseen
+		f.unseen = unseen{of: n}
+		defer func() { f.unseen = around }()
 		if f.alt {
 			f.nodes(n)
 			return
@@ -471,8 +547,8 @@ func (f *flow) picture(img Image, at int, alt func()) {
 	f.alt, f.image = false, -1
 }
 
-// raw reads tags among text.
-func (f *flow) raw(n *ast.RawHTML) {
+// tags is what is written of n, with its places in f.v.
+func (f *flow) tags(n *ast.RawHTML) view {
 	var v view
 	var b strings.Builder
 	for _, i := range n.Value.Indices() {
@@ -480,8 +556,29 @@ func (f *flow) raw(n *ast.RawHTML) {
 		b.WriteString(f.v.s[i.Start:i.Stop])
 	}
 	v.s = b.String()
+	return v
+}
+
+// raw reads tags among text. Where something was left out up to an end in n, as
+// in a comment, the rest of n is still that comment, and is not read.
+func (f *flow) raw(n *ast.RawHTML) {
+	v := f.tags(n)
+	passes := func(from int) {
+		if start, _ := endOf(v.s[from:], f.unseen.in); start >= 0 {
+			f.unseen.in = ""
+		}
+	}
+	if f.unseen.in != "" {
+		passes(0)
+		return
+	}
 	for t := range tokens(v.s) {
 		at := v.of(t.start)
+		if f.unseen.starts(f, t, v.of(t.end-1)) {
+			f.unseen.in = t.name
+			passes(t.end)
+			return
+		}
 		if t.name == "" {
 			// The parser ends a <?...?> later than a browser does.
 			f.words(t.raw, at, false)

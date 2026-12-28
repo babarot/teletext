@@ -573,6 +573,7 @@ func (b *builder) table(n *extast.Table, v view, k *Block) {
 				f.t.extra("\t")
 			}
 			f.start()
+			f.unseen = unseen{of: c}
 			f.nodes(c)
 			f.finish()
 			out = append(out, Cell{int32(f.from), int32(len(f.t.b))})

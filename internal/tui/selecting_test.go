@@ -642,3 +642,23 @@ func TestCopyBeforeThereIsText(t *testing.T) {
 		}
 	})
 }
+
+// TestScriptsAreNowhere has what a script in a line says be neither read, found,
+// copied nor in the list of headings.
+func TestScriptsAreNowhere(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 20, "# One <script>secret</script> two\n\nbefore <script>secret</script> after <style>secret{}</style> end\n", nil, func(x *world) {
+		x.has("One two", "before after end")
+		x.hasNot("secret")
+		x.drag("before", "end")
+		x.copies("before after end")
+		x.keys("esc", "/")
+		x.types("secret")
+		x.has("/ secret", " 0  ‹")
+		x.keys("esc", "o")
+		x.has("─ Outline")
+		if n := strings.Count(x.screen(), "One two"); n != 2 || strings.Contains(x.screen(), "secret") {
+			t.Errorf("the heading is there %d times:\n%s", n, x.screen())
+		}
+	})
+}

@@ -84,6 +84,27 @@ func TestOutline(t *testing.T) {
 		{"html", "<div>\n  a <b>b</b>\n</div>\n<!-- c\n\nd -->\n", `para "a b"`},
 		{"a comment in a line", "<p>a <!-- b\nc --> d</p>", `para "a d"`},
 		{"scripts", "<script>\na\n\nb</script>\n\n<style>c</style>\n\nd", `para "d"`},
+		{"scripts in a line", "before <script>hello</script> after <style>x{}</style> end", `para "before after end"`},
+		{"scripts in capitals and with attributes", "a <SCRIPT type=\"b\" src='>'>c</Script > d <Style\nmedia=e>f</STYLE> g", `para "a d g"`},
+		{"scripts over lines", "a<script>\nb  \nc\\\nd\n</script>e\nf", `para "ae f"`},
+		{"what is of Markdown in a script", "a <script>*b* `c` $d$ [e](f) ![g](h) <http://i> [[j]] www.k.l &amp; <br><b><img src=m></script> n", `para "a n"`},
+		{"marks that begin or end in a script", "*a <script>b* c</script> d <style>*e</style> f* [g <script>h](i) j</script> k", `para "a d f g k"`},
+		{"a script ends at its first end", "a <script>b<script>c</script>d</script> e", `para "a d e"`},
+		{"a script and a style in each other", "a <script>b<style>c</script>d</style> e <style><script></style>f</script> g", `para "a d e f g"`},
+		{"a script that is not closed", "a <script>b *c* `</script>` d\n\ne</script> f", `para "a b c </script> d" para "e f"`},
+		{"one that is closed and one that is not", "a <script>b</script> c <script>d <style>e", `para "a c d e"`},
+		{"an end before the start", "a </script> b <script> c", `para "a b c"`},
+		{"nothing but a script in a line", "*<script>a</script>*\n\nb", `para "b"`},
+		{"an end in a comment", "a <style>p{content:\"<!--\"}</style><!-- note --> b <style>c</style> d", `para "a b d"`},
+		{"an end in a comment and no other", "a <script><!-- b </SCRIPT > c --> d", `para "a d"`},
+		{"an end in an attribute", "a <script><b c=\"</script>\">d", `para "a d"`},
+		{"an end in the start itself", "a <script b=\"</script>\">c", `para "a c"`},
+		{"what only looks like an end", "a <script>b</scripts> </ script> <!--</script--> c</script> d", `para "a d"`},
+		{"a script in a heading", "# a <script>b</script> c\n\nd <style>e</style>\n---", `heading "a c" heading "d"`},
+		{"a script in a table", "|a <script>b</script>|c <script>d|\n|-|-|\n|e</script>|f|", `table "a\tc d\ne\tf"`},
+		{"a script in the text of an image", "a ![b <script>c</script> d <script>e](f) g </script> h", `para "a b d e g h"`},
+		{"an end in the text of an image", "a <script>b ![c</script>](d) e", `para "a b c e"`},
+		{"a script in a list and a quote", "- a <script>b</script>\n\n> c <style>d\n> e</style> f", `list(item(para "a")) quote(para "c f")`},
 		{"html headings", "<h2 align=\"center\">a</h2>\n\n<h1>\n\n![b](c)\n\nd</h1>", `heading "a" heading "b\nd"`},
 		{"a heading that is not closed", "<h2>a\n\nb", `heading "a" para "b"`},
 		{"a number in a tag", "<h2>1. a</h2>\n<p>- b</p>", `heading "1. a" para "- b"`},
@@ -120,6 +141,22 @@ func TestOutline(t *testing.T) {
 			}
 			check(t, d)
 		})
+	}
+}
+
+// TestNothingOfAScript has no link, image or name come from what is left out.
+func TestNothingOfAScript(t *testing.T) {
+	d := mustParse(t, "a <script>[b](c) ![d](e) <a href=f>g</a> <i id=h></script> i [j](k)")
+	if len(d.Links) != 1 || d.Links[0].Dest != "k" || len(d.Images) != 0 || len(d.Blocks[0].Spans) != 1 {
+		t.Errorf("got the links %+v, the images %+v and the spans %+v", d.Links, d.Images, d.Blocks[0].Spans)
+	}
+	if _, ok := d.Target("h"); ok {
+		t.Error("a place in the script has a name")
+	}
+	// What begins before it is of the text that is seen, and stays
+	d = mustParse(t, "[a <script>b](c)</script> d <script>[e</script> f](g)")
+	if got := outline(d.Blocks); got != `para "a d f"` || len(d.Links) != 1 || d.Links[0].Dest != "c" || d.Links[0].From != 0 || d.Links[0].To != 2 {
+		t.Errorf("got %s with the links %+v", got, d.Links)
 	}
 }
 

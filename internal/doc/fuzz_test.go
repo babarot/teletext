@@ -8,6 +8,7 @@ import (
 
 // seeds are a document for each thing that is read in its own way.
 var seeds = []string{
+	"a <script>*b ![c</script>](d)* </script> e <style> f\n\n|<style>|a</style>|\n|-|-|\n",
 	"---\na: b\n---\n# c\n\n[a]: b\n\n[a] ![x][a]\n",
 	"<details>\n<summary>a <b>b</b></summary>\n\nc\n\n- d\n  <details open>\n\n  e </details>\n\n</details>\n",
 	"> [!NOTE]\n> a $x$ \\(y\\)\n>\n> $$\n> z\n> $$\n\n[^1]\n\n[^1]: b\n\n    c\n",

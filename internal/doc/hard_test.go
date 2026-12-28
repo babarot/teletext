@@ -58,6 +58,13 @@ var hard = []struct {
 	{"attributes of one tag", func(n int) string { return "<p " + filled("a=b ")(n-4) + ">" }},
 	{"details in details", filled("<details><summary>")},
 	{"details in blocks", filled("<details>\n\n")},
+	{"open scripts", filled("a <script> ")},
+	{"scripts", filled("a <script>b</script> ")},
+	{"open scripts before one end", func(n int) string { return filled("a <script> ")(n-9) + "</script>" }},
+	{"scripts in images", func(n int) string { return strings.Repeat("![<script>", n/14) + strings.Repeat("](b)", n/14) }},
+	{"styles in a comment", func(n int) string { return "a <style><!-- " + filled("</style><style>")(n-20) + "-->" }},
+	{"ends of a style in a comment", func(n int) string { return "a <style><!-- " + filled("</style> <a b=' <a b=\"")(n-20) + "-->" }},
+	{"tags in a comment with the end of a style", func(n int) string { return "a <style><!-- </style>" + filled("<a b=' ' c='")(n-26) + "-->" }},
 	{"anchors", filled("<p><a href='x'>")},
 	{"quote in quote", filled("> ")},
 	{"quote in quote by line", func(n int) string {
