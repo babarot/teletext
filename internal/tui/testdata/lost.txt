@@ -46,23 +46,23 @@
     Paragraph 4.
 
     Paragraph 5.
-  ≡ Files 2    a.md    b.md
+                           ‹ a.md ›                     1/2
 
   Story
   ━━━━━
 
   Paragraph 0.
 
-  Paragraph 1.
+  Paragraph 1.     ╭──────────────────────────────────────╮
+                   │  !  File deleted                   × │
+  Paragraph 2.     │     Showing the last version read    │
+                   │                                      │
+  Paragraph 3.     │      Close tab                       │
+                   ╰──────────────────────────────────────╯
 
-  Paragraph 2.
-                   ╭──────────────────────────────────────╮
-  Paragraph 3.     │  !  File deleted                   × │
-                   │     Showing the last version read    │
-  Paragraph 4.     │                                      │
-                   │      Close tab                       │
-  Paragraph 5.     ╰──────────────────────────────────────╯
-  ≡ Files 2    a.md    b.md
+   ‹      ≡ Files      Outline      Search      ⋯      ›
+
+                           ‹ a.md ›                     1/2
                                                   Deleted
   Story
   ━━━━━
@@ -75,22 +75,22 @@
 
   Paragraph 3.
 
-  Paragraph 4.
 
-  Paragraph 5.
-  ≡ Files 2    a.md    b.md
+   ‹      ≡ Files      Outline      Search      ⋯      ›
+
+                           ‹ a.md ›                     1/2
 
   Story
   ━━━━━
 
   Paragraph 0.
 
-  Paragraph 1.
+  Paragraph 1.     ╭──────────────────────────────────────╮
+                   │  !  Cannot read the file           × │
+  Paragraph 2.     │     permission denied                │
+                   │                                      │
+  Paragraph 3.     │      Close tab                       │
+                   ╰──────────────────────────────────────╯
 
-  Paragraph 2.
-                   ╭──────────────────────────────────────╮
-  Paragraph 3.     │  !  Cannot read the file           × │
-                   │     permission denied                │
-  Paragraph 4.     │                                      │
-                   │      Close tab                       │
-  Paragraph 5.     ╰──────────────────────────────────────╯
+   ‹      ≡ Files      Outline      Search      ⋯      ›
+

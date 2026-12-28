@@ -1,49 +1,49 @@
 40
-  ≡ Files 2    a.md    b.md
+                 ‹ a.md ›           1/2
 
   設定
   ━━━━
 
   設定する settei
-
-  more
-
  / settei   設定          3/3  ‹  ›   ×
 
-  ≡ Files 2    a.md    b.md
+ ‹  ≡ Files   Outline   Search   ⋯   ›
+
+
+                 ‹ a.md ›           1/2
 
   設定
   ━━━━
 
-  設定する settei
-
-  more
-  A message
+ A message settei
  / settei   設定          3/3  ‹  ›   ×
+
+ ‹  ≡ Files   Outline   Search   ⋯   ›
+
 
  / g long long long         0  ‹  ›   × 
 60
-  ≡ Files 2    a.md    b.md
+                           ‹ a.md ›                     1/2
 
   設定
   ━━━━
 
   設定する settei
-
-  more
-
  / settei   設定                         3/3  ‹  ›   ×
 
-  ≡ Files 2    a.md    b.md
+   ‹      ≡ Files      Outline      Search      ⋯      ›
+
+
+                           ‹ a.md ›                     1/2
 
   設定
   ━━━━
 
-  設定する settei
-
-  more
-  A message
+ A message settei
  / settei   設定                         3/3  ‹  ›   ×
+
+   ‹      ≡ Files      Outline      Search      ⋯      ›
+
 
  / g long long long long long long         0  ‹  ›   ×      
 100

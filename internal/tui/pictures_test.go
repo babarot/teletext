@@ -51,20 +51,20 @@ func (x *world) sees(want ...image.Rectangle) {
 
 func TestPictureDrawingAndFailed(t *testing.T) {
 	t.Parallel()
-	in(t, 60, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(drawn(200, 100), time.Second), func(x *world) {
+	in(t, 76, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(drawn(200, 100), time.Second), func(x *world) {
 		x.has("Before.", "Drawing…", "After.")
 		x.sees()
 		x.pass(2 * time.Second)
 		x.hasNot("Drawing…")
-		x.sees(image.Rect(2, 3, 22, 8))
+		x.sees(image.Rect(4, 3, 24, 8))
 	})
-	in(t, 60, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(failed(text.Const("It took too long")), time.Second), func(x *world) {
+	in(t, 76, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(failed(text.Const("It took too long")), time.Second), func(x *world) {
 		x.has("Drawing…")
 		x.pass(2 * time.Second)
 		x.has("It took too long. Showing its source", "flowchart LR", "a --> b", "After.")
 		x.sees()
 	})
-	in(t, 60, 30, diagram, drawsAll(failed(text.Line{}), 0), func(x *world) {
+	in(t, 76, 30, diagram, drawsAll(failed(text.Line{}), 0), func(x *world) {
 		x.pass(time.Second)
 		x.has("Could not draw this diagram. Showing its source")
 	})
@@ -209,9 +209,9 @@ func TestRequests(t *testing.T) {
 // TestPicturesUnderWords has the message on the last row not be under one.
 func TestPicturesUnderWords(t *testing.T) {
 	t.Parallel()
-	in(t, 60, 12, diagram, drawsAll(drawn(400, 2000), 0), func(x *world) {
+	in(t, 76, 12, diagram, drawsAll(drawn(400, 2000), 0), func(x *world) {
 		x.pass(time.Second)
-		x.sees(image.Rect(2, 1, 42, 12))
+		x.sees(image.Rect(4, 1, 44, 12))
 		x.keys("<")
 		x.has("Text width")
 		words := image.Rectangle{}
@@ -227,7 +227,7 @@ func TestPicturesUnderWords(t *testing.T) {
 				t.Errorf("an image is on %v, over the words at %v", r, words)
 			}
 		}
-		if over := words.Intersect(image.Rect(2, 1, 42, 12)); area != 40*11-over.Dx()*over.Dy() {
+		if over := words.Intersect(image.Rect(4, 1, 44, 12)); area != 40*11-over.Dx()*over.Dy() {
 			t.Errorf("%d cells of the image are seen beside %v", area, over)
 		}
 	})
@@ -425,7 +425,7 @@ func TestPicturesUnderTheBox(t *testing.T) {
 // be saved as it was.
 func TestPicturesReadAgain(t *testing.T) {
 	t.Parallel()
-	in(t, 60, 20, "![](a.png)\n", drawsAll(drawn(200, 100), 0), func(x *world) {
+	in(t, 76, 20, "![](a.png)\n", drawsAll(drawn(200, 100), 0), func(x *world) {
 		x.pass(time.Second)
 		was := x.easel.wanted()[0]
 		x.easel.draw = func(render.Request) (picture.State, time.Duration) { return drawn(100, 100), 0 }
@@ -435,7 +435,7 @@ func TestPicturesReadAgain(t *testing.T) {
 		if is.Source.Reading == was.Source.Reading {
 			t.Error("the image is not read again")
 		}
-		x.sees(image.Rect(2, 1, 12, 6))
+		x.sees(image.Rect(4, 1, 14, 6))
 	})
 }
 

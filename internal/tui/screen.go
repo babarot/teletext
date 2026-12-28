@@ -27,11 +27,13 @@ const (
 
 // geometry is where the parts of the screen are.
 type geometry struct {
-	x, w   int // the columns of the document, with its tabs and the scrollbar
-	above  int // rows before the text, with that of the tabs
-	room   int // rows of the text
-	below  int // rows after it, the first of them that of a search
-	margin int // cells kept free on each side of it
+	x, w  int // the columns of the document, with its tabs and the scrollbar
+	above int // rows before the text, with that of the tabs
+	room  int // rows of the text
+	below int // rows after it, the first of them that of a search and the last those of the buttons
+	// buttons is how many rows those are, or 0.
+	buttons int
+	margin  int // cells kept free on each side of it
 }
 
 func (m *model) geometry() geometry {
@@ -48,6 +50,12 @@ func (m *model) geometry() geometry {
 	}
 	if m.search != nil {
 		g.below++
+	}
+	// The line of a search is always there, as one has to see what one types. The
+	// buttons are, when they leave enough of the text beside it
+	if m.w < narrow && m.h-g.above-g.below-buttonRows >= leastText {
+		g.buttons = buttonRows
+		g.below += buttonRows
 	}
 	g.room = max(m.h-g.above-g.below, 0)
 	if g.below == 0 && m.pictures.look.Load().protocol == tea.ImageProtocolSixel {
@@ -88,8 +96,9 @@ func (m *model) screen() draw.View {
 		m.drawBar(&v)
 		m.drawLost(&v)
 	}
-	m.drawSearch(&v)
 	m.drawTabs(&v)
+	m.drawSearch(&v)
+	m.drawButtons(&v)
 	m.drawSide(&v)
 	if m.over != nil {
 		m.over.box.Draw(m.popupScreen(), &v)
@@ -141,8 +150,8 @@ func (m *model) put(v *draw.View, y, x int, l draw.Line) {
 	v.Lines[y] = m.pen.Fit(draw.Join(draw.Blank(min(x, m.w), ground), l), m.w, ground)
 }
 
-// drawMessage lays what there is to say over the last row, or that above the
-// search.
+// drawMessage lays what there is to say over the last row above the search and the
+// buttons, or on a sheet, which is where they are.
 func (m *model) drawMessage(v *draw.View) {
 	says, wrong := m.message.line()
 	if d := m.doc(); says.String() == "" && d.unsure && !d.coming {
@@ -150,6 +159,9 @@ func (m *model) drawMessage(v *draw.View) {
 	}
 	g := m.geometry()
 	y := m.h - 1 - g.below
+	if m.over != nil && m.w < narrow {
+		y = m.h - 1
+	}
 	if says.String() == "" || y < 0 {
 		return
 	}
@@ -160,6 +172,9 @@ func (m *model) drawMessage(v *draw.View) {
 	l := m.pen.Line(run)
 	l = m.pen.Fit(l, min(l.Width(), g.w), run.Ground)
 	x := min(max(m.left(m.textWidth())-1, g.x), m.w-l.Width())
+	if m.w < narrow {
+		x = 0
+	}
 	v.Lines[y] = m.pen.Over(v.Lines[y], x, l)
 	v.Places = append(v.Places, draw.Place{X: x, Y: y, W: l.Width(), H: 1, Target: messagePlace{}})
 	v.Cover(image.Rect(x, y, x+l.Width(), y+1))

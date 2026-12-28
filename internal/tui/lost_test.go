@@ -38,7 +38,9 @@ func TestChangedInTheBack(t *testing.T) {
 				x.disk.write(more + src)
 				x.pass(3 * time.Second)
 				now := x.lines()
-				if !strings.HasPrefix(x.tabRow(), "  a.md ●  b.md") {
+				if w < narrow {
+					x.has("‹ b.md ›", "● 2/2")
+				} else if !strings.HasPrefix(x.tabRow(), "  a.md ●  b.md") {
 					t.Errorf("%d columns: it is not marked: %q", w, now[0])
 				}
 				if now[0] = before[0]; !slices.Equal(now, before) {
@@ -48,7 +50,11 @@ func TestChangedInTheBack(t *testing.T) {
 			if x.disk.reads != 1 {
 				t.Errorf("it was read %d times", x.disk.reads)
 			}
-			x.clickOn("●") // it is a part of the tab
+			if w < narrow {
+				x.clickOn("‹")
+			} else {
+				x.clickOn("●") // it is a part of the tab
+			}
 			x.hasNot("●")
 			if x.disk.reads != 2 || !strings.Contains(x.row(0), "Paragraph 25.") {
 				t.Errorf("%d columns, after %d reads:\n%s", w, x.disk.reads, x.screen())
@@ -114,8 +120,10 @@ func TestDeleted(t *testing.T) {
 			// It is not told on another tab, whose own row tells
 			x.keys("tab")
 			x.hasNot("eleted")
-			if ink, strike := x.tabRun("a.md"); !strike || ink != x.m.theme.Error {
-				t.Errorf("the tab in the back is %v, %v", ink, strike)
+			if w >= narrow { // else it has no tab
+				if ink, strike := x.tabRun("a.md"); !strike || ink != x.m.theme.Error {
+					t.Errorf("the tab in the back is %v, %v", ink, strike)
+				}
 			}
 			x.keys("tab")
 			x.has("File deleted", "Paragraph 25.")
@@ -132,7 +140,9 @@ func TestDeleted(t *testing.T) {
 			x.keys("tab")
 			x.disk.back()
 			x.pass(2 * time.Second)
-			if ink, strike := x.tabRun("a.md"); strike || ink == x.m.theme.Error || !strings.Contains(x.lines()[0], "a.md ●") {
+			if w < narrow {
+				x.has("● 2/2")
+			} else if ink, strike := x.tabRun("a.md"); strike || ink == x.m.theme.Error || !strings.Contains(x.lines()[0], "a.md ●") {
 				t.Errorf("one that is back: %q, %v", x.lines()[0], ink)
 			}
 			x.keys("tab")
@@ -255,7 +265,7 @@ func TestLostOnSmallScreens(t *testing.T) {
 				x.resize(w, h)
 				checkScreen(x)
 				box := strings.Contains(x.screen(), "File deleted")
-				if want := w >= 42 && h >= 8; box != want {
+				if want := w >= 42 && h >= 8+x.m.geometry().below; box != want {
 					t.Fatalf("%dx%d: the box is there: %v\n%s", w, h, box, x.screen())
 				}
 				if !box && w >= 12 && h >= 2 && !strings.Contains(x.lines()[1], " Deleted ") {

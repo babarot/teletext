@@ -1,4 +1,4 @@
-  ≡ Files 1    a.md
+                      ‹ a.md ›                1/1
 
   ▸ front matter title, owner, updated, tags
 
@@ -42,7 +42,7 @@
 │                                                │
 │ s save   r revert   p sample   e edit file     │
 ╰────────────────────────────────────────────────╯
-  ≡ Files 1    a.md
+                      ‹ a.md ›                1/1
 
   ▸ front matter title, owner, updated, tags
 
@@ -86,7 +86,7 @@
 │ 1 setting not saved                            │
 │ s save   r revert   p sample   e edit file     │
 ╰────────────────────────────────────────────────╯
-  ≡ Files 1    a.md
+                      ‹ a.md ›                1/1
 
   ▸ front matter title, owner, updated, tags
 

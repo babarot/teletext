@@ -1,4 +1,4 @@
-  ≡ Files 2    a.md    b.md
+                     ‹ a.md ›               1/2
 
   The start
   ━━━━━━━━━
@@ -28,7 +28,7 @@
 │                                              │
 │ ⏎ open   ^O open all   ^X close others       │
 ╰──────────────────────────────────────────────╯
-  ≡ Files 2    a.md    b.md
+                     ‹ a.md ›               1/2
 
   The start
   ━━━━━━━━━

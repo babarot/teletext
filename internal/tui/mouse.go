@@ -100,6 +100,10 @@ func (m *model) pressed(target any, x int) tea.Cmd {
 		m.pressSearch(t.does)
 	case lostPlace:
 		return m.pressLost(t.does)
+	case actionPlace:
+		if do := m.actions[t.action]; do != nil {
+			return do(m)
+		}
 	case arrowPlace:
 		m.moveRow(t.by)
 	}
@@ -133,7 +137,7 @@ func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 		m.wheelTree(rows)
 		return nil
 	}
-	if rows != 0 && e.Y == 0 && e.X >= m.geometry().x && m.hasTabs() {
+	if rows != 0 && e.Y == 0 && e.X >= m.geometry().x && m.hasTabs() && m.w >= narrow {
 		m.moveRow(rows)
 		return nil
 	}

@@ -276,7 +276,7 @@ func TestTurnsAnytime(t *testing.T) {
 	for at := range 30 {
 		in(t, 70, 16, src, wearing(night, with(t, "theme.light", "github-light", "theme.dark", "nord")), func(x *world) {
 			x.layout = func() time.Duration { return 70 * time.Millisecond }
-			for !strings.Contains(x.lines()[1], "Paragraph 9.") {
+			for !strings.Contains(x.row(0), "Paragraph 9.") {
 				x.keys("j")
 			}
 			x.disk.write(fmt.Sprintf("New.\n\n%s", src))
@@ -286,7 +286,7 @@ func TestTurnsAnytime(t *testing.T) {
 			x.wears(day)
 			x.tells(false)
 			x.pass(5 * time.Second)
-			if x.m.theme.Name != "github-light" || !strings.Contains(x.lines()[1], "Paragraph 9.") {
+			if x.m.theme.Name != "github-light" || !strings.Contains(x.row(0), "Paragraph 9.") {
 				t.Errorf("at %d: %s:\n%s", at, x.m.theme.Name, x.screen())
 			}
 			if x.m.doc().plan != x.m.plan() {

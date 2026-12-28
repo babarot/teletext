@@ -1,5 +1,5 @@
 === page 1
-  ≡ Files 1    a.md
+                     ‹ a.md ›               1/1
 
   ▸ front matter title, tags
 
@@ -47,11 +47,14 @@
   Code
   ────
 
-  │ func Hello(name string) string { return "h
-  │ ello, " + name + "\t日本語の文字列" }
-=== page 2
-  ≡ Files 1    a.md
+  ‹    ≡ Files    Outline    Search    ⋯    ›
 
+=== page 2
+                     ‹ a.md ›               1/1
+
+  Code                                         │
+  ────                                         │
+                                               │
   │ func Hello(name string) string { return "h │
   │ ello, " + name + "\t日本語の文字列" }      │
   │                                            │
@@ -64,10 +67,10 @@
   ──────                                       │
                                                │
   ┌────────────┬──────────┬──────────────────┐ │
-  │ Name       │   Number │    What it is    │ │
-  ├────────────┼──────────┼──────────────────┤ │
-  │ 注文の一覧 │ 2,314 ms │  code and more   │ │
-  │            │          │ text than there  │ │
+  │ Name       │   Number │    What it is    │ ┃
+  ├────────────┼──────────┼──────────────────┤ ┃
+  │ 注文の一覧 │ 2,314 ms │  code and more   │ ┃
+  │            │          │ text than there  │ ┃
   │            │          │   is room for    │ ┃
   ├────────────┼──────────┼──────────────────┤ ┃
   │ b          │        1 │       link       │ ┃
@@ -79,12 +82,12 @@
   d: 4                                         ┃
   e: 5                                         ┃
   f: 6                                         ┃
-  g: long words here                           ┃
-  h: 8                                         ┃
-                                               ┃
-  Details                                      ┃
-  ───────                                      ┃
-                                               ┃
+  g: long words here                           │
+  h: 8                                         │
+                                               │
+  Details                                      │
+  ───────                                      │
+                                               │
   ▸ Closed summary                             │
                                                │
   ▾ Open summary                               │
@@ -94,15 +97,13 @@
   │ • item                                     │
                                                │
   Term                                         │
-    What it means, in some more words than fit │
-    on one row.                                │
-                                               │
-                    centered                   │
-                                               │
-  Could not draw this image. Showing its       │
-=== page 3
-  ≡ Files 1    a.md
 
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+
+=== page 3
+                     ‹ a.md ›               1/1
+
+                                               │
   Term                                         │
     What it means, in some more words than fit │
     on one row.                                │
@@ -131,23 +132,22 @@
                                                │
                                                │
                                                │
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
+                                               ┃
                                                │
-                                               │
-                                               │
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
-                                               ┃
+
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+

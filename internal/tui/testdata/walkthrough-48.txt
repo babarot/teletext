@@ -1,5 +1,5 @@
 === page 1
-  ≡ Files 1    a.md
+                     ‹ a.md ›               1/1
 
   ▸ front matter title, owner, updated, tags
 
@@ -46,28 +46,31 @@
   This is how the response time changed. It
   goes up from about 13:10.
 
-  Could not draw this image. Showing its
-  source
-  │ ![How the response time changed](images/la
-=== page 2
-  ≡ Files 1    a.md
 
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+
+=== page 2
+                     ‹ a.md ›               1/1
+
+  goes up from about 13:10.                    │
+                                               │
+  Could not draw this image. Showing its       │
   source                                       │
   │ ![How the response time changed](images/la │
   │ tency.svg)                                 │
                                                │
-  The steps                                    │
-  ─────────                                    │
-                                               │
-  1. Narrow down the time                      │
+  The steps                                    ┃
+  ─────────                                    ┃
+                                               ┃
+  1. Narrow down the time                      ┃
                                                ┃
   --since and --until set the range that is    ┃
   read.                                        ┃
-                                               ┃
-  What to look at                              ┃
-                                               ┃
-  • When it started to be slow                 ┃
-  • Other work that started at the same time   ┃
+                                               │
+  What to look at                              │
+                                               │
+  • When it started to be slow                 │
+  • Other work that started at the same time   │
     • Regular reports                          │
     • A new version being rolled out           │
   • Pages that were not slow                   │
@@ -94,15 +97,18 @@
   │ where = "duration_ms > 800 and path != '/h │
   │ ealth'"   # without the health checks      │
   │ fields = ["time", "request_id", "path", "d │
+
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+
+=== page 3
+                     ‹ a.md ›               1/1
+
+  │ ealth'"   # without the health checks      │
+  │ fields = ["time", "request_id", "path", "d │
   │ uration_ms", "db_ms", "cache"]             │
   │ limit = 200                                │
                                                │
   Written on the command line, it makes a      │
-  rather long line.                            │
-                                               │
-=== page 3
-  ≡ Files 1    a.md
-
   rather long line.                            │
                                                │
   │ # The ten slowest requests from 13:00 to 1 │
@@ -111,22 +117,22 @@
   │ 14:00 --where "duration_ms > 800 and path  │
   │ != '/health'" --sort duration_ms --desc -- │
   │ limit 10 --format table                    │
-  │ kelp web.log --request 7f3a                │
-                                               │
-  One of those it found was this record.       │
-                                               │
-  │ {                                          │
-  │   "time": "13:12:04.218",                  │
-  │   "path": "/orders",                       │
+  │ kelp web.log --request 7f3a                ┃
+                                               ┃
+  One of those it found was this record.       ┃
+                                               ┃
+  │ {                                          ┃
+  │   "time": "13:12:04.218",                  ┃
+  │   "path": "/orders",                       ┃
   │   "duration_ms": 2314,                     │
-  │   "db_ms": 2190,                           ┃
-  │   "cache": false                           ┃
-  │ }                                          ┃
-                                               ┃
-  Nearly all of the time went into reading     ┃
-  data. To make the list, it read the orders   ┃
-  one by one.                                  ┃
-                                               ┃
+  │   "db_ms": 2190,                           │
+  │   "cache": false                           │
+  │ }                                          │
+                                               │
+  Nearly all of the time went into reading     │
+  data. To make the list, it read the orders   │
+  one by one.                                  │
+                                               │
   │ // Read them together. More orders still t │
   │ ake one query.                             │
   │ func (s *Store) Orders(ctx context.Context │
@@ -142,12 +148,6 @@
   This is all that was changed.                │
                                                │
   │ -    for _, id := range ids {              │
-  │ -        orders = append(orders, s.Order(c │
-  │ tx, id))                                   │
-  │ -    }                                     │
-  │ +    orders, err := s.Orders(ctx, ids)     │
-                                               │
-  What came of it                              │
-  ───────────────                              │
-                                               │
-  Before and after, compared under the same    │
+
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+

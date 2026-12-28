@@ -70,7 +70,10 @@ func TestMark(t *testing.T) {
 			}
 			before := x.unmarked()
 			x.pass(markTime)
-			for i, l := range x.lines()[:len(before)-1] { // the last one had the message
+			for i, l := range x.lines() {
+				if i == len(before)-1-x.m.geometry().below { // it had the message
+					continue
+				}
 				if before[i] != l {
 					t.Errorf("%s: the text moved: %q was %q", tt.name, l, before[i])
 				}

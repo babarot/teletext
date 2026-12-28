@@ -207,6 +207,9 @@ func checkScreen(x *world) {
 			x.t.Fatalf("%q is on the screen", r)
 		}
 	}
+	if wrong := besideButtons(x); wrong != "" {
+		x.t.Fatalf("the buttons of a screen of %d by %d: %s", x.m.w, x.m.h, wrong)
+	}
 	if d := x.m.doc(); d.rows != nil && (d.top < 0 || d.top > d.maxTop(x.m)) {
 		x.t.Fatalf("row %d is the first, of at most %d", d.top, d.maxTop(x.m))
 	}

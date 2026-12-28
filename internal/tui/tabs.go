@@ -49,8 +49,11 @@ type (
 	arrowPlace struct{ by int }
 )
 
-// hasTabs reports whether the row is on the screen.
-func (m *model) hasTabs() bool { return m.settings.Tabs.Show == "always" || len(m.docs) > 1 }
+// hasTabs reports whether the row is on the screen. A narrow one always has it, as
+// the title that it is there is the way to the files.
+func (m *model) hasTabs() bool {
+	return m.w < narrow || m.settings.Tabs.Show == "always" || len(m.docs) > 1
+}
 
 func (m *model) beginTabs() {
 	m.tabs.given, m.tabs.sort = slices.Clone(m.docs), "none"
@@ -65,7 +68,9 @@ func (m *model) setTabs() {
 	if m.tabs.pen != m.pen {
 		m.nameTabs()
 	}
-	m.tabs.first, _ = m.seenTabs()
+	if m.w >= narrow { // else it is as it was once there are tabs again
+		m.tabs.first, _ = m.seenTabs()
+	}
 }
 
 // arrange puts the documents in the order that the settings ask for.
@@ -238,6 +243,10 @@ func (m *model) seenTabs() (first, end int) {
 // drawTabs draws the row of tabs.
 func (m *model) drawTabs(v *draw.View) {
 	if !m.hasTabs() || m.h == 0 {
+		return
+	}
+	if m.w < narrow {
+		m.drawTitle(v)
 		return
 	}
 	lead := m.tabLead()

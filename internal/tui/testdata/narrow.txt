@@ -1,0 +1,50 @@
+                     ‹ a.md ›              1/10
+
+  ▸ front matter title, owner, updated, tags
+
+  An example: finding a slow response
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  One day after lunch, people wrote that the
+  page with the orders was slow. This document
+  shows how to get from there to the cause
+  with kelp, in the order it was done. The
+  numbers and names are all made up for the
+  explanation.
+
+  The first thing is to narrow down when it
+  became slow. A day of logs has about 1.2
+  million lines, and nobody finds anything by
+  reading from the top. kelp reads several
+  files in the order of time, so that records
+  in files of their own, such as web.log and
+  db.log, stand next to each other when they
+  happened together.
+
+  次に、遅かった要求を1つ選び、その要求が通っ
+  た場所を順にたどります。The two files do not
+  have to use the same format. どこで時間を
+  使ったかが分かれば、直す場所も決まります。
+
+  Do not decide on a cause beforehand: in the
+  end that is the shortest way.
+
+  The whole way
+  ─────────────
+
+  Could not draw this diagram. Showing its
+  source
+  │ flowchart LR
+  │   A[Narrow down the time] --> B{Slow reque
+  │ sts?}
+  │   B -->|Yes| C[Choose one]
+  │   B -->|No| D[Widen the range]
+  │   C --> E[Follow it]
+  │   D --> E
+
+  This is how the response time changed. It
+  goes up from about 13:10.
+
+
+  ‹    ≡ Files    Outline    Search    ⋯    ›
+

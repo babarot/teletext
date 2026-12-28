@@ -73,8 +73,8 @@ func TestEdit(t *testing.T) {
 		{"added below", src + "New.\n", fmt.Sprintf("Changes loaded (line %d)  ↓ below", strings.Count(src, "\n")+1), nil},
 	} {
 		for _, ends := range []error{nil, Exited(1)} {
-			in(t, 70, 16, src, with(t, "scrollbar", "never"), func(x *world) {
-				for !strings.Contains(x.lines()[1], "Paragraph 19.") {
+			in(t, 70, 20, src, with(t, "scrollbar", "never"), func(x *world) {
+				for !strings.Contains(x.row(0), "Paragraph 19.") {
 					x.keys("j")
 				}
 				x.clickOn("▸ More")
@@ -86,7 +86,7 @@ func TestEdit(t *testing.T) {
 					}
 				}
 				x.keys("e")
-				if !strings.Contains(x.lines()[1], "Paragraph 19.") {
+				if !strings.Contains(x.row(0), "Paragraph 19.") {
 					t.Errorf("%s: another text is read:\n%s", tt.name, x.screen())
 				}
 				says := tt.says

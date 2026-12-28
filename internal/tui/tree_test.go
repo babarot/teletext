@@ -280,7 +280,7 @@ func TestSideNarrow(t *testing.T) {
 		x.hasNot("≡ Files")
 		x.keys("f")
 		x.resize(60, 40)
-		x.has("≡ Files 2")
+		x.has("≡ Files", "1/2")
 		x.hasNot("notes/")
 		if x.m.tree.focus {
 			t.Error("the keys are for a tree that is not there")

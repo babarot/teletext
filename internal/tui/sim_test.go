@@ -25,6 +25,7 @@ import (
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
 	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/keymap"
 )
 
 // sim is a world in which anything happens at any time.
@@ -144,7 +145,7 @@ var steps = []step{
 	{"sort tabs", 1, false, keyOf("s")},
 	{"wheel on tabs", 3, false, func(s *sim) string {
 		b := []tea.MouseButton{tea.MouseWheelUp, tea.MouseWheelDown}[s.r.IntN(2)]
-		if !s.m.hasTabs() {
+		if !s.m.hasTabs() || s.m.w < narrow {
 			return "there are none"
 		}
 		s.send(tea.MouseWheelMsg{Button: b})
@@ -158,7 +159,36 @@ var steps = []step{
 		s.send(tea.WindowSizeMsg{Width: w, Height: h})
 		return fmt.Sprintf("%dx%d", w, h)
 	}},
+	{"turn the phone", 3, false, func(s *sim) string {
+		sizes := [][2]int{{48, 100}, {100, 48}, {71, 20}, {72, 20}, {40, 10}}
+		size := sizes[s.r.IntN(len(sizes))]
+		s.send(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		return fmt.Sprint(size)
+	}},
+	{"command", 4, true, func(s *sim) string {
+		if s.m.over != nil || s.m.inEditor() {
+			return "it cannot be"
+		}
+		defs := keymap.CommandDefs()
+		name := defs[s.r.IntN(len(defs))].Does
+		s.keyNow(":")
+		for _, r := range name {
+			s.send(tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+		s.keyNow("enter")
+		return name
+	}},
+	{"keys", 3, false, keyOf("?")},
+	{"in the keys", 8, false, func(s *sim) string {
+		if s.m.over == nil || s.m.over.kind != keysPopup {
+			return "they are not there"
+		}
+		return keyOf("z", "z", "j", "space", "G", "g", "k")(s)
+	}},
 	{"press", 8, false, func(s *sim) string {
+		if s.m.over != nil && s.m.over.kind == commandsPopup {
+			return "one would not know what it does"
+		}
 		x, y := s.r.IntN(s.m.w), s.r.IntN(s.m.h)
 		places := s.m.screen().Places
 		if len(places) > 0 && s.r.IntN(4) > 0 {
@@ -252,6 +282,9 @@ var steps = []step{
 			return "there is none"
 		}
 		s.mayGo()
+		if s.m.over != nil && s.m.over.kind == commandsPopup {
+			return keyOf("down", "up", "backspace", "esc")(s)
+		}
 		return keyOf("down", "down", "up", "enter", "enter", "left", "right", "right", "backspace", "esc", "ctrl+o", "ctrl+x")(s)
 	}},
 	{"filter", 5, false, func(s *sim) string {
@@ -413,6 +446,9 @@ var tabChecks = []struct {
 		return ""
 	}},
 	{"the chosen tab is seen", func(s *sim) string {
+		if s.m.w < narrow {
+			return "" // it has the title
+		}
 		if s.m.tabs.free || !s.m.hasTabs() || s.m.geometry().w < 14 || s.m.terminal.waits {
 			return ""
 		}
@@ -562,7 +598,7 @@ func (s *sim) searched() string {
 		}
 	}
 	for y, l := range s.m.screen().Lines {
-		if strings.HasPrefix(ansi.Cut(l.Plain(), s.m.geometry().x, s.m.w), " / ") && y == s.m.h-1 {
+		if strings.HasPrefix(ansi.Cut(l.Plain(), s.m.geometry().x, s.m.w), " / ") && y == s.m.h-s.m.geometry().below {
 			return ""
 		}
 	}
@@ -720,7 +756,7 @@ func (s *sim) anew() string {
 
 // besidePanel are the steps that the panel of the settings does not get, and
 // that leave the sample where it is.
-var besidePanel = []string{"size", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "edit", "add lines", "save", "lose", "close", "back", "time"}
+var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "edit", "add lines", "save", "lose", "close", "back", "time"}
 
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
@@ -799,6 +835,7 @@ func simulate(t *testing.T, seed int, open []string) {
 	}, func(x *world) {
 		s.world, s.all = x, steps
 		x.hushes = func() time.Duration { return time.Duration(s.hush.Load()) }
+		x.m.actions[keymap.Quit] = func(*model) tea.Cmd { return nil } // the list of commands has it
 		s.follow()
 		defer func() {
 			if x.t.Failed() {

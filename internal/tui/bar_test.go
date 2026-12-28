@@ -295,7 +295,7 @@ func TestBarWhile(t *testing.T) {
 		// To take it and not to move it keeps what is read
 		x.resize(50, 20)
 		held := d.held
-		x.mouse("down", 1+slices.Index([]rune(func() string { x.m.bar.left = 1; s, _ := column(x); return s }()), '┃'))
+		x.mouse("down", x.m.geometry().above+slices.Index([]rune(func() string { x.m.bar.left = 1; s, _ := column(x); return s }()), '┃'))
 		if d.held != held {
 			t.Error("what was read is forgotten")
 		}

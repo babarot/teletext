@@ -59,7 +59,7 @@ func TestReload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			in(t, 70, 16, src, with(t, "code.wrap", false), func(x *world) {
 				d := x.m.doc()
-				for !strings.Contains(x.lines()[1], "Paragraph 19.") {
+				for !strings.Contains(x.row(0), "Paragraph 19.") {
 					x.keys("j")
 				}
 				x.clickOn("▸ More")
@@ -69,7 +69,7 @@ func TestReload(t *testing.T) {
 				key, off := first(x)
 				was, code := x.screen(), d.code
 				x.changes(tt.now)
-				if !strings.Contains(x.lines()[1], "Paragraph 19.") || !reads(x, key, off) {
+				if !strings.Contains(x.row(0), "Paragraph 19.") || !reads(x, key, off) {
 					t.Errorf("another text is read:\n%s", x.screen())
 				}
 				x.has("Hidden words.", "‹", tt.says+"\n")
@@ -97,11 +97,11 @@ func TestReloadOfWhatIsRead(t *testing.T) {
 		strings.Replace(src, "Paragraph 19.", "Before.\n\nParagraph 19.\n\nAfter.", 1): "Paragraph 19.",
 	} {
 		in(t, 70, 16, src, nil, func(x *world) {
-			for !strings.Contains(x.lines()[1], "Paragraph 19.") {
+			for !strings.Contains(x.row(0), "Paragraph 19.") {
 				x.keys("j")
 			}
 			x.changes(now)
-			if !strings.Contains(x.lines()[1], want) {
+			if !strings.Contains(x.row(0), want) {
 				t.Errorf("%s is not the first:\n%s", want, x.screen())
 			}
 		})
@@ -125,10 +125,10 @@ func TestReloadBeforeWhatIsRead(t *testing.T) {
 			in(t, 70, 16, tt.src, with(t, "code.frame", "none", "scrollbar", "never"), func(x *world) {
 				d := x.m.doc()
 				want := strings.TrimSpace(tt.at)
-				for !strings.Contains(x.lines()[1], want) {
+				for !strings.Contains(x.row(0), want) {
 					x.keys("j")
 				}
-				row := x.lines()[1]
+				row := x.row(0)
 				follows := x.lines()[2:12]
 				var more strings.Builder
 				for i := range n {
@@ -136,7 +136,7 @@ func TestReloadBeforeWhatIsRead(t *testing.T) {
 				}
 				was := d.top
 				x.changes(strings.Replace(tt.src, tt.at, more.String()+tt.at, 1))
-				if !strings.Contains(x.lines()[1], want) || d.top <= was {
+				if !strings.Contains(x.row(0), want) || d.top <= was {
 					t.Errorf("%d more: %q was the first:\n%s", n, row, x.screen())
 				}
 				if !slices.Equal(x.unmarked()[2:12], follows) {
@@ -164,7 +164,7 @@ func TestReloadInSeveralPlaces(t *testing.T) {
 		{table.String(), "| row %d |", "| new | x |\n", "row 50 "},
 	} {
 		in(t, 70, 16, tt.src, with(t, "scrollbar", "never"), func(x *world) {
-			for !strings.Contains(x.lines()[1], cmp.Or(tt.at, "Sentence 50 ")) {
+			for !strings.Contains(x.row(0), cmp.Or(tt.at, "Sentence 50 ")) {
 				x.keys("j")
 			}
 			if tt.at == "" {
@@ -204,7 +204,7 @@ func TestReloadAtTheEnds(t *testing.T) {
 	src := story(40)
 	in(t, 70, 16, src, nil, func(x *world) {
 		x.changes("Before all.\n\n" + src)
-		if !strings.Contains(x.lines()[1], "Before all.") {
+		if !strings.Contains(x.row(0), "Before all.") {
 			t.Errorf("not at the start:\n%s", x.screen())
 		}
 		x.keys("G")
@@ -231,7 +231,7 @@ func TestEmptied(t *testing.T) {
 	src := story(40)
 	for _, now := range []string{src, "New.\n\n" + src} {
 		in(t, 70, 16, src, with(t, "code.wrap", false), func(x *world) {
-			for !strings.Contains(x.lines()[1], "Paragraph 19.") {
+			for !strings.Contains(x.row(0), "Paragraph 19.") {
 				x.keys("j")
 			}
 			x.clickOn("▸ More")
@@ -343,12 +343,12 @@ var (
 // TestGone has the file be taken away and come back.
 func TestGone(t *testing.T) {
 	src := story(40)
-	in(t, 70, 16, src, nil, func(x *world) {
+	in(t, 70, 20, src, nil, func(x *world) {
 		d := x.m.doc()
 		x.keys("space")
 		x.pass(2 * barTime)
 		// The label that tells of it stands above the text
-		read := func() string { return strings.Join(x.lines()[1:], "\n") }
+		read := func() string { return strings.Join(x.lines()[x.m.geometry().above:], "\n") }
 		was := read()
 		x.disk.lose(errGone)
 		x.pass(400 * time.Millisecond)
@@ -365,8 +365,8 @@ func TestGone(t *testing.T) {
 		x.pass(time.Hour)
 		x.keys("j", "k") // one can go on reading
 		x.pass(2 * barTime)
-		x.resize(60, 16)
-		x.resize(70, 16)
+		x.resize(60, 20)
+		x.resize(70, 20)
 		if read() != was {
 			t.Errorf("without the file the screen is\n%s", x.screen())
 		}
@@ -443,16 +443,16 @@ func TestComes(t *testing.T) {
 		x.has("File not found: a.md")
 		x.disk.back()
 		x.pass(aSecond)
-		if !strings.Contains(x.lines()[1], "Late") {
+		if !strings.Contains(x.row(0), "Late") {
 			t.Errorf("not at the heading:\n%s", x.screen())
 		}
-		x.hasNot("File")
+		x.hasNot("File not", "File is")
 	})
 }
 
 // TestHalfWritten does not show what is still being written.
 func TestHalfWritten(t *testing.T) {
-	in(t, 70, 16, "one\n", nil, func(x *world) {
+	in(t, 70, 20, "one\n", nil, func(x *world) {
 		var src strings.Builder
 		for i := range 30 {
 			fmt.Fprintf(&src, "Part %d.\n\n", i)
@@ -473,7 +473,7 @@ func TestHalfWritten(t *testing.T) {
 		x.has("two and more")
 	})
 	// The first one is shown, and then the whole
-	in(t, 70, 16, "one and two\n", func(s setup) { s.world.disk.torn = true }, func(x *world) {
+	in(t, 70, 20, "one and two\n", func(s setup) { s.world.disk.torn = true }, func(x *world) {
 		x.has("one")
 		x.hasNot("two")
 		x.pass(aSecond)
@@ -543,7 +543,7 @@ func TestWhileReloading(t *testing.T) {
 			t.Run(fmt.Sprint(name, " ", laying), func(t *testing.T) {
 				in(t, 70, 16, src, with(t, "code.wrap", false), func(x *world) {
 					d := x.m.doc()
-					for !strings.Contains(x.lines()[1], "Paragraph 19.") {
+					for !strings.Contains(x.row(0), "Paragraph 19.") {
 						x.keys("j")
 					}
 					// The read takes a second, and what is laid out is held back
@@ -654,7 +654,7 @@ func TestVersionsInARow(t *testing.T) {
 		src := story(40)
 		in(t, 70, 16, src, nil, func(x *world) {
 			d := x.m.doc()
-			for !strings.Contains(x.lines()[1], "Paragraph 9.") {
+			for !strings.Contains(x.row(0), "Paragraph 9.") {
 				x.keys("j")
 			}
 			x.keys("O")
@@ -674,7 +674,7 @@ func TestVersionsInARow(t *testing.T) {
 			if d.doc.Source() != src || d.next != nil || d.plan != x.m.plan() {
 				t.Errorf("it stopped at %.60q", d.doc.Source())
 			}
-			if l := x.lines(); !strings.Contains(l[1], "Paragraph 9.") || !strings.Contains(l[3], "Paragraph 10.") {
+			if !strings.Contains(x.row(0), "Paragraph 9.") || !strings.Contains(x.row(2), "Paragraph 10.") {
 				t.Errorf("another text is read:\n%s", x.screen())
 			}
 			for b := range d.doc.All() {

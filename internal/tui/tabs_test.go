@@ -175,7 +175,7 @@ func TestTabRowMoves(t *testing.T) {
 				t.Errorf("the chosen one is not seen: %q", row())
 			}
 		}
-		x.resize(38, 20)
+		x.resize(72, 20)
 		if x.chosen() != "file-number-10.md" {
 			t.Errorf("the chosen one is not seen: %q", row())
 		}
@@ -199,7 +199,7 @@ func TestTabRowWidths(t *testing.T) {
 						t.Fatalf("on %d columns %+v is a place", w, p)
 					}
 				}
-				if w >= 14 && x.chosen() == "" {
+				if w >= narrow && x.chosen() == "" {
 					t.Fatalf("on %d columns the chosen one is not seen: %q", w, x.lines()[0])
 				}
 			}

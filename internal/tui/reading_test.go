@@ -224,12 +224,12 @@ func TestFold(t *testing.T) {
 	in(t, 60, 20, src, nil, func(x *world) {
 		x.keys("O")
 		d := x.m.doc()
-		for !strings.Contains(x.lines()[1], "deep") {
+		for !strings.Contains(x.row(0), "deep") {
 			x.keys("j")
 		}
 		was := d.top
 		x.keys("C")
-		if !strings.Contains(x.lines()[1], "▸ first") {
+		if !strings.Contains(x.row(0), "▸ first") {
 			t.Errorf("not at the summary:\n%s", x.screen())
 		}
 		x.keys("O")
@@ -239,7 +239,7 @@ func TestFold(t *testing.T) {
 		// But a press opens what is seen, and leaves it where it is
 		x.keys("C")
 		x.clickOn("▸ first")
-		if !strings.Contains(x.lines()[1], "▾ first") {
+		if !strings.Contains(x.row(0), "▾ first") {
 			t.Errorf("the press moved the summary:\n%s", x.screen())
 		}
 	})
@@ -264,7 +264,7 @@ func TestScroll(t *testing.T) {
 	for i := range 100 {
 		fmt.Fprintf(&b, "%d. item\n", i+1)
 	}
-	in(t, 60, 21, b.String(), with(t, "end_space", false), func(x *world) {
+	in(t, 60, 25, b.String(), with(t, "end_space", false), func(x *world) {
 		d := x.m.doc()
 		for _, tt := range []struct {
 			do   func()
@@ -289,12 +289,12 @@ func TestScroll(t *testing.T) {
 			}
 		}
 	})
-	in(t, 60, 21, b.String(), nil, func(x *world) {
+	in(t, 60, 25, b.String(), nil, func(x *world) {
 		if x.keys("G"); x.m.doc().top != 90 { // half of the screen is blank
 			t.Errorf("row %d is the first at the end", x.m.doc().top)
 		}
 	})
-	in(t, 60, 21, "a\n", nil, func(x *world) {
+	in(t, 60, 25, "a\n", nil, func(x *world) {
 		if x.keys("G", "j"); x.m.doc().top != 0 {
 			t.Error("a document that is all there scrolls")
 		}
@@ -308,7 +308,7 @@ func TestHeadings(t *testing.T) {
 		for _, tt := range []struct{ key, want string }{
 			{"]", "Two"}, {"]", "Three"}, {"]", "Three"}, {"[", "Two"}, {"[", "One"}, {"[", "One"},
 		} {
-			if x.keys(tt.key); !strings.Contains(x.lines()[1], tt.want) {
+			if x.keys(tt.key); !strings.Contains(x.row(0), tt.want) {
 				t.Errorf("%s is not at %s:\n%s", tt.key, tt.want, x.screen())
 			}
 		}
@@ -317,11 +317,11 @@ func TestHeadings(t *testing.T) {
 		return func(s setup) { s.options.Sources[0].Heading = heading }
 	}
 	in(t, 60, 20, src, at("hidden"), func(x *world) {
-		if !strings.Contains(x.lines()[1], "Hidden") {
+		if !strings.Contains(x.row(0), "Hidden") {
 			t.Errorf("not at the heading:\n%s", x.screen())
 		}
 		x.resize(40, 20)
-		if !strings.Contains(x.lines()[1], "Hidden") {
+		if !strings.Contains(x.row(0), "Hidden") {
 			t.Errorf("not at the heading on a smaller screen:\n%s", x.screen())
 		}
 	})

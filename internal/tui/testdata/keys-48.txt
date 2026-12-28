@@ -1,4 +1,4 @@
-  ≡ Files 2    a.md    b.md
+                     ‹ a.md ›               1/2
 
 
   Paragraph 0.
@@ -42,7 +42,7 @@
 │                                              │
 │ z unfold all   Esc close                     │
 ╰──────────────────────────────────────────────╯
-  ≡ Files 2    a.md    b.md
+                     ‹ a.md ›               1/2
 
 
   Paragraph 0.
@@ -86,7 +86,7 @@
 │                     toggle                   │
 │ z fold all   Esc close                       │
 ╰──────────────────────────────────────────────╯
-  ≡ Files 2    a.md    b.md
+                     ‹ a.md ›               1/2
 
 
   Paragraph 0.

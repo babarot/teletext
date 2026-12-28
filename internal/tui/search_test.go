@@ -39,7 +39,7 @@ func (x *world) matches() (current, all string) {
 // bottom is the last line of the screen, with one space where there are more.
 func (x *world) bottom() string {
 	l := x.lines()
-	return strings.Join(strings.Fields(l[len(l)-1]), " ")
+	return strings.Join(strings.Fields(l[len(l)-max(x.m.geometry().below, 1)]), " ")
 }
 
 // top is the first row of the text that has any.
@@ -172,8 +172,8 @@ func TestSearchLooks(t *testing.T) {
 			x.m.say(text.Const("A message"))
 			out.WriteString(x.screen() + "\n")
 			x.types(strings.Repeat("long ", 40))
-			out.WriteString(x.lines()[9] + "\n")
-			if c := x.m.View().Cursor; c == nil || c.Y != 9 || c.X >= w {
+			out.WriteString(x.lines()[10-x.m.geometry().below] + "\n")
+			if c := x.m.View().Cursor; c == nil || c.Y != 10-x.m.geometry().below || c.X >= w {
 				t.Errorf("width %d: the cursor is at %+v", w, c)
 			}
 		})
