@@ -52,9 +52,14 @@ func (l Line) with(r Run, width int) Line {
 }
 
 // Blank is w empty cells.
-func Blank(w int, ground color.Color) Line {
-	w = max(w, 0)
-	return Line{}.with(Run{text.Const(" ").Repeat(w), Style{Ground: ground}}, w)
+func Blank(w int, ground color.Color) Line { return Line{}.blank(w, ground) }
+
+// blank is l with w empty cells after it.
+func (l Line) blank(w int, ground color.Color) Line {
+	if w <= 0 {
+		return l
+	}
+	return l.with(Run{text.Const(" ").Repeat(w), Style{Ground: ground}}, w)
 }
 
 // Join puts lines one after another in one row.
@@ -119,14 +124,14 @@ func (p Pen) cells(l Line, from, to int) Line {
 		if at+wide > from {
 			ground = r.Ground
 			part := p.Part(r.Text, max(from-at, 0), to-at)
-			out = Join(out, Blank(part.Lead, ground))
+			out = out.blank(part.Lead, ground)
 			out = out.with(Run{r.Text.Slice(part.Start, part.End), r.Style}, part.Width)
 			// What a character was cut in half of
-			out = Join(out, Blank(min(at+wide, to)-from-out.width, ground))
+			out = out.blank(min(at+wide, to)-from-out.width, ground)
 		}
 		at += wide
 	}
-	return Join(out, Blank(to-from-out.width, ground))
+	return out.blank(to-from-out.width, ground)
 }
 
 // Width is how many cells l takes.
