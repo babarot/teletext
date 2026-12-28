@@ -1,7 +1,10 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,6 +12,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/babarot/teletext/internal/picture/render"
 )
 
 const (
@@ -168,4 +173,76 @@ func TestProgramPicturesOfAnotherFile(t *testing.T) {
 	p.until("the image is there", func() bool { return p.sent() == 1 })
 	p.types("q")
 	p.ends(0)
+}
+
+// lookupsEnv has the test binary be a teletext that writes the names of the
+// servers that it looks for into a file, and finds none.
+const lookupsEnv = "TELETEXT_TEST_LOOKUPS"
+
+// asOffline does not return when the test binary is to be that.
+func asOffline() {
+	path, ok := os.LookupEnv(lookupsEnv)
+	if !ok {
+		return
+	}
+	if viewer := os.Getenv(render.Env); viewer != "" {
+		os.Exit(render.Main(viewer))
+	}
+	net.DefaultResolver = &net.Resolver{PreferGo: true, Dial: func(context.Context, string, string) (net.Conn, error) {
+		f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // of the test
+		if err == nil {
+			_, err = f.WriteString("looked for a server\n")
+			_ = f.Close()
+		}
+		return nil, errors.Join(errors.New("offline"), err)
+	}}
+	os.Exit(Build{}.Run(os.Args[1:], os.Environ(), os.Stdin, os.Stdout, os.Stderr))
+}
+
+// TestProgramNoRemoteImages has a flag keep the program from the network, though
+// the config file allows it. The same without the flag shows that a try to get
+// an image is noticed, whether or not the screen tells of it.
+func TestProgramNoRemoteImages(t *testing.T) {
+	t.Parallel()
+	const config = ".config/teletext/config.toml"
+	const off, tried = "Images from the web are turned off (images.remote)", "Could not reach the server"
+	start := func(args ...string) (p *program, looked func() bool) {
+		home := t.TempDir()
+		path := filepath.Join(home, "lookups")
+		p = open(t, opening{home: home, images: true, lookups: path, args: append(args, "a.md"), files: map[string]string{
+			config: "[images]\nremote = true\n",
+			"a.md": "![](http://a.invalid/a.png)\n\n<img src=\"https://b.invalid/b.png\">\n\n" +
+				"<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://c.invalid/c.png\"><img src=\"https://d.invalid/d.png\"></picture>\n",
+		}})
+		return p, func() bool { _, err := os.Stat(path); return err == nil }
+	}
+	says := func(p *program, what string) {
+		t.Helper()
+		p.until(fmt.Sprintf("%q is there for each image", what), func() bool { return strings.Count(p.screen(), what) == 3 })
+	}
+
+	p, looked := start()
+	says(p, tried)
+	p.types("q")
+	p.ends(0)
+	if !looked() {
+		t.Fatal("it is not noticed that a server is looked for")
+	}
+
+	p, looked = start("--no-remote-images")
+	says(p, off)
+	p.types(",")
+	p.wants("1 setting not saved")
+	p.types("s")
+	p.wants("Saved 1 setting")
+	if src, err := os.ReadFile(filepath.Join(p.home, config)); err != nil || string(src) != "[images]\nremote = false\n" {
+		t.Errorf("saved is %q, %v", src, err)
+	}
+	p.types("\x1b")
+	says(p, off)
+	p.types("q")
+	p.ends(0)
+	if looked() {
+		t.Error("a server was looked for")
+	}
 }

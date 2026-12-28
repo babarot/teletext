@@ -31,6 +31,7 @@ func TestRun(t *testing.T) {
 		{"width", []string{"--width", "full", "app.go"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
 		{"wrong theme before a missing file", []string{"-t", "nrod", "nope.md"}, 2, "", "teletext: --theme: no theme is called \"nrod\", did you mean nord?\n"},
 		{"empty theme", []string{"--theme=", "app.go"}, 2, "", "teletext: --theme: no name is given\n"},
+		{"no images from the web", []string{"--no-remote-images", "app.go"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
 		{"no config", []string{"--config", "nope.toml", "app.go"}, 1, "", "teletext: --config: \"nope.toml\" is not there\n"},
 		{"nowhere to listen", []string{"--socket", "/nonexistent/s", "app.go"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
 		{"open nothing", []string{"open", "--socket", "/nonexistent/s"}, 2, "", "teletext: open takes one file\n"},
@@ -65,15 +66,26 @@ func TestHelp(t *testing.T) {
 		"teletext reads Markdown in the terminal",
 		"Usage:\n  teletext [flags] <file>[#heading]...\n  <command> | teletext [flags]\n",
 		"  config      check, show or edit the config file, and list the settings\n",
-		"      --config string   path to the config file\n                        (default \"~/.config/teletext/config.toml\")\n",
+		"      --config string      path to the config file\n                           (default \"~/.config/teletext/config.toml\")\n",
 		"  open        open a file in a viewer that is already running\n",
-		"      --socket string   listen here for teletext open\n",
-		"-h, --help            help for teletext",
-		"-v, --version         print the version and revision",
-		"-w, --width int       widest the text may be, in columns, or full (default 100)",
+		"      --no-remote-images   do not fetch images from the web\n",
+		"      --socket string      listen here for teletext open\n",
+		"-h, --help               help for teletext",
+		"-v, --version            print the version and revision",
+		"-w, --width int          widest the text may be, in columns, or full (default 100)",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("the help has no %q:\n%s", want, stdout)
+		}
+	}
+	const end = "or full (default 100)\n\nFiles are read again when they change. In the viewer, press , to change how\nit looks and ? for all keys.\n"
+	if !strings.HasSuffix(stdout, end) {
+		t.Errorf("the help does not end with %q:\n%s", end, stdout)
+	}
+	// Those that have commands of their own say how to go on
+	for _, name := range []string{"config", "completion"} {
+		if _, stdout, _ := call(name, "--help"); !strings.HasSuffix(stdout, "\n\nUse \"teletext "+name+" [command] --help\" for more information about a command.\n") {
+			t.Errorf("the help of %s ends another way:\n%s", name, stdout)
 		}
 	}
 }

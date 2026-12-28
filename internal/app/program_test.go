@@ -40,6 +40,7 @@ var build = sync.OnceValues(func() (string, error) {
 
 func TestMain(m *testing.M) {
 	asRelease()
+	asOffline()
 	code := m.Run()
 	if path, err := build(); err == nil {
 		_ = os.RemoveAll(filepath.Dir(path))
@@ -77,6 +78,8 @@ type opening struct {
 	// hub has it be a release of this version, with a site for GitHub.
 	hub     *hub
 	version string
+	// lookups has it be offline, and is the file that tells of what it looks for.
+	lookups string
 	w, h    int // of the terminal, or that of most
 }
 
@@ -114,6 +117,12 @@ func open(t testing.TB, o opening) *program {
 	if o.hub != nil {
 		p.cmd.Path = o.hub.self
 		p.cmd.Env = append(p.cmd.Env, releaseEnv+"="+o.version+" "+o.hub.URL, "HTTP_PROXY="+o.hub.proxy, "HTTPS_PROXY="+o.hub.proxy)
+	}
+	if o.lookups != "" {
+		if p.cmd.Path, err = os.Executable(); err != nil {
+			t.Fatal(err)
+		}
+		p.cmd.Env = append(p.cmd.Env, lookupsEnv+"="+o.lookups)
 	}
 	if o.editor != "" {
 		bin := filepath.Join(o.home, "bin")
@@ -633,7 +642,7 @@ func TestProgramDoesNotStart(t *testing.T) {
 		{[]string{"nope.md"}, 1, "teletext: File not found: nope.md"},
 		{[]string{"-t", "nope", "nope.md"}, 2, `teletext: --theme: no theme is called "nope"`},
 	} {
-		p := open(t, opening{args: tt.args})
+		p := open(t, opening{args: tt.args, w: 100, h: 50}) // the help is longer than most
 		if got := p.code(); got != tt.code {
 			t.Errorf("%q ended with %d, want %d", tt.args, got, tt.code)
 		}

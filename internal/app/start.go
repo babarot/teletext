@@ -35,9 +35,10 @@ var errNoScreen = errors.New("the output is not a terminal, and teletext has now
 // view are the flags of how documents look this time, and of who else may open
 // them.
 type view struct {
-	theme  string
-	width  widthFlag
-	socket string
+	theme    string
+	width    widthFlag
+	noRemote bool // no images from the web
+	socket   string
 }
 
 // widthFlag is a value of text.width.
@@ -72,6 +73,11 @@ func (v view) try(l *config.Live) error {
 	}
 	if v.width.set {
 		if err := set("text.width", v.width.value); err != nil {
+			return err
+		}
+	}
+	if v.noRemote {
+		if err := set("images.remote", false); err != nil {
 			return err
 		}
 	}
