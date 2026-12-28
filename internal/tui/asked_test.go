@@ -337,6 +337,43 @@ func TestAskedMeanwhile(t *testing.T) {
 	}
 }
 
+// TestAskedAtOnce opens a file as soon as nothing keeps it, also where that ends
+// only by what comes of a message, and not by the message itself.
+func TestAskedAtOnce(t *testing.T) {
+	choose := func(x *world) {
+		x.send(tea.MouseClickMsg{X: 30, Y: 5, Button: tea.MouseLeft})
+		x.send(tea.MouseMotionMsg{X: 50, Y: 8, Button: tea.MouseLeft})
+	}
+	for _, tt := range []struct {
+		name  string
+		width int
+		begin func(*world)
+		to    int
+		still bool
+	}{
+		{"a selection there is no room for", 100, choose, 60, false},
+		{"the edge of files there is no room for", 100, func(x *world) {
+			x.send(tea.MouseClickMsg{X: x.m.geometry().x - 1, Y: 9, Button: tea.MouseLeft})
+		}, 60, false},
+		{"a selection that goes on", 100, choose, 90, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			in(t, tt.width, 20, far(), all(with(t, "files.view", "sidebar"), calling("b.md", "# B\n", "c.md", "# C\n")), func(x *world) {
+				tt.begin(x)
+				x.asks("/k/b.md", "", "/k/c.md", "")
+				x.settle()
+				if !x.m.engaged() || len(x.m.asked.wait) != 2 {
+					t.Fatalf("%d wait", len(x.m.asked.wait))
+				}
+				x.send(tea.WindowSizeMsg{Width: tt.to, Height: 20})
+				if x.m.engaged() != tt.still || (len(x.m.asked.wait) > 0) != tt.still {
+					t.Errorf("%d wait right after that, and what keeps them: %v", len(x.m.asked.wait), x.m.engaged())
+				}
+			})
+		})
+	}
+}
+
 func TestAskedInEditor(t *testing.T) {
 	in(t, 100, 20, far(), calling("b.md", "# B\n"), func(x *world) {
 		x.hushes = func() time.Duration { return 100 * time.Millisecond }

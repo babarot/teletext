@@ -134,7 +134,19 @@ func (m *model) Init() tea.Cmd {
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	defer guard(m.log)
 	began := time.Now()
-	cmd := tea.Batch(m.takeBack(), m.take(msg))
+	cmd := tea.Batch(m.takeBack(), m.take(msg), m.after())
+	if len(m.asked.wait) > 0 && !m.engaged() { // what kept them went only then
+		cmd = tea.Batch(cmd, m.after())
+	}
+	if _, ok := msg.(drawnMsg); ok {
+		m.pictures.pace.update(began)
+	}
+	return m, cmd
+}
+
+// after is called after everything that happens, and has the rest follow it. To
+// call it again changes nothing.
+func (m *model) after() tea.Cmd {
 	sample := tea.Batch(m.setSample(), m.openAsked())
 	m.arrive()
 	m.takeAim()
@@ -142,11 +154,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	asks := m.askNews()
 	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
-	if _, ok := msg.(drawnMsg); ok {
-		m.pictures.pace.update(began)
-	}
-	return m, cmd
+	return tea.Batch(sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
 }
 
 // take takes a message in.
