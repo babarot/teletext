@@ -70,6 +70,8 @@ func TestHelp(t *testing.T) {
 		"  open        open a file in a viewer that is already running\n",
 		"      --no-remote-images   do not fetch images from the web\n",
 		"      --socket string      listen here for teletext open\n",
+		"Examples:\n  teletext README.md               open a file\n",
+		"\n  gh pr view 12 --json body -q .body | teletext\n                                   read standard input\n",
 		"-h, --help               help for teletext",
 		"-v, --version            print the version and revision",
 		"-w, --width int          widest the text may be, in columns, or full (default 100)",
@@ -81,6 +83,9 @@ func TestHelp(t *testing.T) {
 	const end = "or full (default 100)\n\nFiles are read again when they change. In the viewer, press , to change how\nit looks and ? for all keys.\n"
 	if !strings.HasSuffix(stdout, end) {
 		t.Errorf("the help does not end with %q:\n%s", end, stdout)
+	}
+	if _, stdout, _ := call("open", "--help"); !strings.Contains(stdout, "Examples:\n  teletext --socket /tmp/notes.sock index.md        start a viewer\n  teletext open ") {
+		t.Errorf("the help of open has other examples:\n%s", stdout)
 	}
 	// Those that have commands of their own say how to go on
 	for _, name := range []string{"config", "completion"} {

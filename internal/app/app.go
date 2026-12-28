@@ -93,12 +93,12 @@ func newRootCommand(b Build, env xdg.Env, stdin io.Reader) *cobra.Command {
 		Use: "teletext [flags] <file>[#heading]...",
 		Long: `teletext reads Markdown in the terminal, one tab per file, with Mermaid
 diagrams, math and images drawn in place.`,
-		Example: `  tt README.md                  open a file
-  tt README.md docs/*.md        open several, each in a tab
-  tt README.md#install          open at a heading
-  gh pr view 12 --json body -q .body | tt
-                                read standard input
-  tt --theme nord README.md     use another theme this time`,
+		Example: `  teletext README.md               open a file
+  teletext README.md docs/*.md     open several, each in a tab
+  teletext README.md#install       open at a heading
+  gh pr view 12 --json body -q .body | teletext
+                                   read standard input
+  teletext --theme nord README.md  use another theme this time`,
 		Version:       version.String(),
 		Args:          cobra.ArbitraryArgs,
 		SilenceErrors: true,

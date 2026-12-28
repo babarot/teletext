@@ -35,8 +35,8 @@ func newOpenCommand() *cobra.Command {
 		Long: `Open a file in a viewer that was started with --socket <path>. A file that is
 open there keeps its place, unless a heading is given. While the viewer is in the
 middle of something, such as a search, the file comes after that.`,
-		Example: `  tt --socket /tmp/tt.sock index.md             start a viewer
-  teletext open --socket /tmp/tt.sock notes.md  open a file in it`,
+		Example: `  teletext --socket /tmp/notes.sock index.md        start a viewer
+  teletext open --socket /tmp/notes.sock answer.md  open a file in it`,
 		DisableFlagsInUseLine: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			switch {
