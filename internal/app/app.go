@@ -91,8 +91,8 @@ func newRootCommand(b Build, env xdg.Env, stdin io.Reader) *cobra.Command {
 	root := &cobra.Command{
 		// The name stays the same when it is run by another, such as a link
 		Use: "teletext [flags] <file>[#heading]...",
-		Long: `teletext reads Markdown in the terminal, one tab per file, with Mermaid
-diagrams, math and images drawn in place.`,
+		Long: `teletext is a Markdown viewer for the terminal, with tabs, Mermaid diagrams,
+math and images.`,
 		Example: `  teletext README.md               open a file
   teletext README.md docs/*.md     open several, each in a tab
   teletext README.md#install       open at a heading

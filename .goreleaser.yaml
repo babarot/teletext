@@ -60,7 +60,7 @@ brews:
       name: homebrew-tap
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     homepage: https://github.com/babarot/teletext
-    description: Read Markdown in the terminal, one tab per file, with Mermaid diagrams, math and images drawn in place
+    description: Markdown viewer for the terminal, with tabs, Mermaid diagrams, math and images
     license: MIT
     url_template: "https://github.com/babarot/teletext/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     install: |
@@ -77,7 +77,7 @@ nix:
       name: nur-packages
       token: "{{ .Env.NUR_GITHUB_TOKEN }}"
     homepage: https://github.com/babarot/teletext
-    description: Read Markdown in the terminal, one tab per file, with Mermaid diagrams, math and images drawn in place
+    description: Markdown viewer for the terminal, with tabs, Mermaid diagrams, math and images
     license: mit
     main_program: teletext
     extra_install: |-

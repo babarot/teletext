@@ -1,6 +1,6 @@
 # teletext
 
-Read Markdown in the terminal, one tab per file, with Mermaid diagrams, math and images drawn in place.
+A Markdown viewer for the terminal, with tabs, Mermaid diagrams, math and images.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/demo/read-light.gif">

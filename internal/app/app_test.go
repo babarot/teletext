@@ -63,7 +63,7 @@ func TestHelp(t *testing.T) {
 		t.Errorf("the help has a command for the help:\n%s", stdout)
 	}
 	for _, want := range []string{
-		"teletext reads Markdown in the terminal",
+		"teletext is a Markdown viewer for the terminal, with tabs, Mermaid diagrams,\nmath and images.\n",
 		"Usage:\n  teletext [flags] <file>[#heading]...\n  <command> | teletext [flags]\n",
 		"  config      check, show or edit the config file, and list the settings\n",
 		"      --config string      path to the config file\n                           (default \"~/.config/teletext/config.toml\")\n",

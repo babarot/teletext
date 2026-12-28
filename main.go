@@ -1,4 +1,4 @@
-// teletext reads Markdown in the terminal.
+// teletext is a Markdown viewer for the terminal.
 package main
 
 import (
