@@ -281,7 +281,7 @@ func (f *fileList) update() tea.Cmd {
 	f.set()
 	var want []string
 	for _, d := range m.docs {
-		if d.doc == nil && d.err == nil && d.src.Look != nil && d != m.shown {
+		if !d.had() && d.err == nil && d.src.Look != nil && d != m.shown {
 			want = append(want, d.src.Path)
 		}
 	}
@@ -430,6 +430,9 @@ func (d *document) baseName() text.Line {
 func (m *model) headingOf(d *document) text.Line {
 	if d.doc != nil {
 		return headingOf(d.doc)
+	}
+	if d.away != nil {
+		return d.away.heading
 	}
 	return m.shelf.heads[d.src.Path].line
 }

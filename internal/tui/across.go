@@ -174,7 +174,7 @@ func (d *document) moveOn(m *model, b *been, forward bool) {
 
 // sameAs reports whether two places are known to be the same.
 func (b *been) sameAs(o *been) bool {
-	return b.src.Path == o.src.Path && b.whole && o.whole && b.text == o.text && b.held == o.held
+	return b.src.Path == o.src.Path && b.whole && o.whole && b.seed() == o.seed() && b.held == o.held
 }
 
 // closes is called when a document has lost its tab. What it says may be nowhere

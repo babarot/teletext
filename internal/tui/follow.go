@@ -256,7 +256,7 @@ func (m *model) onPath(msg pathMsg) tea.Cmd {
 
 // onlyHere reports whether what the document says is nowhere else, and too much
 // to be kept in the history.
-func (d *document) onlyHere() bool { return d.lostIt() && len(d.doc.Source()) > mostText }
+func (d *document) onlyHere() bool { return d.lostIt() && len(d.seed().Source) > mostText }
 
 // goTab goes to a document that is open, and there to a heading.
 func (m *model) goTab(d *document, heading string) tea.Cmd {

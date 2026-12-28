@@ -72,6 +72,8 @@ func (m *model) choose(d *document) tea.Cmd {
 // back. That it is d that is shown is what change does.
 func (m *model) bring(d *document, change func()) tea.Cmd {
 	was := m.doc()
+	m.leaves++
+	was.left = m.leaves
 	m.endSearch()
 	m.unpick()
 	m.stopFollowing()
@@ -233,7 +235,7 @@ func (m *model) arrive() {
 		d.unsure = true
 		m.show()
 	case waits || d.laying != nil:
-	case d.rows != nil && d.plan == m.plan(), d.doc == nil && d.err != nil:
+	case d.rows != nil && d.plan == m.plan(), !d.had() && d.err != nil:
 		m.show()
 	}
 }
@@ -273,7 +275,9 @@ func (d *document) leave(m *model) tea.Cmd {
 		return nil // it cannot be read again
 	}
 	d.halt()
-	if d.rows == nil && (d.doc != nil || d.err == nil) { // as if it had not been chosen
+	if d.rows == nil && d.away != nil { // it was not there again yet
+		d.empty()
+	} else if d.rows == nil && (d.doc != nil || d.err == nil) { // as if it had not been chosen
 		giveUp(&d.looking)
 		d.doc, d.err, d.found = nil, nil, map[doc.Key]bool{}
 		d.came = nil

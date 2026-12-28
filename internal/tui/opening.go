@@ -42,7 +42,7 @@ func (m *model) openNew(path string, leads bool) tea.Cmd {
 // canGo reports whether another document may take the place of this one. What
 // cannot be read again would be lost, or may be when the disk does not tell.
 func (d *document) canGo() bool {
-	if d.doc == nil {
+	if !d.had() {
 		return d.src.Look != nil && d.err == nil
 	}
 	return d.src.Look != nil && d.err == nil && !d.unsure && !d.coming && !d.tried

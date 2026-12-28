@@ -74,6 +74,7 @@ type page struct {
 	folds   map[doc.Key]bool // the same
 	marks   []bookmark       // those that were added or moved here
 	gone    []string         // the bookmarks that were taken away
+	again   bool             // to write once more where it was read and what was folded, as given last
 	asked   bool             // the user has asked for it, and is to know if it fails
 }
 
@@ -111,7 +112,10 @@ type desk struct {
 	failed error        // why change was not written the last time
 	// known are the bookmarks as this teletext has seen or written them last.
 	known map[string]state.Bookmark
-	in    weak.Pointer[doc.Doc] // the version whose bookmarks were looked at last
+	// last is where it was read and what was folded, if the page that was given last
+	// had it. One of a document that was only opened has neither.
+	last state.Change
+	in   weak.Pointer[doc.Doc] // the version whose bookmarks were looked at last
 }
 
 func newKeeper(s Keeper) *keeper { return &keeper{store: s, desks: map[string]*desk{}} }
@@ -179,8 +183,12 @@ func (k *keeper) digest(d *desk) {
 	k.mu.Unlock()
 	for _, p := range given {
 		c := state.Change{Remove: p.gone}
+		if p.again {
+			c.Reading, c.Folds = d.last.Reading, d.last.Folds
+		}
 		if p.doc != nil {
 			c = d.changeOf(p, k.sumOf(p.doc))
+			d.last = state.Change{Reading: c.Reading, Folds: c.Folds}
 		}
 		for _, id := range p.gone {
 			delete(d.known, id)
@@ -470,7 +478,7 @@ func (k *keeper) find(r state.Record, now *doc.Doc) *known {
 		if b := now.Block(p.Key); !same && !is.Head && (b == nil || b.Key.Hash != is.Trace.Key.Hash || b.Kind != is.Trace.Key.Kind) {
 			held.below = 0 // what was between is another now
 		}
-		out.place = &been{text: now.Source(), whole: true, held: held, shut: is.Shut, folds: out.folds, code: is.Code}
+		out.place = &been{text: now.Source(), slow: now.Seed().Slow, whole: true, held: held, shut: is.Shut, folds: out.folds, code: is.Code}
 	}
 	return out
 }
@@ -590,8 +598,11 @@ func (m *model) keepPage(p page) tea.Cmd {
 
 // page is what is to be kept of the document now, if it was on the screen.
 func (d *document) page(m *model) (page, bool) {
-	if !m.keeps(d) || d.rows == nil || !d.learned {
+	if !m.keeps(d) || d.rows == nil && d.away == nil || !d.learned {
 		return page{}, false
+	}
+	if d.away != nil { // it was given when the document was left
+		return page{path: d.src.Path, again: true}, true
 	}
 	p := page{path: d.src.Path, doc: d.full()}
 	for _, b := range d.marks {

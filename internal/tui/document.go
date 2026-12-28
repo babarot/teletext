@@ -60,6 +60,8 @@ type document struct {
 	basis     *been
 	recalling *job
 	recalled  bool
+	away      *away // nil unless its tree and rows were let go of
+	left      int   // when it went to the back, by a count of that
 
 	loading *job
 	laying  *laying
@@ -247,13 +249,19 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 	if d.rows == nil {
 		rows.Refresh()
 		d.rows, d.plan = rows, p
+		left := d.basis
 		d.basis = nil
+		touched := d.away != nil && !d.away.touched && d.away.at == d.reviving
+		d.isBack(left)
 		at := d.learn(m)
 		if d.reviving == nil {
 			d.begin(m, at)
 			return nil
 		}
 		goes := d.resume(m)
+		if touched {
+			d.touched = false
+		}
 		if d.recalled {
 			d.recalled = false
 			return tea.Batch(goes, d.check(m))

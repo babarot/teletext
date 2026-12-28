@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -148,8 +149,10 @@ type markedMsg struct {
 // found are bookmarks in a version of a document, and those that it had when one
 // began to look.
 type found struct {
-	in    *doc.Doc
+	in    *doc.Doc // or nil when its tree was let go of
+	seed  doc.Seed // of the tree
 	marks []bookmark
+	heads map[string]text.Line // of those that are new, when there was no tree
 	had   map[string]bool
 }
 
@@ -180,7 +183,8 @@ func (m *model) readBookmarks() tea.Cmd {
 			for _, b := range d.marks {
 				had[b.id] = true
 			}
-			open[d.src.Path], now[d] = d, found{in: d.full(), had: had}
+			is := found{in: d.full(), seed: d.seed(), had: had}
+			open[d.src.Path], now[d] = d, is
 		}
 	}
 	return m.background(func() tea.Msg {
@@ -203,11 +207,21 @@ func (m *model) readBookmarks() tea.Cmd {
 				}
 			}
 			at := map[string]doc.Place{}
+			if len(fresh) > 0 && is.in == nil {
+				if is.in, err = is.seed.Parse(j.ctx); err != nil {
+					return nil
+				}
+				is.heads = map[string]text.Line{}
+			}
 			if len(fresh) > 0 {
 				k.know(state.Record{Path: r.Path, Bookmarks: fresh}) // and leave the others: this one may be behind
 				for i, p := range findMarks(fresh, is.in, k.sumOf(is.in)) {
 					at[fresh[i].ID] = p
+					if is.heads != nil {
+						is.heads[fresh[i].ID] = headingAbove(is.in, p)
+					}
 				}
+				is.in = nil // which may be large, and is not needed any more
 			}
 			for _, b := range r.Bookmarks {
 				is.marks = append(is.marks, bookmark{id: b.ID, made: b.Made, at: at[b.ID]})
@@ -278,7 +292,10 @@ func (m *model) onMarked(msg markedMsg) tea.Cmd {
 	is.heads = map[string]headings{}
 	is.changes++
 	for d, f := range msg.now {
-		if d.full() == f.in { // else the next time
+		if d.seed() == f.seed { // else the next time
+			if d.away != nil {
+				maps.Copy(d.away.heads, f.heads)
+			}
 			d.takeMarks(f, is.removed)
 		}
 	}
@@ -424,7 +441,11 @@ func (l *bookList) update() tea.Cmd {
 		l.made, l.rows = key, m.bookmarks()
 		l.heads = make([]text.Line, len(l.rows))
 		for i, r := range l.rows {
-			if r.of != nil {
+			switch {
+			case r.of == nil:
+			case r.of.away != nil:
+				l.heads[i] = r.of.away.heads[r.id]
+			default:
 				l.heads[i] = headingAbove(r.of.full(), r.at)
 			}
 		}

@@ -121,7 +121,7 @@ func (m *model) blank(ground color.Color) draw.View {
 func (m *model) drawText(v *draw.View) {
 	ground, g, d := m.theme.Page.Ground, m.geometry(), m.doc()
 	switch {
-	case d.doc == nil && d.err != nil:
+	case !d.had() && d.err != nil:
 		w := m.textWidth()
 		for i, l := range m.pen.WrapWords(WhyNot(d.src.Name, d.err), w) {
 			if i < g.room {

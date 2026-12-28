@@ -52,6 +52,9 @@ type model struct {
 	shown  *document   // the one of docs whose tab is chosen
 	up     bool        // there was a document on the screen, or why there is none
 	rounds *rounds
+	leaves int // how often a document went to the back
+	spare  int // mostAway
+	loose  int // the bytes that were let go of, until they are given back
 	// sample is there while the panel of the settings is, once it was asked for.
 	// aside is what is on the screen in the place of shown: the sample, or nil.
 	sample, aside *document
@@ -98,7 +101,7 @@ func newModel(ctx context.Context, o Options) (*model, error) {
 		ctx: ctx, log: o.Log, config: o.Config, colors: o.Colors,
 		live: o.Live, settings: o.Live.Settings(), problems: o.Problems, actions: actions(), pictures: newPictures(o.Pictures),
 		root: o.Root, disk: o.Disk, shelf: newShelf(), tree: newTree(), editing: editing{editor: o.Editor, gate: newGate()}, romaji: romaji{open: o.Romaji},
-		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o), rounds: newRounds(),
+		version: text.Clean(o.Version).Line(), keyFolds: keyhelp.Folds{}, news: newNews(o), rounds: newRounds(), spare: mostAway,
 		openURL: o.OpenURL, out: o.Out, asked: asking{from: o.Requests}, keeping: keeping{keeper: newKeeper(o.State)},
 		book: book{heads: map[string]headings{}, hung: map[string]bool{}, removed: map[string]bool{}},
 	}
@@ -168,7 +171,7 @@ func (m *model) after() tea.Cmd {
 		m.up = true
 		first = m.keeping.first.after(tidyAfter, m.tidy)
 	}
-	return tea.Batch(sample, first, asks, lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
+	return tea.Batch(sample, first, asks, lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon(), m.lighten())
 }
 
 // take takes a message in.

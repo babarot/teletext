@@ -116,7 +116,7 @@ The mouse wheel scrolls the text, and with `shift` it scrolls unwrapped code hor
 | `P` `ctrl+p` | find a file by name |
 | `f` | open the file tree |
 
-If the tabs do not fit, scroll them with `‹` and `›` at the ends, or with the mouse wheel over the tabs. Files with the same name are shown with their directory. At startup only the first file is loaded, and the others when you switch to them, so opening many files at once is fine.
+If the tabs do not fit, scroll them with `‹` and `›` at the ends, or with the mouse wheel over the tabs. Files with the same name are shown with their directory. At startup only the first file is loaded, and the others when you switch to them, so opening many files at once is fine. The number of tabs has no limit of its own. For large documents that you have not looked at for a while, teletext keeps only the text, so going back to one of them can take a moment.
 
 ### File finder
 

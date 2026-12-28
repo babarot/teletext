@@ -61,7 +61,7 @@ func newRounds() *rounds { return &rounds{wake: make(chan struct{}, 1), round: 1
 // isUnread reports whether the document is one for the rounds: it was not read,
 // or as good as not, and nothing else looks at its file.
 func (m *model) isUnread(d *document) bool {
-	return d != m.shown && d.src.Look != nil && d.doc == nil && d.err == nil && d.loading == nil && d.looking == nil
+	return d != m.shown && d.src.Look != nil && !d.had() && d.err == nil && d.loading == nil && d.looking == nil
 }
 
 // goRound has the rounds be about the documents that are there now. It is called

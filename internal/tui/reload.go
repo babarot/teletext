@@ -95,7 +95,7 @@ func (d *document) catchUp(m *model) tea.Cmd {
 	switch {
 	case d.loading != nil || d.checking != nil:
 		return nil
-	case d == m.doc() && d.due() && d.next == nil && !d.tried:
+	case d == m.doc() && d.away == nil && d.due() && d.next == nil && !d.tried:
 		return d.open(m)
 	case d.looking == nil:
 		return d.follow(m, d.there)
@@ -112,7 +112,7 @@ func (d *document) fails(m *model, err error) {
 }
 
 // gone reports whether the file is not there any more.
-func (d *document) gone() bool { return d.doc != nil && errors.Is(d.err, fs.ErrNotExist) }
+func (d *document) gone() bool { return d.had() && errors.Is(d.err, fs.ErrNotExist) }
 
 // fill goes back to what the document was before it was empty, if it is, and
 // keeps that when the next version is empty. It gives the state of the rows that

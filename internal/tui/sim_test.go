@@ -617,7 +617,10 @@ func (s *sim) thereAndBack() string {
 		return keys[1] + ", and it does not rest"
 	}
 	is := s.m.doc()
-	if is.src.Path != path || is.doc.Source() == src && is.reads(s.m) != at {
+	// At the end one stays there, and a picture that is drawn meanwhile has other
+	// text be the first on the screen
+	same := is.reads(s.m) == at || at.end && is.reads(s.m).end
+	if is.src.Path != path || is.doc.Source() == src && !same {
 		s.t.Fatalf("%v leads from %+v of %s by %s to %+v of %s", keys, at, path, over, is.reads(s.m), is.src.Path)
 	}
 	return fmt.Sprint(keys, " by ", over)
@@ -761,7 +764,11 @@ var tabChecks = []struct {
 	{"bookmarks are in the version that is there", func(s *sim) string {
 		for _, d := range s.m.docs {
 			for _, b := range d.marks {
-				if in := d.full(); in == nil || in.Block(b.at.Key) == nil && len(in.Blocks) > 0 {
+				in := d.full()
+				if in == nil && d.away != nil {
+					in, _ = d.seed().Parse(s.t.Context())
+				}
+				if in == nil || in.Block(b.at.Key) == nil && len(in.Blocks) > 0 {
 					return fmt.Sprintf("%+v of %s is not", b, d.src.Path)
 				}
 			}
@@ -795,7 +802,7 @@ var checks = []struct {
 	{"what is folded stays", func(s *sim) string {
 		d := s.m.doc()
 		folds := foldsOf(d)
-		if s.doc != nil && d.doc != s.doc && d.plan == s.plan {
+		if s.doc != nil && d.doc.Seed() != s.doc.Seed() && d.plan == s.plan {
 			for summary, open := range folds {
 				if was, ok := s.folds[summary]; ok && was != open {
 					return fmt.Sprintf("another version has %q open: %v", summary, open)
@@ -1216,6 +1223,9 @@ func simulate(t *testing.T, seed int, open []string) {
 		s.world, s.all = x, steps
 		x.hushes = func() time.Duration { return time.Duration(s.hush.Load()) }
 		x.m.actions[keymap.Quit] = func(*model) tea.Cmd { return nil } // the list of commands has it
+		if seed%2 == 0 {
+			x.m.spare = 0
+		}
 		s.follow()
 		defer func() {
 			if x.t.Failed() {
@@ -1236,7 +1246,7 @@ func simulate(t *testing.T, seed int, open []string) {
 				}
 			}
 			if d := x.m.doc(); d.rows == nil || d.coming {
-				if d.rows != nil && d.doc == s.doc { // one can go back meanwhile
+				if d.rows != nil && s.doc != nil && d.doc.Seed() == s.doc.Seed() { // one can go back meanwhile
 					s.folds = foldsOf(d)
 				}
 				return
@@ -1346,6 +1356,9 @@ func simulate(t *testing.T, seed int, open []string) {
 // place.
 func (s *sim) again() {
 	x, d := s.world, s.m.shown
+	if d.rows == nil {
+		x.pass(time.Minute)
+	}
 	if !d.learned || d.before != nil {
 		return // it is empty, and what is known of it waits for its text
 	}

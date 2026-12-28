@@ -44,7 +44,7 @@ const (
 )
 
 // lostIt reports whether there is a document whose file cannot be read now.
-func (d *document) lostIt() bool { return d.doc != nil && d.err != nil }
+func (d *document) lostIt() bool { return d.had() && d.err != nil }
 
 // showLost begins with the box when there is news to tell, and has nothing be
 // told when there is none any more.
@@ -160,7 +160,7 @@ func (m *model) lostBox() draw.View {
 // marked reports whether there is something new to read when the tab is chosen.
 // A version that could not be read is none.
 func (m *model) marked(d *document) bool {
-	return d != m.shown && (d.due() && d.there.Stamp != d.failed || d.fresh && d.doc == nil && d.err == nil)
+	return d != m.shown && (d.due() && d.there.Stamp != d.failed || d.fresh && !d.had() && d.err == nil)
 }
 
 // reason is err without the path, which is that of the document.

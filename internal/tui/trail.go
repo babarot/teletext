@@ -54,6 +54,7 @@ type been struct {
 	// text is the version that the place is in. When it is not whole that was
 	// not read, or given up, and there are the key of the place and its line.
 	text  string
+	slow  int // as in its doc.Seed
 	whole bool
 	held  spot
 	shut  bool // the place was folded away
@@ -117,6 +118,12 @@ func (d *document) place(m *model) *been {
 	if d.rows != nil {
 		now = d.here(m)
 	}
+	if d.away != nil {
+		now = d.fileOf(now)
+		if b.whole && b.text == now.text {
+			return d.fileOf(b)
+		}
+	}
 	if now == nil || now == b || b.whole && b.text == now.text {
 		return b
 	}
@@ -141,12 +148,12 @@ func (d *document) here(m *model) *been {
 		}
 	}
 	if e := d.before; e != nil { // the file is being written anew
-		b.text, b.held, b.folds, b.code = e.doc.Source(), e.held, maps.Clone(e.state.Folds), e.code
+		b.text, b.slow, b.held, b.folds, b.code = e.doc.Source(), e.doc.Seed().Slow, e.held, maps.Clone(e.state.Folds), e.code
 		b.stamp, b.there, b.tried = files.Stamp{}, files.Found{}, false
 		b.line = e.doc.LineOf(e.held.at)
 		return b
 	}
-	b.text, b.folds, b.code, b.line = d.doc.Source(), d.rows.State().Folds, d.code, d.lineRead()
+	b.text, b.slow, b.folds, b.code, b.line = d.doc.Source(), d.doc.Seed().Slow, d.rows.State().Folds, d.code, d.lineRead()
 	if d.held != nil {
 		b.held = *d.held
 	} else {
@@ -257,7 +264,7 @@ func (d *document) resume(m *model) tea.Cmd {
 	switch {
 	case d.rows != nil:
 		giveUp(&d.recalling)
-		if !b.whole || b.text == now.Source() {
+		if !b.whole || b.seed() == now.Seed() {
 			d.arriveAt(m, b)
 			return nil
 		}
@@ -268,11 +275,12 @@ func (d *document) resume(m *model) tea.Cmd {
 	default:
 		b = d.basis
 		giveUp(&d.loading) // the file is looked at after that
+		giveUp(&d.looking)
 	}
-	j, src, learns := m.newJob(), b.text, !d.learned
+	j, seed, learns := m.newJob(), b.seed(), !d.learned
 	d.recalling = j
 	return m.background(func() tea.Msg {
-		old, err := doc.Parse(j.ctx, src)
+		old, err := seed.Parse(j.ctx)
 		msg := recalledMsg{of: d, job: j, old: old, now: now, err: err}
 		if err == nil && now != nil {
 			msg.moves = doc.Match(old, now)
@@ -310,14 +318,17 @@ func (d *document) onRecalled(m *model, msg recalledMsg) tea.Cmd {
 		return d.resume(m)
 	case msg.now == nil:
 		b = d.basis
-		d.doc, d.stamp, d.there, d.tried, d.failed, d.err = msg.old, b.stamp, b.there, b.tried, b.failed, b.err
-		d.recalled, d.came = true, msg.known
+		d.doc, d.recalled = msg.old, true
+		if d.away == nil {
+			d.stamp, d.there, d.tried, d.failed, d.err = b.stamp, b.there, b.tried, b.failed, b.err
+			d.came = msg.known
+		}
 		return d.layOut(m)
 	}
 	moved := *b
 	moved.held.moved(msg.old, msg.moves)
 	moved.folds = layout.State{Folds: b.folds}.Moved(msg.old, msg.moves).Folds
-	moved.text = msg.now.Source()
+	moved.text, moved.slow = msg.now.Source(), msg.now.Seed().Slow
 	d.arriveAt(m, &moved)
 	return nil
 }
@@ -351,13 +362,17 @@ func (d *document) arriveAt(m *model, b *been) {
 	}
 }
 
+// seed is what the version of the place is made of. The keys in one are those in
+// another only if this is the same: the same text can have been given less time.
+func (b *been) seed() doc.Seed { return doc.Seed{Source: b.text, Slow: b.slow} }
+
 // in is where the place is in a version of its document, which is its own unless
 // it was moved or its text is not kept.
 func (b *been) in(now *doc.Doc) spot {
 	switch h := b.held; {
 	case h == spot{}: // it was never read
 		return spot{head: true}
-	case h.head, h.end, b.whole && b.text == now.Source(), now.Block(h.at.Key) != nil:
+	case h.head, h.end, b.whole && b.seed() == now.Seed(), now.Block(h.at.Key) != nil:
 		return h
 	default:
 		return spot{at: placeOn(now, b.line)}
