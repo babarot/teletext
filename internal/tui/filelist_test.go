@@ -4,9 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
+	"weak"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -730,4 +732,36 @@ func TestWheelOverTheList(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestBulkLetsGo closes one of the documents that were opened many at once, in each
+// of the ways there are.
+func TestBulkLetsGo(t *testing.T) {
+	t.Parallel()
+	for name, closes := range map[string]func(x *world){
+		"its tab is closed": func(x *world) { x.keys("x") },
+		"another takes its place": func(x *world) {
+			x.do(x.m.openPath(x.m.shown, destination{paths: []string{"/k/d.md"}}, false))
+		},
+		"all are closed": func(x *world) {
+			x.keys("shift+tab")
+			x.do(x.m.closeMany())
+		},
+	} {
+		in(t, 100, 20, "# A\n", all(plainBar(t), linking("b.md", far(), "c.md", "# C\n", "d.md", "# D\n")), func(x *world) {
+			x.do(x.m.openAll([]string{"/k/b.md", "/k/c.md"}))
+			x.keys("tab")
+			x.pass(time.Second)
+			d := weak.Make(x.m.shown)
+			closes(x)
+			x.pass(time.Minute)
+			for range 9 {
+				runtime.GC()
+			}
+			if d.Value() != nil {
+				t.Errorf("%s, and it is kept", name)
+			}
+			runtime.KeepAlive(x.m)
+		})
+	}
 }

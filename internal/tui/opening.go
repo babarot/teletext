@@ -112,6 +112,7 @@ func (m *model) closeMany() tea.Cmd {
 		is := func(d *document) bool { return gone[d] }
 		m.docs = slices.DeleteFunc(m.docs, is)
 		m.tabs.given = slices.DeleteFunc(m.tabs.given, is)
+		m.bulk = slices.DeleteFunc(m.bulk, is)
 	})
 	var kept []tea.Cmd
 	for d := range gone {

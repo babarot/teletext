@@ -82,6 +82,7 @@ func (m *model) bring(d *document, change func()) tea.Cmd {
 		left = was.leave(m)
 	} else {
 		was.drop()
+		m.bulk = slices.DeleteFunc(m.bulk, func(d *document) bool { return d == was })
 	}
 	change()
 	m.reveal()
