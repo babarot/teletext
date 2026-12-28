@@ -163,8 +163,12 @@ func (m *model) after() tea.Cmd {
 	asks := m.askNews()
 	lists := m.setLists()
 	m.askPictures()
-	m.up = m.up || m.ready()
-	return tea.Batch(sample, asks, lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
+	var first tea.Cmd
+	if !m.up && m.ready() {
+		m.up = true
+		first = m.keeping.first.after(tidyAfter, m.tidy)
+	}
+	return tea.Batch(sample, first, asks, lists, m.goRound(), m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m), m.keepSoon())
 }
 
 // take takes a message in.

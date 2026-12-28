@@ -28,6 +28,7 @@ type memoryOf struct {
 	wrong        error // of a write
 	unread       error // of a read
 	saves, loads int
+	tidies       int
 	writing      int
 	most         int // how many wrote at once
 }
@@ -72,6 +73,12 @@ func (s *memoryOf) Marked(ctx context.Context) ([]state.Record, error) {
 	s.set(func() { slow = s.slow })
 	time.Sleep(slow)
 	return s.Store.Marked(ctx)
+}
+
+func (s *memoryOf) Tidy(ctx context.Context) error {
+	s.set(func() { s.tidies++ })
+	time.Sleep(time.Second)
+	return s.Store.Tidy(ctx)
 }
 
 // marked are the bookmarks that another teletext would find for a file.
@@ -557,6 +564,28 @@ func TestFinishWaits(t *testing.T) {
 	if n := len(h.marked(t, "a")); n != 1 {
 		t.Errorf("at the end %d are written", n)
 	}
+}
+
+// TestTidies has old documents be forgotten when nothing new is written before the
+// end, and once at a time.
+func TestTidies(t *testing.T) {
+	t.Parallel()
+	kept := newMemory(t)
+	in(t, 80, 20, sentences(0, 90), all(kept.keeps, beside("/k/b.md", "Words.\n")), func(x *world) {
+		for _, tt := range []struct {
+			after time.Duration
+			keys  string
+			want  int
+		}{{100 * time.Millisecond, "", 0}, {200 * time.Millisecond, "m", 1}, {5 * time.Second, "tab", 1}, {5 * time.Second, "tab", 2}, {time.Minute, "m", 2}} {
+			x.pass(tt.after)
+			if tt.keys != "" {
+				x.keys(tt.keys)
+			}
+			if kept.tidies != tt.want {
+				t.Errorf("after %v and %q it was done %d times, want %d", tt.after, tt.keys, kept.tidies, tt.want)
+			}
+		}
+	})
 }
 
 // TestFailsForAnother has the last write be tried by one that was at work already.

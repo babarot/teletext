@@ -26,6 +26,9 @@ const (
 	recallTime = time.Second
 	// keepWait is how long the end of the program waits for all to be written.
 	keepWait = 2 * time.Second
+	// tidyAfter is how long after the first document is on the screen old ones are
+	// forgotten. It is not to slow the start down.
+	tidyAfter = 200 * time.Millisecond
 	// mostFolds is how many blocks that were folded by hand are kept.
 	mostFolds = 5000
 )
@@ -499,6 +502,7 @@ type keeping struct {
 	due    timer
 	last   glance // when that was started
 	tidies bool
+	first  timer
 	failed string // what was logged last
 }
 
@@ -637,7 +641,18 @@ func (m *model) onWritten(msg writtenMsg) tea.Cmd {
 		k.failed = msg.err.Error()
 		m.log.Warn("cannot keep what is known of a document", logging.KeyError, msg.err)
 	}
-	if !msg.made || k.tidies {
+	if !msg.made {
+		return nil
+	}
+	return m.tidy()
+}
+
+// tidy has the documents be forgotten that were not read for long, when there are
+// too many. That is looked at once at the start too: one who reads only for a
+// moment adds each document at the end, when nothing is to be waited for.
+func (m *model) tidy() tea.Cmd {
+	k := &m.keeping
+	if k.store == nil || k.tidies {
 		return nil
 	}
 	k.tidies = true

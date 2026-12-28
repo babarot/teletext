@@ -1,6 +1,9 @@
 package app
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +11,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/babarot/teletext/internal/state"
 )
 
 func many(n int) string {
@@ -100,6 +105,30 @@ func TestProgramNotWritable(t *testing.T) {
 	}
 	p.types("q")
 	p.ends(0)
+}
+
+// TestProgramForgets only looks at a document for a moment, with too many others
+// remembered.
+func TestProgramForgets(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	for i := range 1200 {
+		path := fmt.Sprintf("/old/%d.md", i)
+		is, err := json.Marshal(state.Record{Version: 1, Path: path, Seen: int64(i)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := sha256.Sum256([]byte(path))
+		put(t, home, ".local/state/teletext/documents/"+hex.EncodeToString(h[:16])+".json", string(is))
+	}
+	p := open(t, opening{args: []string{"letter.md"}, home: home, files: map[string]string{"letter.md": many(200)}})
+	p.wants("Paragraph 0 ")
+	p.until("they are forgotten", func() bool { return len(records(t, home)) <= 1000 })
+	p.types("q")
+	p.ends(0)
+	if n := len(records(t, home)); n != 1001 {
+		t.Errorf("%d are remembered", n)
+	}
 }
 
 // TestProgramKeepsNoBookmark adds one where nothing can be kept, and quits.
