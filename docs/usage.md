@@ -245,7 +245,7 @@ teletext open --socket /tmp/notes.sock answer.md
 | Code | Meaning |
 |---|---|
 | 0 | success |
-| 1 | failure: no file could be read, the `--config` file does not exist, the output is not a terminal, or `teletext config check` found a mistake |
+| 1 | failure: no file could be read, the `--config` file does not exist, the output is not a terminal, a bookmark or the settings could not be saved before teletext exited, or `teletext config check` found a mistake |
 | 2 | invalid usage: an unknown flag or theme, or no file |
 | 3 | `teletext open` found no viewer at the path, or got no answer within 2 seconds |
 <!-- codes:end -->

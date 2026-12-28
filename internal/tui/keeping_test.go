@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -86,10 +87,14 @@ func (s *memoryOf) marked(t testing.TB, path string) []state.Bookmark {
 // keeps has what is known of the documents be kept there.
 func (s *memoryOf) keeps(x setup) { x.options.State = s }
 
-// ends is what the end of the program does.
-func (x *world) ends() {
-	x.m.finishKeeping()
+// ends is what the end of the program does, and gives what is said then.
+func (x *world) ends() string {
+	err := x.m.finishKeeping()
 	x.settle()
+	if err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 // firstText is the first row with text.
@@ -551,6 +556,124 @@ func TestFinishWaits(t *testing.T) {
 	k.finish(context.Background())
 	if n := len(h.marked(t, "a")); n != 1 {
 		t.Errorf("at the end %d are written", n)
+	}
+}
+
+// TestFailsForAnother has the last write be tried by one that was at work already.
+func TestFailsForAnother(t *testing.T) {
+	t.Parallel()
+	now, err := doc.Parse(context.Background(), sentences(0, 9))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := held{newMemory(t), make(chan struct{}), make(chan struct{})}
+	h.wrong = errClosed
+	k := newKeeper(h)
+	k.put(page{path: "a", doc: now, marks: []bookmark{{id: "x"}}, asked: true})
+	first, last := make(chan struct{}), make(chan written)
+	go func() { _, _ = k.work(context.Background()); close(first) }()
+	<-h.begins
+	go func() { last <- k.finish(context.Background()) }()
+	for again := false; !again; { // it is asked to do all once more
+		k.mu.Lock()
+		again = k.desks["a"].again
+		k.mu.Unlock()
+	}
+	for range 2 {
+		h.goes <- struct{}{}
+		select {
+		case <-h.begins:
+		case <-first:
+		}
+	}
+	<-last
+	if why := k.unkept(errSlowDisk); !errors.Is(why, errClosed) {
+		t.Errorf("it is not kept for %v", why)
+	}
+}
+
+// TestNotKeptAtTheEnd tells after the end what the user has asked for and is not
+// written, and nothing of what the user did not.
+func TestNotKeptAtTheEnd(t *testing.T) {
+	t.Parallel()
+	src := sentences(0, 90)
+	adds := func(x *world) { x.keys("space", "m") }
+	for _, tt := range []struct {
+		name          string
+		before, after func(x *world) // the disk can be written until between the two
+	}{
+		{"added", nil, adds},
+		{"taken away", func(x *world) { adds(x); x.keys("'") }, func(x *world) { x.keys("x", "esc") }},
+		{"moved", adds, func(x *world) { x.changes("New.\n\n" + src) }},
+		{"added a while ago", nil, func(x *world) { adds(x); x.pass(time.Minute) }},
+		{"only the place", adds, func(x *world) { x.keys("space", "space") }},
+	} {
+		for name, how := range map[string]struct {
+			breaks func(s *memoryOf)
+			says   string
+		}{
+			"it is written": {func(*memoryOf) {}, ""},
+			"it cannot be":  {func(s *memoryOf) { s.wrong = &fs.PathError{Op: "open", Path: "/state", Err: errClosed} }, "Bookmark not kept: " + errClosed.Error()},
+			"it hangs":      {func(s *memoryOf) { s.slow = 2 * time.Minute }, "Bookmark not kept: the disk does not answer"},
+		} {
+			kept := newMemory(t)
+			in(t, 80, 20, src, kept.keeps, func(x *world) {
+				if tt.before != nil {
+					tt.before(x)
+					x.pass(time.Minute)
+				}
+				kept.set(func() { how.breaks(kept) })
+				tt.after(x)
+				want := how.says
+				if tt.name == "only the place" {
+					want = ""
+				}
+				if got := x.ends(); got != want {
+					t.Errorf("%s, and %s: %q is said, want %q", tt.name, name, got, want)
+				}
+				x.pass(time.Hour) // what hangs is to come to its end
+			})
+		}
+	}
+}
+
+// TestEndIsNotLate has nothing be looked through at the end that nobody could write
+// so far: only what is a bookmark counts.
+func TestEndIsNotLate(t *testing.T) {
+	t.Parallel()
+	var docs []*doc.Doc
+	for range 2 { // one changes to the other, with all at the same places
+		d, err := doc.Parse(context.Background(), sentences(0, 9))
+		if err != nil {
+			t.Fatal(err)
+		}
+		docs = append(docs, d)
+	}
+	x, y := bookmark{id: "x", at: doc.Place{Key: docs[0].Blocks[3].Key}}, bookmark{id: "y"}
+	for name, tt := range map[string]struct {
+		p    page
+		lost bool
+	}{
+		"the place":           {page{doc: docs[1], reading: &reading{}, folds: map[doc.Key]bool{}}, false},
+		"one that is written": {page{doc: docs[0], marks: []bookmark{x}}, false},
+		"one that moved":      {page{doc: docs[0], marks: []bookmark{{id: "x"}}}, true},
+		"another version":     {page{doc: docs[1], marks: []bookmark{x}}, true},
+		"one that is new":     {page{doc: docs[0], marks: []bookmark{x, y}}, true},
+		"one that is gone":    {page{gone: []string{"x"}}, true},
+	} {
+		k := newKeeper(newMemory(t))
+		k.put(page{path: "a", doc: docs[0], marks: []bookmark{x}})
+		if is := k.finish(context.Background()); is.err != nil {
+			t.Fatal(is.err)
+		}
+		tt.p.path = "a"
+		k.put(tt.p)
+		if why := k.unkept(errSlowDisk); (why != nil) != tt.lost {
+			t.Errorf("%s: %v", name, why)
+		}
+		if len(k.desks["a"].given) != 1 {
+			t.Errorf("%s: it was looked through", name)
+		}
 	}
 }
 

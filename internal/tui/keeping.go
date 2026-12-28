@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"sync"
@@ -103,8 +105,10 @@ type desk struct {
 	asks   bool // the user waits to be told if the change is not written
 	change state.Change
 	saving state.Change // on its way, and to be tried again if it fails
+	failed error        // why change was not written the last time
 	// known are the bookmarks as this teletext has seen or written them last.
 	known map[string]state.Bookmark
+	in    weak.Pointer[doc.Doc] // the version whose bookmarks were looked at last
 }
 
 func newKeeper(s Keeper) *keeper { return &keeper{store: s, desks: map[string]*desk{}} }
@@ -189,6 +193,9 @@ func (d *desk) changeOf(p page, sum string) state.Change {
 		places = append(places, p.reading.at.at)
 	}
 	var marks []bookmark
+	if len(p.marks) > 0 {
+		d.in = weak.Make(p.doc)
+	}
 	for _, b := range p.marks {
 		if was, ok := d.known[b.id]; !ok || was.Sum != sum || was.Trace.Place != b.at {
 			marks, places = append(marks, b), append(places, b.at)
@@ -279,7 +286,7 @@ func (k *keeper) write(ctx context.Context, path string, d *desk) (made, asked b
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if err != nil {
+	if d.failed = err; err != nil {
 		d.change = d.saving.Then(d.change)
 	}
 	d.saving = state.Change{}
@@ -300,6 +307,46 @@ func (k *keeper) finish(ctx context.Context) written {
 		}
 		<-other
 	}
+}
+
+// unkept is why bookmarks that were added, moved or taken away are not written, or
+// nil when they are. slow is for those that nobody could write so far. The end of
+// the program waits for it, so no document is looked through.
+func (k *keeper) unkept(slow error) error {
+	k.mu.Lock()
+	paths := slices.Sorted(maps.Keys(k.desks))
+	k.mu.Unlock()
+	for _, path := range paths {
+		k.mu.Lock()
+		d := k.desk(path)
+		k.mu.Unlock()
+		d.mu.Lock()
+		k.mu.Lock()
+		given := d.given
+		k.mu.Unlock()
+		lost, why := d.hasMarks(given), cmp.Or(d.failed, slow)
+		d.mu.Unlock()
+		if lost {
+			return why
+		}
+	}
+	return nil
+}
+
+// hasMarks reports whether bookmarks are to be written, with what was given and is
+// no change yet. It is called with the mutex of the desk.
+func (d *desk) hasMarks(given []page) bool {
+	for _, c := range []state.Change{d.saving, d.change} {
+		if len(c.Add)+len(c.Move)+len(c.Remove) > 0 {
+			return true
+		}
+	}
+	return slices.ContainsFunc(given, func(p page) bool {
+		return len(p.gone) > 0 || slices.ContainsFunc(p.marks, func(b bookmark) bool {
+			was, ok := d.known[b.id]
+			return !ok || was.Trace.Place != b.at || d.in != weak.Make(p.doc)
+		})
+	})
 }
 
 // pending is what is not written yet of a document.
@@ -605,10 +652,11 @@ func (m *model) onTidied(msg tidiedMsg) {
 }
 
 // finishKeeping writes where all documents are read that were on the screen,
-// also those that nobody moved: the last one to close a document has the say.
-func (m *model) finishKeeping() {
+// also those that nobody moved: the last one to close a document has the say. The
+// error is for the user, who has asked for the bookmarks. Of the rest the log tells.
+func (m *model) finishKeeping() error {
 	if m.keeping.store == nil {
-		return
+		return nil
 	}
 	for _, d := range m.docs {
 		if p, ok := d.page(m); ok {
@@ -625,4 +673,8 @@ func (m *model) finishKeeping() {
 	case <-time.After(keepWait):
 		m.log.Warn("cannot keep what is known of a document", logging.KeyError, errSlowDisk)
 	}
+	if why := m.keeping.unkept(errSlowDisk); why != nil {
+		return fmt.Errorf("Bookmark not kept: %w", reason(why)) //nolint:revive,staticcheck // as it is on the screen
+	}
+	return nil
 }

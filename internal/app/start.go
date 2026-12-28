@@ -209,6 +209,9 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)
+		if all, ok := err.(interface{ Unwrap() []error }); ok { //nolint:errorlint // only this one is made of others
+			err = several(all.Unwrap())
+		}
 		return failure{err}
 	}
 	log.Info("end")

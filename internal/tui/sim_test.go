@@ -1359,7 +1359,9 @@ func (s *sim) again() {
 	sources[0].Heading = ""
 	at, below := d.rows.PlaceAt(d.top)
 	end := d.top == d.maxTop(x.m)
-	x.m.finishKeeping()
+	if err := x.m.finishKeeping(); err != nil {
+		x.t.Error(err)
+	}
 	if s.cell.X > 0 {
 		x.shows.CellWidth, x.shows.CellHeight = s.cell.X, s.cell.Y
 	}

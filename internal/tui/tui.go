@@ -128,13 +128,14 @@ func Run(ctx context.Context, o Options) error {
 	}
 	// What was sent to it last may have come after the renderer put it back
 	_, _ = io.WriteString(o.Out, quiet)
+	var lost error
 	if !errors.Is(err, tea.ErrProgramPanic) { // after which nothing is sure
-		m.finishKeeping()
+		lost = m.finishKeeping()
 	}
 	if ctx.Err() != nil && errors.Is(err, context.Canceled) {
 		err = nil // it was asked to end from outside
 	}
-	err = errors.Join(err, m.finishSave())
+	err = errors.Join(err, lost, m.finishSave())
 	m.finishTelling()
 	return err
 }

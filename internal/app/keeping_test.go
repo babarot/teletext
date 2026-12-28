@@ -102,6 +102,20 @@ func TestProgramNotWritable(t *testing.T) {
 	p.ends(0)
 }
 
+// TestProgramKeepsNoBookmark adds one where nothing can be kept, and quits.
+func TestProgramKeepsNoBookmark(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	put(t, home, ".local/state/teletext", "a file")
+	p := open(t, opening{args: []string{"letter.md"}, home: home, files: map[string]string{"letter.md": many(200)}})
+	p.wants("Paragraph 0 ")
+	p.types("mq")
+	p.ends(1)
+	if s := p.written(); !strings.Contains(s, "teletext: Bookmark not kept: not a directory") {
+		t.Errorf("it is not told: %q", s[max(len(s)-300, 0):])
+	}
+}
+
 // TestVague does not keep anything by a path that may be of another document.
 func TestVague(t *testing.T) {
 	dir := t.TempDir()
