@@ -121,10 +121,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/remote",
-		layer:   1,
-		does:    "The socket another process opens files in a running viewer through, on both ends",
-		planned: true,
+		path:  "internal/remote",
+		layer: 1,
+		does:  "The socket another process opens files in a running viewer through, on both ends",
+		local: []string{"internal/flock"},
+		std:   []string{"net", "syscall"},
 	},
 
 	{

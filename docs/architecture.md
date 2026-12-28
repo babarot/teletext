@@ -77,7 +77,10 @@ Layer 1. Markdown as a tree of blocks that know their place in the source, and w
 
 ### `internal/remote`
 
-Layer 1, not written yet. The socket another process opens files in a running viewer through, on both ends.
+Layer 1. The socket another process opens files in a running viewer through, on both ends.
+
+- Imports: `internal/flock`
+- Reaches outside the process with: `net`, `syscall`
 
 ### `internal/run`
 
