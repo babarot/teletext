@@ -379,22 +379,80 @@ func TestMain(m *testing.M) {
 func writes(who string) error {
 	name, dir, _ := strings.Cut(who, " ")
 	s := New(dir)
+	save := func(c Change) error {
+		for {
+			// The two write without a pause, so that one can miss the lock each time that
+			// it looks. The change is made later then, as the viewer does.
+			if _, err := s.Save(context.Background(), "a", c); err == nil || !strings.Contains(err.Error(), "another teletext has held it") {
+				return err
+			}
+		}
+	}
 	for i := range rounds {
 		b := mark(fmt.Sprint(name, "-", i, "-"), i)
 		c := Change{Reading: &Reading{Sum: name, Trace: at(i)}, Add: []Bookmark{b}}
 		if i%3 == 0 { // and one that goes again
 			c.Add = append(c.Add, mark(name+"-gone-", 0))
 		}
-		if _, err := s.Save(context.Background(), "a", c); err != nil {
+		if err := save(c); err != nil {
 			return err
 		}
 		moved := b
 		moved.Trace.Line += 1000
-		if _, err := s.Save(context.Background(), "a", Change{Move: []Move{{b, moved}}, Remove: []string{name + "-gone-"}}); err != nil {
+		if err := save(Change{Move: []Move{{b, moved}}, Remove: []string{name + "-gone-"}}); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// TestSaveWithoutTheLock has a change that could not be written leave all as it
+// was, and be there once when it is written later.
+func TestSaveWithoutTheLock(t *testing.T) {
+	for _, first := range []bool{true, false} { // with no file yet, and with one
+		s := New(t.TempDir())
+		want := "b2"
+		if !first {
+			save(t, s, "a", Change{Reading: &Reading{Sum: "old", Trace: at(1)}, Add: []Bookmark{mark("a", 1), mark("gone", 1)}})
+			want = "a1 b2"
+		}
+		files := func() string {
+			var out strings.Builder
+			all, err := os.ReadDir(s.dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range all {
+				b, err := os.ReadFile(filepath.Join(s.dir, e.Name()))
+				if err != nil {
+					t.Fatal(err)
+				}
+				fmt.Fprintf(&out, "%s: %s\n", e.Name(), b)
+			}
+			return out.String()
+		}
+		unlock, err := s.lock(t.Context(), time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		was := files()
+		c := Change{Reading: &Reading{Sum: "new", Trace: at(2)}, Add: []Bookmark{mark("b", 2)}, Remove: []string{"gone"}}
+		for range 2 {
+			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+			if made, err := s.Save(ctx, "a", c); made || err == nil {
+				t.Errorf("it is written while another has the lock: %v, %v", made, err)
+			}
+			cancel()
+		}
+		if is := files(); is != was {
+			t.Errorf("there is\n%s\nand was\n%s", is, was)
+		}
+		unlock()
+		save(t, s, "a", c)
+		if r := load(t, s, "a"); ids(r) != want || r.Reading.Sum != "new" {
+			t.Errorf("later it is %+v, want %s", r, want)
+		}
+	}
 }
 
 // TestProcesses has two programs write to one file, and looks at it all the time.
