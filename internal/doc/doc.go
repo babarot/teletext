@@ -38,6 +38,8 @@ type Doc struct {
 	Why text.Line
 
 	src    string
+	size   int     // about
+	slow   int     // as in Seed
 	starts []int32 // the offsets the lines start at
 	blocks map[Key]*Block
 	names  map[string]Place
@@ -215,6 +217,9 @@ type Image struct {
 // made from, without a byte order mark and with every line ending in "\n".
 // Its lines have the same numbers.
 func (d *Doc) Source() string { return d.src }
+
+// Size is about how many bytes of memory the document takes, without its source.
+func (d *Doc) Size() int { return d.size }
 
 // Line is the line of a byte of the source, from 1.
 func (d *Doc) Line(at int) int {

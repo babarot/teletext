@@ -33,6 +33,7 @@ type builder struct {
 	openComment bool // no comment from here on is closed
 
 	blocks, memory, linked int // counted for the limits
+	words, cells           int // the bytes of their text, and what the tables have
 }
 
 // name is a tag with a name, by which a link can go to it.
@@ -150,11 +151,16 @@ func (b *builder) attachTo(k, parent *Block, kids *[]*Block) {
 		return // it is what remains
 	}
 	switch {
-	case b.blocks > maxBlocks, b.memory+len(b.doc.Links)*linkSize+len(b.doc.Images)*imageSize+len(b.names)*nameSize > maxMemory, b.linked > maxURLs:
+	case b.blocks > maxBlocks, b.size() > maxMemory, b.linked > maxURLs:
 		panic(giveUp{whyMany, true})
 	case nests(k.Kind) && depthIn(k) > maxDepth:
 		panic(giveUp{whyDeep, false})
 	}
+}
+
+// size is about how much memory was needed so far.
+func (b *builder) size() int {
+	return b.memory + len(b.doc.Links)*linkSize + len(b.doc.Images)*imageSize + len(b.names)*nameSize
 }
 
 // place adds a block that is there to stay. Tags are closed where nothing can
@@ -179,8 +185,11 @@ func (b *builder) place(k, parent *Block, kids *[]*Block) {
 
 	b.blocks++
 	b.memory += blockSize + len(k.Spans)*spanSize + len(k.runs)*runSize + len(k.Text)
+	b.words += len(k.Text)
 	if k.Table != nil {
-		b.memory += len(k.Table.Rows) * len(k.Table.Align) * cellSize
+		n := len(k.Table.Rows) * len(k.Table.Align)
+		b.cells += n
+		b.memory += n * cellSize
 	}
 }
 
@@ -620,6 +629,8 @@ func (b *builder) finish() {
 	}
 	fit(b.doc.Blocks)
 	b.doc.index(b.names)
+	// Most text is a part of the source, and a cell is more than the limit needs it to be
+	b.doc.size = b.size() - b.words + b.cells*16 + len(b.doc.starts)*4
 }
 
 // hasBlank reports whether a blank line is in what is between two blocks, or

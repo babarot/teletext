@@ -21,11 +21,35 @@ import (
 func Parse(ctx context.Context, src string) (*Doc, error) { return parse(ctx, src, time.Now) }
 
 func parse(ctx context.Context, src string, now func() time.Time) (*Doc, error) {
+	deadline := now().Add(maxTime)
+	src = strings.ReplaceAll(strings.TrimPrefix(src, "\ufeff"), "\r\n", "\n")
+	return build(ctx, src, func(int) bool { return now().After(deadline) })
+}
+
+// Seed is all that a document is made of, and takes no more memory than its
+// source.
+type Seed struct {
+	Source string
+	// Slow is the first part that there was no time for, from 1, or 0.
+	Slow int
+}
+
+// Seed is what the same document can be made of once more.
+func (d *Doc) Seed() Seed { return Seed{d.src, d.slow} }
+
+// Parse makes the document that the seed is of, with the same blocks and keys. To
+// parse its source could find less time, or end lines in another way. It fails only
+// when ctx ends.
+func (s Seed) Parse(ctx context.Context) (*Doc, error) {
+	return build(ctx, s.Source, func(part int) bool { return part == s.Slow })
+}
+
+// build makes a document of a source. late tells before each part of it, from 1,
+// whether there is no time for that.
+func build(ctx context.Context, src string, late func(part int) bool) (*Doc, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	deadline := now().Add(maxTime)
-	src = strings.ReplaceAll(strings.TrimPrefix(src, "\ufeff"), "\r\n", "\n")
 	d := &Doc{src: src, starts: lineStarts(src)}
 	b := &builder{p: newParsers(), doc: d, scope: &scope{}, defs: map[string]parser.LinkDefinition{}}
 	if len(src) > maxBytes || len(d.starts) > maxLines {
@@ -57,7 +81,9 @@ func parse(ctx context.Context, src string, now func() time.Time) (*Doc, error) 
 			return nil, err
 		}
 		why := whySlow
-		if !now().After(deadline) {
+		if late(i + 1) {
+			d.slow = i + 1
+		} else {
 			why = b.chunk(c)
 		}
 		if why.String() != "" {
