@@ -148,8 +148,56 @@ func checkEditor(command string) (reason, didYouMean string) {
 }
 
 func checkURLOpener(command string) (reason, didYouMean string) {
-	if first := strings.Fields(command); len(first) == 0 || strings.Contains(first[0], "{url}") {
+	words := Words(command)
+	if len(words) == 0 || words[0] == "" || strings.Contains(words[0], "{url}") {
 		return "names no program before the URL", ""
 	}
+	env := false
+	for _, w := range words {
+		// Several words in one are for a program that takes them apart again,
+		// as env does when it is told to
+		inside := strings.Contains(w, "{url}") && strings.ContainsFunc(w, unicode.IsSpace)
+		splits := env && splitsWords.MatchString(w)
+		env = env || filepath.Base(w) == "env"
+		if inside || splits || slices.ContainsFunc(Words(w), func(w string) bool { return slices.Contains(shells, filepath.Base(w)) }) {
+			return "runs a shell, which would read the URL as a command: name the program itself", ""
+		}
+	}
 	return checkPlaceholders(command, "{url}")
+}
+
+// splitsWords is the option of env to take a word apart: -S or --split-string.
+var splitsWords = regexp.MustCompile(`^(-[A-Za-z0]*S|--s)`)
+
+// shells are the programs that would run a part of an address as a command.
+var shells = []string{"sh", "bash", "zsh", "dash", "ksh", "mksh", "ash", "fish", "csh", "tcsh", "nu", "pwsh", "eval"}
+
+// Words splits a command at its spaces, but for those in quotes. No shell reads
+// it, so nothing else in it is special.
+func Words(command string) []string {
+	var out []string
+	var word strings.Builder
+	var quote rune
+	in := false
+	for _, r := range command {
+		switch {
+		case quote != 0 && r == quote:
+			quote = 0
+		case quote == 0 && (r == '"' || r == '\''):
+			quote, in = r, true
+		case quote == 0 && unicode.IsSpace(r):
+			if in {
+				out = append(out, word.String())
+				word.Reset()
+			}
+			in = false
+		default:
+			word.WriteRune(r)
+			in = true
+		}
+	}
+	if in {
+		out = append(out, word.String())
+	}
+	return out
 }

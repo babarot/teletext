@@ -196,6 +196,7 @@ func TestProblems(t *testing.T) {
 		{"a placeholder", "[open]\neditor = \"code {fil}\"", []string{`2:10:12 open.editor: {fil} is not filled in, only {file} and {line}; did you mean {file}?`}},
 		{"no program", "[open]\neditor = \" \"\nurl = \"{url}\"", []string{`2:10:3 open.editor: names no program`, `3:7:7 open.url: names no program before the URL`}},
 		{"a file read as code", "[open]\neditor = 'sh -c \"vi {file}\"'", []string{`2:10:19 open.editor: {file} works alone or as "{file}:{line}" only, as the name of a file can run as code elsewhere: inside of '…' use "$TELETEXT_FILE" and "$TELETEXT_LINE"`}},
+		{"a shell for a URL", "[open]\nurl = \"/bin/sh -c {url}\"", []string{`2:7:18 open.url: runs a shell, which would read the URL as a command: name the program itself`}},
 		{"a font", "[fonts]\nlatin = \"a\\u001b\"", []string{`2:9:9 fonts.latin: must be the name of a font, not "a\x1b"`}},
 		{"a path that depends on the folder", "[search]\nmigemo_dict = \"dict\"", []string{`2:15:6 search.migemo_dict: must be a full path or begin with ~/, not "dict"`}},
 		{"after a byte order mark", "\ufeffcode.wrap = 1", []string{`1:13:1 code.wrap: must be true or false, not 1`}},
