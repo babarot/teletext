@@ -11,6 +11,7 @@ A Markdown viewer for the terminal in Go (Bubble Tea): one tab per file, with im
 ## Checking a change
 
 - `mise run test`, `mise run lint` and `mise run vuln` are what CI runs.
+- When the screen of a demo changes, record it again with `mise run demo <name>`. It takes minutes, and more on a busy machine.
 
 ## Packages
 

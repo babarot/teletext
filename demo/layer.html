@@ -1,0 +1,16 @@
+<script>
+// VHS takes pictures of the canvas with the text alone. The images are on one of
+// their own, and are drawn into the picture here.
+const toDataURL = HTMLCanvasElement.prototype.toDataURL
+HTMLCanvasElement.prototype.toDataURL = function (...args) {
+  const images = document.querySelector('canvas.xterm-image-layer')
+  if (!this.classList.contains('xterm-text-layer') || !images) return toDataURL.apply(this, args)
+  const both = document.createElement('canvas')
+  both.width = this.width
+  both.height = this.height
+  const to = both.getContext('2d')
+  to.drawImage(this, 0, 0)
+  to.drawImage(images, 0, 0, this.width, this.height)
+  return toDataURL.apply(both, args)
+}
+</script>
