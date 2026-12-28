@@ -582,3 +582,25 @@ func TestNear(t *testing.T) {
 	l.names = long
 	first("with more rows again", "# 8.")
 }
+
+// TestPressesWhatIsSeen has nothing be pressed on the edge of a small one, where
+// what does not fit would be.
+func TestPressesWhatIsSeen(t *testing.T) {
+	for _, w := range []int{20, 48, 71, 100} {
+		for h := range 20 {
+			for _, of := range []Popup{&list{names: many(9)}, &filter{list: &list{names: many(9)}}} {
+				b, s := New(of), screen(t, w, h)
+				v, r := drawn(b, s), b.Rect(s)
+				for _, p := range v.Places {
+					at, ok := p.Target.(At)
+					if !ok || at.part == handle || at.part == closer || at == (At{}) {
+						continue
+					}
+					if p.Y <= r.Y || p.Y+p.H > r.Y+r.H-1 {
+						t.Errorf("%d by %d: %+v can be pressed on the edge of %v", w, h, p, r)
+					}
+				}
+			}
+		}
+	}
+}

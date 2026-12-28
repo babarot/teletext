@@ -10,6 +10,7 @@ package popup
 import (
 	"image"
 	"image/color"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -277,6 +278,12 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	places = append(places, at.Move(1, 1+len(inside))...)
 	for _, l := range hints {
 		add(l, ground)
+	}
+
+	// What did not fit is not there to be pressed. The first is the popup itself.
+	places = slices.DeleteFunc(places, func(p draw.Place) bool { return p.Target != any(At{}) && p.Y > r.H-frameRows })
+	for i := range places[1:] {
+		places[i+1].H = min(places[i+1].H, r.H-1-places[i+1].Y)
 	}
 
 	edge := draw.Style{Ink: t.Frame, Ground: ground}
