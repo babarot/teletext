@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -424,8 +425,16 @@ func (d *document) lineRead() int {
 	return d.doc.LineOf(p)
 }
 
-// wasEdited reads the document again, whether its file looks changed or not.
+// wasEdited reads the document again, whether its file looks changed or not. One
+// that has no tab any more is not read: another may have taken its place while the
+// editor was on its way.
 func (d *document) wasEdited(m *model, failed text.Line) tea.Cmd {
+	if !slices.Contains(m.docs, d) {
+		if failed.String() != "" {
+			m.warn(aboutEditor, failed)
+		}
+		return nil
+	}
 	// All that is on its way is from before the editor
 	d.halt()
 	giveUp(&d.looking)

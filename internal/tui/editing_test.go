@@ -619,3 +619,26 @@ func TestTerminalLost(t *testing.T) {
 		}
 	})
 }
+
+// TestEditGone does not read a document again that has no tab any more, as when a
+// link took its place while the editor was on its way.
+func TestEditGone(t *testing.T) {
+	for _, ends := range []error{nil, Exited(1)} {
+		in(t, 100, 20, "[b](b.md)\n\nwords\n", all(with(t, "files.open_in", "same_tab"), linking("b.md", "# B\n")), func(x *world) {
+			x.hushes = func() time.Duration { return 100 * time.Millisecond }
+			x.folder.files["/k/b.md"].hangs(50 * time.Millisecond)
+			x.editor.ends = ends
+			x.keys("n", "enter", "e")
+			x.pass(time.Second)
+			if len(x.editor.opened) != 1 || x.names() != "b.md*" {
+				t.Fatalf("it opened %q, and there is %s", x.editor.opened, x.names())
+			}
+			if x.has("B"); x.disk.reads != 1 {
+				t.Errorf("it was read %d times", x.disk.reads)
+			}
+			if says := "Editor exited with 1"; strings.Contains(x.screen(), says) != (ends != nil) {
+				t.Errorf("ended with %v:\n%s", ends, x.screen())
+			}
+		})
+	}
+}
