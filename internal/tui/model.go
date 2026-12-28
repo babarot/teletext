@@ -28,6 +28,7 @@ const patience = 200 * time.Millisecond
 // it is about; here they are only told apart.
 type model struct {
 	ctx      context.Context
+	quits    bool // it is about to end
 	log      *slog.Logger
 	config   Follower
 	colors   Highlighter
@@ -211,6 +212,7 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		msg.of.onSyntax(msg)
 	case tea.ImageSupportMsg:
 		m.onImages(msg)
+		return m.onTold()
 	case drawnMsg:
 		return m.onDrawn(msg)
 	case pathMsg:

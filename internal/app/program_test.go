@@ -53,6 +53,8 @@ type program struct {
 	t      testing.TB
 	cmd    *exec.Cmd
 	pty    *os.File
+	tty    *os.File    // the side of the program
+	fd     uintptr     // of tty: to ask for it again would have a read of it wait
 	before *term.State // of the terminal
 	home   string
 
@@ -75,6 +77,10 @@ type opening struct {
 	editor string
 	// late is how long the terminal takes to tell that it is quiet.
 	late time.Duration
+	// slow is how long all other answers of the terminal take.
+	slow time.Duration
+	// shell has it run below a shell that goes on after it.
+	shell bool
 	// colors answers what is asked about them, instead of the emulator.
 	colors *colors
 	// hub has it be a release of this version, with a site for GitHub.
@@ -106,11 +112,11 @@ func open(t testing.TB, o opening) *program {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.pty = master
+	p.pty, p.tty, p.fd = master, slave, slave.Fd()
 	if err := pty.Setsize(master, &pty.Winsize{Cols: uint16(o.w), Rows: uint16(o.h)}); err != nil {
 		t.Fatal(err)
 	}
-	if p.before, err = term.GetState(slave.Fd()); err != nil {
+	if p.before, err = term.GetState(p.fd); err != nil {
 		t.Fatal(err)
 	}
 	p.cmd = exec.Command(path, o.args...) //nolint:gosec // it was just built
@@ -139,11 +145,15 @@ func open(t testing.TB, o opening) *program {
 	if o.stdin != nil {
 		p.cmd.Stdin = o.stdin
 	}
+	if o.shell {
+		p.cmd.Args = append([]string{"sh", "-c", `sh -c 'echo $$ >"$HOME/pid"; exec "$0" "$@"' "$0" "$@"; echo >"$HOME/over"; exec sleep 60`, p.cmd.Path}, o.args...)
+		p.cmd.Path = "/bin/sh"
+	}
 	if err := p.cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
 	var pipes sync.WaitGroup
-	pipes.Go(func() { _, _ = io.Copy(master, p.emu) }) // what the terminal answers
+	pipes.Go(func() { relay(master, p.emu, o.slow) }) // what the terminal answers
 	pipes.Go(func() {
 		b := make([]byte, 32<<10)
 		for {
@@ -189,6 +199,30 @@ func open(t testing.TB, o opening) *program {
 		pipes.Wait()
 	})
 	return p
+}
+
+// relay writes to a terminal what it reads, each a while after it came.
+func relay(to io.Writer, from io.Reader, slow time.Duration) {
+	type part struct {
+		due time.Time
+		b   []byte
+	}
+	parts := make(chan part, 1000)
+	go func() {
+		defer close(parts)
+		for {
+			b := make([]byte, 4096)
+			n, err := from.Read(b)
+			if err != nil {
+				return
+			}
+			parts <- part{time.Now().Add(slow), b[:n]}
+		}
+	}()
+	for p := range parts {
+		time.Sleep(time.Until(p.due))
+		_, _ = to.Write(p.b)
+	}
 }
 
 func (p *program) screen() string {

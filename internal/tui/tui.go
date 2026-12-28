@@ -108,15 +108,15 @@ func Run(ctx context.Context, o Options) error {
 		return err
 	}
 	defer m.pictures.draws.Close()
-	until := ctx
-	with := []tea.ProgramOption{tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler()}
-	if o.Requests != nil {
-		var free func()
-		until, free = endsAfter(ctx, o.Requests)
-		defer free()
-		with = append(with, tea.WithFilter(takesNoMore(o.Requests)))
-	}
-	p := tea.NewProgram(m, append(with, tea.WithContext(until))...)
+	ends := newEnding(ctx, func() {
+		if o.Requests != nil { // what came after that would never be opened
+			o.Requests.Stop()
+		}
+	})
+	until, free := ends.context()
+	defer free()
+	p := tea.NewProgram(m, tea.WithEnvironment(o.Env), tea.WithOutput(o.Out), tea.WithoutSignalHandler(), tea.WithContext(until), tea.WithFilter(ends.filter))
+	ends.send = p.Send
 	_, err = p.Run() // it returns after a panic too
 	if o.Requests != nil {
 		o.Requests.Close()

@@ -30,31 +30,6 @@ type asking struct {
 	news timer // runs for a while after each that came
 }
 
-// takesNoMore is a filter of the messages that has r be stopped before the program
-// takes in that it is to end. What came after that would never be opened.
-func takesNoMore(r Requests) func(tea.Model, tea.Msg) tea.Msg {
-	return func(_ tea.Model, msg tea.Msg) tea.Msg {
-		switch msg.(type) {
-		case tea.QuitMsg, tea.InterruptMsg:
-			r.Stop()
-		}
-		return msg
-	}
-}
-
-// endsAfter is a context that ends with ctx, once r is stopped.
-func endsAfter(ctx context.Context, r Requests) (context.Context, func()) {
-	out, end := context.WithCancel(context.WithoutCancel(ctx))
-	free := context.AfterFunc(ctx, func() {
-		r.Stop()
-		end()
-	})
-	return out, func() {
-		free()
-		end()
-	}
-}
-
 type askedMsg struct{ asks []remote.Ask }
 
 // awaitAsked waits for what is asked for next.

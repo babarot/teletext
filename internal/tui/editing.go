@@ -98,6 +98,7 @@ type editing struct {
 	asked ansi.DECMode // with which question
 	tries int
 	slow  bool // its answers take long
+	held  bool // it waits until the terminal has told of images
 
 	stale  bool // what is typed now was for the editor
 	settle timer
@@ -110,6 +111,7 @@ type editing struct {
 // is of: those that came meanwhile may be before the one that tells of its end.
 type lent struct {
 	tea.ExecCommand
+	ends func() bool
 	over bool
 	err  error
 }
@@ -117,7 +119,9 @@ type lent struct {
 // Run gives no error: with one, Bubble Tea would not tell that it could not take
 // the terminal back.
 func (l *lent) Run() error {
-	l.err, l.over = l.ExecCommand.Run(), true
+	if l.over = true; !l.ends() { // which can be decided once Bubble Tea has it
+		l.err = l.ExecCommand.Run()
+	}
 	return nil
 }
 
@@ -242,7 +246,7 @@ const (
 // answer. One that answers no such question is taken to have heard at once.
 func (m *model) hush(run tea.ExecCommand) tea.Cmd {
 	is := &m.editing
-	is.run, is.since, is.slow = &lent{ExecCommand: run}, time.Now(), false
+	is.run, is.since, is.slow = &lent{ExecCommand: run, ends: m.ends}, time.Now(), false
 	m.dropMouse()
 	m.pictures.leave()
 	is.asked = questions[is.tries%len(questions)]
@@ -292,11 +296,33 @@ func (m *model) rest() tea.Cmd {
 	})
 }
 
+// lend gives the terminal to the editor. That waits until the terminal has told of
+// images, as the end of the program does: the editor would get an answer.
 func (m *model) lend() tea.Cmd {
-	if r := m.editing.errand.still(); r.is() {
+	is := &m.editing
+	if m.ends() { // else it would end only after the editor
+		return nil
+	}
+	if !m.pictures.told {
+		is.held = true
+		return is.late.after(toldTime, func() tea.Cmd {
+			m.pictures.told = true
+			return m.onTold()
+		})
+	}
+	if r := is.errand.still(); r.is() {
 		return m.unhush(r)
 	}
 	return tea.Exec(m.editing.run, func(err error) tea.Msg { return lentMsg{err} })
+}
+
+func (m *model) onTold() tea.Cmd {
+	if !m.editing.held {
+		return nil
+	}
+	m.editing.held = false
+	m.editing.late.stop()
+	return tea.Sequence(tea.Raw(quiet), m.lend()) // one that tells of no modes may not have heard of it yet
 }
 
 // onLent is for a terminal that could not be given away or taken back. No key
@@ -306,7 +332,7 @@ func (m *model) onLent(msg lentMsg) tea.Cmd {
 		return nil
 	}
 	m.log.Error("cannot lend the terminal", logging.KeyError, msg.err)
-	return tea.Quit
+	return m.quit()
 }
 
 // takeBack is called before anything else once an editor has ended. The terminal

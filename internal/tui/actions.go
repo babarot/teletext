@@ -18,7 +18,7 @@ const (
 
 // actions are what the actions do. One that is not here does nothing.
 func actions() map[keymap.Action]func(*model) tea.Cmd {
-	quit := func(*model) tea.Cmd { return tea.Quit }
+	quit := func(m *model) tea.Cmd { return m.quit() }
 	// about is for what needs a document to do it to.
 	about := func(do func(m *model, d *document) tea.Cmd) func(*model) tea.Cmd {
 		return func(m *model) tea.Cmd {

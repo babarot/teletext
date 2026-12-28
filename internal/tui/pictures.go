@@ -52,6 +52,7 @@ type pictures struct {
 	// look is read in the background as well, where rows are made.
 	look  atomic.Pointer[look]
 	shows tea.ImageSupportMsg // what the terminal answered, if it did
+	told  bool                // nothing more is to come of that
 
 	arrived  arrivals
 	pace     pace
@@ -211,7 +212,7 @@ func notFound(is render.Missing, of render.Fonts) text.Line {
 
 // onImages takes in what the terminal can do, and how large its cells are.
 func (m *model) onImages(msg tea.ImageSupportMsg) {
-	m.pictures.shows = msg
+	m.pictures.shows, m.pictures.told = msg, true
 	m.doc().keepPlace(m, m.relook) // there can be a row less for the text
 }
 

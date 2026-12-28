@@ -207,41 +207,6 @@ func TestAskedHeadingLater(t *testing.T) {
 	})
 }
 
-// ending is told when it is to take no more, and by then nothing has ended.
-type ending struct {
-	caller
-	stops func()
-}
-
-func (e *ending) Stop() { e.stops() }
-
-// TestAskedAtTheEnd has nothing be taken from the moment that the screen is to go.
-func TestAskedAtTheEnd(t *testing.T) {
-	stopped := 0
-	from := &ending{stops: func() { stopped++ }}
-	filter := takesNoMore(from)
-	if msg := filter(nil, askedMsg{}); msg == nil || stopped != 0 {
-		t.Errorf("another message is %v, and it was stopped %d times", msg, stopped)
-	}
-	for i, msg := range []tea.Msg{tea.Quit(), tea.InterruptMsg{}} {
-		if got := filter(nil, msg); got != msg || stopped != i+1 {
-			t.Errorf("%T is %v, and it was stopped %d times", msg, got, stopped)
-		}
-	}
-
-	outside, end := context.WithCancel(t.Context())
-	var ctx context.Context
-	early := make(chan bool, 1)
-	from.stops = func() { early <- ctx.Err() == nil }
-	ctx, free := endsAfter(outside, from)
-	defer free()
-	end()
-	<-ctx.Done()
-	if !<-early {
-		t.Error("the program ends first")
-	}
-}
-
 // TestAskedOften asks for a heading again and again, of a disk that answers and
 // of one that does not.
 func TestAskedOften(t *testing.T) {

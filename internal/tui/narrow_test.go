@@ -351,7 +351,7 @@ func TestTouch(t *testing.T) {
 			if x.m.over != nil {
 				x.clickOn("×")
 			}
-			x.quit = false
+			x.quit, x.m.quits = false, false
 		}
 	})
 	for _, w := range []int{40, 48} {
