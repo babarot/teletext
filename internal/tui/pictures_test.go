@@ -685,6 +685,62 @@ func TestManyFormulas(t *testing.T) {
 	})
 }
 
+// TestMorePicturesThanAreWanted has only the nearest be asked for, in the tab that is
+// shown before the others, and the rest when one comes to them.
+func TestMorePicturesThanAreWanted(t *testing.T) {
+	t.Parallel()
+	many := func(name string) string {
+		var b strings.Builder
+		for i := range mostWanted + 500 {
+			fmt.Fprintf(&b, "![a](%s%d.png)\n\n", name, i)
+		}
+		return b.String()
+	}
+	of := func(x *world, name string) (n, on int) {
+		for _, w := range x.easel.wanted() {
+			if strings.HasPrefix(filepath.Base(w.Source.File), name) {
+				n++
+				if w.Rows == 0 && !w.Behind {
+					on++
+				}
+			}
+		}
+		return n, on
+	}
+	few := "![a](few.png)\n\n" + numbered(0, 40)
+	in(t, 80, 24, few, all(beside("/k/b.md", many("b"), "/k/c.md", many("c")), drawsAll(drawn(40, 60), 0), func(s setup) {
+		s.world.easel.forgets = true
+	}), func(x *world) {
+		x.pass(time.Minute)
+		x.keys("tab")
+		x.pass(time.Minute)
+		x.keys("tab")
+		x.pass(time.Minute)
+		if n, on := of(x, "c"); n != mostWanted || on == 0 || len(x.easel.wanted()) != mostWanted {
+			t.Errorf("%d pictures of the tab, %d of them on the screen, of %d", n, on, len(x.easel.wanted()))
+		}
+		first := fmt.Sprint(x.covered())
+		x.keys("G")
+		x.pass(time.Minute)
+		if len(x.covered()) == 0 {
+			t.Errorf("nothing is drawn at the end:\n%s", x.screen())
+		}
+		x.keys("g", "g")
+		x.pass(time.Minute)
+		if now := fmt.Sprint(x.covered()); now != first || first == "[]" {
+			t.Errorf("the images are on %v, and were on %v", now, first)
+		}
+		x.keys("tab") // the first again
+		x.pass(time.Minute)
+		if n, _ := of(x, "few"); n != 1 || len(x.easel.wanted()) != mostWanted {
+			t.Errorf("%d of the first tab, of %d", n, len(x.easel.wanted()))
+		}
+		if len(x.covered()) == 0 {
+			t.Error("the image of the first tab is not drawn")
+		}
+	})
+}
+
 // TestPicturesUnderAList has no image be over a popup, and all of it be there
 // again when that is closed.
 func TestPicturesUnderAList(t *testing.T) {

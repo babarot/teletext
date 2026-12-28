@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"math"
 	"runtime"
 	"runtime/debug"
 	"runtime/metrics"
@@ -121,7 +122,7 @@ func TestHard(t *testing.T) {
 			for _, o := range []Options{{Width: 3}, {Width: 80, Frame: Box, Numbers: true, Cut: true}} {
 				start := used(t)
 				l := lay(t, d, o)
-				l.Pictures()
+				l.Pictures(0, 0, math.MaxInt)
 				made := used(t) - start
 				start = used(t)
 				for i := range 5 {
@@ -191,7 +192,7 @@ func quick(t *testing.T, d *doc.Doc) {
 		l.Fold(b, !l.Open(b))
 		row, _ := l.RowOf(doc.Place{Key: b.Key})
 		l.Rows(row, row+60)
-		l.Pictures()
+		l.Pictures(0, 0, math.MaxInt)
 	}
 	// The first has all of the document in it in one of the tests.
 	first := quickest(func() { fold(details[0]) })

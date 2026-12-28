@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -508,6 +509,58 @@ func TestStay(t *testing.T) {
 	}
 }
 
+// TestNearestPictures has as many as are asked for, those on the rows before others,
+// and none that is farther than another by more than a block is high.
+func TestNearestPictures(t *testing.T) {
+	d := parse(t, strings.Repeat("![a](a) ![b](b) and ![c](c)\n\n![d](d)\n\n|a|b|\n|-|-|\n|![e](e)|![f](f)|\n|x|![g](g)|\n\n"+
+		"<details>\n<summary>s ![h](h)</summary>\n\n![i](i)\n\n- ![j](j) k\n\n</details>\n\n", 6))
+	l := lay(t, d, Options{Width: 12, Picture: func(a Ask) Drawn {
+		return Drawn{Stage: Ready, Cols: 3, Rows: 1 + max(a.Span, 0)%3}
+	}})
+	folds := 0
+	for b := range d.All() {
+		if b.Kind == doc.Details {
+			l.Fold(b, folds%2 == 0)
+			folds++
+		}
+	}
+	all := l.Pictures(0, 0, math.MaxInt)
+	if len(all) != 6*8+3*2 {
+		t.Fatalf("%d pictures", len(all))
+	}
+	tallest := 0
+	for _, x := range l.pics {
+		tallest = max(tallest, x.size())
+	}
+	for top := range l.Len() {
+		for _, room := range []int{1, 7} {
+			for most := range len(all) + 2 {
+				got := l.Pictures(top, top+room, most)
+				chosen, farthest, on := map[Ref]bool{}, 0, 0
+				for _, p := range got {
+					chosen[p.Ref] = true
+					farthest = max(farthest, p.Away(top, top+room))
+				}
+				var want []Placed // in the order of all
+				for _, p := range all {
+					away := p.Away(top, top+room)
+					if away == 0 {
+						on++
+					}
+					if chosen[p.Ref] {
+						want = append(want, p)
+					} else if away+tallest < farthest || away == 0 && farthest > 0 {
+						t.Fatalf("rows %d to %d, %d: one %d away is missing", top, top+room, most, away)
+					}
+				}
+				if !slices.Equal(got, want) || len(got) != min(most, len(all)) {
+					t.Fatalf("rows %d to %d, %d: %d pictures, %d are on the rows", top, top+room, most, len(got), on)
+				}
+			}
+		}
+	}
+}
+
 func TestRefresh(t *testing.T) {
 	d := parse(t, "a ![x](x) b ![y](y)\n\n![z](z)\n\n|a|\n|-|\n|![w](w)|\n\nend")
 	have := map[Ref]Drawn{}
@@ -517,7 +570,7 @@ func TestRefresh(t *testing.T) {
 	if asked != 4 || l.Refresh() {
 		t.Errorf("asked %d times", asked)
 	}
-	pics := l.Pictures()
+	pics := l.Pictures(0, 0, math.MaxInt)
 	if len(pics) != 4 || pics[2].Span != -1 || pics[2].Height != waitingRows {
 		t.Fatalf("%+v", pics)
 	}
@@ -535,7 +588,7 @@ func TestRefresh(t *testing.T) {
 		same(t, l, lay(t, d, o))
 		check(t, l)
 	}
-	if got := l.Pictures(); got[1].Height != 5 || got[1].Row != 1 || got[2].Row != 7 || !got[2].Drawn.Old {
+	if got := l.Pictures(0, 0, math.MaxInt); got[1].Height != 5 || got[1].Row != 1 || got[2].Row != 7 || !got[2].Drawn.Old {
 		t.Errorf("%+v\n%s", got, screen(l))
 	}
 	have[pics[2].Ref] = Drawn{Stage: Failed, Why: text.Const("File not found")}
@@ -574,7 +627,7 @@ func TestPicturePlaceInText(t *testing.T) {
 	drawn := Drawn{Stage: Ready, Cols: 20, Rows: 1000}
 	l := lay(t, d, Options{Width: 80, URLs: true, Picture: func(Ask) Drawn { return drawn }})
 	check(t, l)
-	if pics := l.Pictures(); pics[0].Row != 1 || pics[0].Height != 1000 {
+	if pics := l.Pictures(0, 0, math.MaxInt); pics[0].Row != 1 || pics[0].Height != 1000 {
 		t.Errorf("%+v", pics)
 	}
 	p, below := l.PlaceAt(501)

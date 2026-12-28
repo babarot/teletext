@@ -18,7 +18,7 @@ A Markdown file can come from anyone. This page describes what a document can an
 ## What a document can do
 
 - Load images from the web. This is on by default, and lets the server see your IP address, as when you visit a web page. To turn it off, set `images.remote = false` in the [settings](settings.md#all-settings), or use `--no-remote-images` for a single run.
-- Show an image from your disk if it refers to one. The image is only shown to you and not sent anywhere.
+- Show an image from your disk if it refers to one. The image is only shown to you and not sent anywhere. If the path is in a place that your system mounts on demand, such as `/net/<host>/` on Linux, looking for the file can contact that host, even with `images.remote = false`.
 
 The flag applies until you change `images.remote` or revert your changes with `r` in the settings. Both the setting and the flag only stop images. Release builds still check for new versions unless you also set `release.check = false`.
 
@@ -36,6 +36,7 @@ Images are only fetched from the public internet. Addresses of your own machine 
 | Image | 100 MB, and 50 million pixels unless it is an SVG | not drawn |
 | Image from the web | 10 MB and 10 seconds | not drawn |
 | Drawing one image | 10 seconds | source shown instead |
+| Images, diagrams and formulas prepared at once | the 2,000 nearest to the screen | the rest is drawn when you get near it |
 
 ## Stored files
 

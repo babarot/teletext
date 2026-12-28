@@ -25,6 +25,8 @@ type easel struct {
 	going  map[render.Request]bool
 	old    map[render.Source]picture.State
 	closed bool
+	// forgets has it know nothing of what is not wanted any more
+	forgets bool
 }
 
 func newEasel() *easel {
@@ -41,6 +43,15 @@ func (e *easel) Want(wants []picture.Want) {
 	defer e.mu.Unlock()
 	e.wants = wants
 	e.asked++
+	if e.forgets {
+		now := map[render.Request]picture.State{}
+		for _, w := range wants {
+			if s, ok := e.states[w.Request]; ok {
+				now[w.Request] = s
+			}
+		}
+		e.states, e.old = now, map[render.Source]picture.State{}
+	}
 	if e.draw == nil {
 		return
 	}
@@ -58,6 +69,7 @@ func (e *easel) Want(wants []picture.Want) {
 				return
 			}
 			e.states[w.Request] = s
+			delete(e.going, w.Request)
 			if s.Picture != nil {
 				e.old[subjectOf(w.Request)] = s
 			}

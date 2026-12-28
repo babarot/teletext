@@ -38,6 +38,10 @@ const (
 	// mostCells is how many rows and columns a picture gets. The terminal can
 	// tell 297 of them apart.
 	mostCells = 256
+	// mostWanted is how many pictures are asked for at once, those nearest to the
+	// screen. A document can have hundreds of thousands, and all that are asked for
+	// are gone through whenever another part of it is looked at.
+	mostWanted = 2000
 	// drawnEvery is how often at most the screen takes in what was drawn, and
 	// drawnShare how much more time than that work took goes by in between.
 	// One after the other, many pictures in one paragraph would have it made
@@ -553,6 +557,18 @@ func (d *document) seen(top, room int) (part int, shown []layout.Ref) {
 	return part, shown
 }
 
+// shownFirst are all documents, with the one that is shown before the others.
+func (m *model) shownFirst() []*document {
+	d := m.doc()
+	docs := []*document{d}
+	for _, other := range m.all() {
+		if other != d {
+			docs = append(docs, other)
+		}
+	}
+	return docs
+}
+
 // askOnce reports whether the rows changed.
 func (m *model) askOnce(d *document) bool {
 	p := m.pictures
@@ -580,21 +596,28 @@ func (m *model) askOnce(d *document) bool {
 
 	var wants []picture.Want
 	var stale []layout.Ref
-	for _, of := range m.all() {
-		if of.rows == nil {
+	shown := map[layout.Ref]bool{}
+	for _, is := range now.shown {
+		shown[is] = true
+	}
+	left := mostWanted
+	for _, of := range m.shownFirst() {
+		of.pics.refs, of.pics.requests = map[render.Request][]layout.Ref{}, map[layout.Ref]render.Request{}
+		if of.rows == nil || left <= 0 {
 			continue
 		}
-		of.pics.refs, of.pics.requests = map[render.Request][]layout.Ref{}, map[layout.Ref]render.Request{}
 		src := of.source(m, of.doc)
-		for _, at := range of.rows.Pictures() {
+		near := of.rows.Pictures(of.top, of.top+room, left)
+		left -= len(near)
+		for _, at := range near {
 			r, _, ok := src.request(l, at.Ask)
 			if !ok {
 				continue
 			}
 			of.pics.refs[r] = append(of.pics.refs[r], at.Ref)
 			of.pics.requests[at.Ref] = r
-			away := max(at.Row-(of.top+room)+1, of.top-(at.Row+at.Height)+1, 0)
-			if of == d && away == 0 && !slices.Contains(now.shown, at.Ref) {
+			away := at.Away(of.top, of.top+room)
+			if of == d && away == 0 && !shown[at.Ref] {
 				away = 1 // only words are there, for now or as it is too large for a cell
 			}
 			wants = append(wants, picture.Want{Request: r, Rows: away, Behind: of != d})
