@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/run"
@@ -13,8 +14,9 @@ import (
 
 // openURL opens an address with the command of the settings, or else with that
 // of the system. The command goes on when this program ends: it can be the
-// browser itself, with all that the user has open in it.
-func openURL(env xdg.Env) func(context.Context, string) error {
+// browser itself, with all that the user has open in it. It gets the time opened
+// to fail.
+func openURL(env xdg.Env, opened time.Duration) func(context.Context, string) error {
 	return func(ctx context.Context, url string) error {
 		words := opener(env, runtime.GOOS, ownOpen(env).URL, url)
 		return run.Start(ctx, run.Cmd{Name: words[0], Args: words[1:], Env: env, What: filepath.Base(words[0])}, opened)

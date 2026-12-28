@@ -18,8 +18,8 @@ import (
 	"github.com/babarot/teletext/internal/xdg"
 )
 
-// opened is how long an editor with a window of its own gets to fail before it
-// counts as open.
+// opened is how long a browser, or an editor with a window of its own, gets to
+// fail before it counts as open.
 const opened = 500 * time.Millisecond
 
 // ownOpen are the commands of the user's own config file, also when --config
@@ -56,6 +56,8 @@ type editors struct {
 	ctx  context.Context // of the program: an editor goes on after Open
 	env  xdg.Env
 	lent *lease
+	// opened is the time of the constant, but for tests.
+	opened time.Duration
 }
 
 // Open makes ready to open a file. The settings are read each time, so that a
@@ -67,7 +69,7 @@ func (e editors) Open(_ context.Context, path string, line int) (tui.Opening, er
 	}
 	cmd := shell(e.env, c, "")
 	if c.Window {
-		return tui.Opening{Window: func(ctx context.Context) error { return run.Start(ctx, cmd, opened) }}, nil
+		return tui.Opening{Window: func(ctx context.Context) error { return run.Start(ctx, cmd, e.opened) }}, nil
 	}
 	return tui.Opening{Terminal: &lentTerminal{Terminal: run.InTerminal(e.ctx, cmd), lent: e.lent}}, nil
 }

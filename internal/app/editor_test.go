@@ -49,7 +49,7 @@ func TestEditors(t *testing.T) {
 			}
 			env := append(xdg.Env{"PATH=" + bin + ":/usr/bin:/bin", "XDG_CONFIG_HOME=" + home, "TMPDIR=" + home}, tt.env...)
 			lent := &lease{}
-			o, err := editors{t.Context(), env, lent}.Open(t.Context(), "/k/a b.md", 7)
+			o, err := editors{t.Context(), env, lent, stuckAfter}.Open(t.Context(), "/k/a b.md", 7)
 			if tt.wrong != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wrong) {
 					t.Errorf("the error is %v", err)

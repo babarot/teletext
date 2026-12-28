@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/babarot/teletext/internal/xdg"
 )
@@ -46,23 +45,17 @@ func TestOpenURL(t *testing.T) {
 		write(t, filepath.Join(home, "teletext", "config.toml"), "open.url = \""+command+"\"\n", 0o600)
 	}
 	const url = "https://example.com/$(touch${IFS}x);a&b"
+	opens := openURL(env, stuckAfter) // each command ends, however slow the machine is
 	set("browser {url} -x")
-	if err := openURL(env)(t.Context(), url); err != nil {
+	if err := opens(t.Context(), url); err != nil {
 		t.Fatal(err)
 	}
-	want := "[" + url + "][-x]"
-	for end := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		b, _ := os.ReadFile(filepath.Join(bin, "browser.args"))
-		if string(b) == want {
-			break
-		}
-		if time.Now().After(end) {
-			t.Fatalf("it was given %q, want %q", b, want)
-		}
+	if b, _ := os.ReadFile(filepath.Join(bin, "browser.args")); string(b) != "["+url+"][-x]" {
+		t.Errorf("it was given %q", b)
 	}
 	for command, want := range map[string]string{"broken": "broken: no display", "nothere": "nothere: nothere is not installed"} {
 		set(command)
-		if err := openURL(env)(t.Context(), url); err == nil || !strings.Contains(err.Error(), want) {
+		if err := opens(t.Context(), url); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s gives %v, want %q", command, err, want)
 		}
 	}

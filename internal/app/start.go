@@ -182,7 +182,7 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 		Pictures: func(changed func(render.Request)) tui.Pictures {
 			return picture.New(picture.Options{Program: self, Home: env.Get("HOME"), Changed: changed, Log: log})
 		},
-		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent}, Romaji: dictionary(env), OpenURL: openURL(env),
+		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent, opened}, Romaji: dictionary(env), OpenURL: openURL(env, opened),
 		Releases: b.releases(state), UpdateHint: func() text.Line { return release.UpdateHint(self) },
 	})
 	if err != nil {
