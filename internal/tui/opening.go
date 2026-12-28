@@ -18,12 +18,21 @@ func (m *model) openFile(path string) tea.Cmd {
 	if open := m.tabOf(path); open != nil {
 		return m.choose(open)
 	}
+	return m.openNew(path, false)
+}
+
+// openNew opens a file that is not open yet. leads tells that something led there,
+// so that one can go back from its tab.
+func (m *model) openNew(path string, leads bool) tea.Cmd {
 	if m.disk == nil {
 		return nil
 	}
 	d, was := newDocument(m.disk.Source(path)), m.shown
 	if m.settings.Files.OpenIn != "same_tab" || !was.canGo() {
 		m.add([]*document{d})
+		if leads {
+			m.comeTo(d, true)
+		}
 		return m.choose(d)
 	}
 	m.remember(was)
@@ -107,6 +116,7 @@ func (m *model) closeMany() tea.Cmd {
 	var kept []tea.Cmd
 	for d := range gone {
 		kept = append(kept, m.keepDoc(d, nil, false))
+		m.closes(d)
 		d.drop()
 	}
 	m.nameTabs()

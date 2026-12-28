@@ -272,10 +272,10 @@ func TestBackToTab(t *testing.T) {
 		x.pass(time.Second)
 		x.travels("shift+tab", "b.md* a.md", "The start")
 		x.travels("H", "b.md a.md*", "b")
-		x.keys("tab", "tab", "tab")
-		if n := len(x.m.docs[0].trail.back); n != 1 {
-			t.Errorf("%d places are remembered", n)
-		}
+		x.travels("L", "b.md* a.md", "The start")
+		x.travels("H", "b.md a.md*", "b")
+		x.keys("H")
+		x.has("Nothing to go back to")
 	})
 }
 
@@ -302,7 +302,7 @@ func TestTrimTexts(t *testing.T) {
 	at := 0
 	b := func(path, s string, err error) *been {
 		at++
-		return &been{src: Source{Path: path}, text: s, whole: true, at: at, err: err}
+		return &been{src: Source{Path: path, Look: func() files.Found { return files.Found{} }}, text: s, whole: true, at: at, err: err}
 	}
 	open, err := doc.Parse(t.Context(), "open")
 	if err != nil {
@@ -559,9 +559,13 @@ func TestBackFromAHeading(t *testing.T) {
 		x.pass(readTime + time.Second)
 		x.has("Part 7")
 		x.keys("H")
-		x.has("Part 0")
+		x.has("there")
+		x.keys("tab")
+		x.pass(readTime + time.Second)
+		x.keys("H")
+		x.has("Part 3")
 		x.pass(3 * readTime)
-		x.has("Part 0")
+		x.has("Part 3")
 		if x.m.doc().doc.Source() == src {
 			t.Error("it is not read again")
 		}

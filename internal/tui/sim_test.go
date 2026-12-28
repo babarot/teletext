@@ -433,6 +433,7 @@ var steps = []step{
 		return strings.Join(pairs, " ")
 	}},
 	{"back and forward", 10, true, keyOf("H", "H", "H", "L", "L")},
+	{"there and back", 6, true, func(s *sim) string { return s.thereAndBack() }},
 	{"search", 5, true, keyOf("/")},
 	{"in a search", 14, true, func(s *sim) string {
 		if s.m.search == nil {
@@ -565,6 +566,55 @@ func (of *memory) write(src string) {
 }
 
 // keyNow presses a key, and does not wait for what comes of it.
+// thereAndBack goes back and then forward, or the other way round, and looks that
+// this leads to the same place of the same tab.
+func (s *sim) thereAndBack() string {
+	for i := 0; i < 5 && (s.m.over != nil || s.m.trying() || s.m.search != nil); i++ {
+		s.keyNow("esc")
+	}
+	// rests waits until nothing leads elsewhere by itself
+	rests := func() bool {
+		for range 60 {
+			s.pass(time.Second)
+			d := s.m.doc()
+			if !d.coming && !s.m.going(d) && d.rows != nil && d.recalling == nil && d.checking == nil && d.loading == nil && d.next == nil && d.laying == nil {
+				return s.m.over == nil && !s.m.inEditor() && len(s.m.asked.wait) == 0
+			}
+		}
+		return false
+	}
+	if !rests() {
+		return "it does not rest"
+	}
+	keys := [][2]string{{"H", "L"}, {"L", "H"}}[s.r.IntN(2)]
+	was := s.m.doc()
+	path, src, at := was.src.Path, was.doc.Source(), was.reads(s.m) // the rows may change meanwhile, with a picture
+	if from, _ := was.trail.sides(keys[0] == "L"); len(*from) == 0 {
+		return "there is nothing " + keys[0]
+	}
+	press := func(key string) bool {
+		s.reading, s.held = false, nil
+		s.keyNow(key)
+		s.reading, s.held = false, nil
+		return rests()
+	}
+	if !press(keys[0]) {
+		return keys[0] + ", and it does not rest"
+	}
+	over := s.m.doc().src.Path
+	if to, _ := s.m.doc().trail.sides(keys[0] == "H"); len(*to) == 0 {
+		return keys[0] + " led nowhere"
+	}
+	if !press(keys[1]) {
+		return keys[1] + ", and it does not rest"
+	}
+	is := s.m.doc()
+	if is.src.Path != path || is.doc.Source() == src && is.reads(s.m) != at {
+		s.t.Fatalf("%v leads from %+v of %s by %s to %+v of %s", keys, at, path, over, is.reads(s.m), is.src.Path)
+	}
+	return fmt.Sprint(keys, " by ", over)
+}
+
 func (s *sim) keyNow(name string) { s.send(tea.KeyPressMsg(keyNamed(name))) }
 
 // tabChecks are what has to be true of the tabs, also while a document comes.
@@ -624,7 +674,7 @@ var tabChecks = []struct {
 	{"what is remembered has an end", func(s *sim) string {
 		texts := map[*byte]int{}
 		for _, d := range s.m.all() {
-			if n := len(d.trail.back) + len(d.trail.next); n > mostPlaces {
+			if n := max(len(d.trail.back), len(d.trail.next)); n > mostPlaces {
 				return fmt.Sprintf("%d places of a tab", n)
 			}
 			for _, b := range slices.Concat(d.trail.back, d.trail.next) {
@@ -1192,7 +1242,7 @@ func simulate(t *testing.T, seed int, open []string) {
 		steps := slices.Clone(steps)
 		total := 0
 		for i := range steps {
-			if n := steps[i].name; seed%3 == 1 && (n == "follow" || n == "back and forward") { // one does little else
+			if n := steps[i].name; seed%3 == 1 && (n == "follow" || n == "back and forward" || n == "there and back") { // one does little else
 				steps[i].weight *= 8
 			}
 			total += steps[i].weight

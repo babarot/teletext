@@ -886,3 +886,12 @@ func (x *world) popup(k popupKind) {
 	x.send(nil)
 	x.pass(time.Second)
 }
+
+// slowly counts how often something is read, and has that take a while.
+func slowly(read func(context.Context) (string, files.Stamp, error), wait time.Duration, n *int) func(context.Context) (string, files.Stamp, error) {
+	return func(ctx context.Context) (string, files.Stamp, error) {
+		*n++
+		time.Sleep(wait)
+		return read(ctx)
+	}
+}

@@ -258,8 +258,10 @@ func TestOpenInNewTab(t *testing.T) {
 		}
 		x.has("Deep")
 		x.keys("H")
-		x.has("Nothing to go back to")
-		x.keys("shift+tab", "n", "ctrl+enter")
+		if x.names() != "a.md* b.md" {
+			t.Error(x.names())
+		}
+		x.keys("n", "n", "ctrl+enter")
 		x.pass(time.Second)
 		if x.names() != "a.md c.md* b.md" {
 			t.Error(x.names())
@@ -301,8 +303,10 @@ func TestFollowToTab(t *testing.T) {
 		}
 		x.has("Deleted")
 		x.keys("H")
-		x.has("Nothing to go back to")
-		x.keys("shift+tab", "n", "enter") // it is no Markdown by its name, but open
+		if x.names() != "a.md* b.md notes.txt" || x.selected() != "" {
+			t.Errorf("back to %s with %q chosen", x.names(), x.selected())
+		}
+		x.keys("n", "n", "enter") // it is no Markdown by its name, but open
 		if x.names() != "a.md b.md notes.txt*" {
 			t.Error(x.names())
 		}

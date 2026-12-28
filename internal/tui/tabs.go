@@ -160,6 +160,7 @@ func (m *model) closeTab() tea.Cmd {
 	m.docs = slices.DeleteFunc(m.docs, is)
 	m.tabs.given = slices.DeleteFunc(m.tabs.given, is)
 	m.nameTabs()
+	m.closes(d)
 	return m.choose(m.docs[min(at, len(m.docs)-1)])
 }
 

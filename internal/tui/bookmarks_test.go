@@ -70,6 +70,10 @@ func TestBookmarks(t *testing.T) {
 			t.Errorf("a click goes to %q", x.firstText())
 		}
 		x.keys("H")
+		if x.m.doc().src.Path != "/k/a.md" || x.m.doc().top != 0 {
+			t.Errorf("H goes to %q of %s", x.firstText(), x.m.doc().src.Path)
+		}
+		x.keys("tab", "H")
 		if x.m.doc().src.Path != "/k/b.md" || x.m.doc().top != 0 {
 			t.Errorf("H goes to %q of %s", x.firstText(), x.m.doc().src.Path)
 		}

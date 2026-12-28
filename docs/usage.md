@@ -132,7 +132,7 @@ Press `f` to show the directory teletext was started in as a tree. `l` and `h` e
 
 With `files.view = "sidebar"`, the tree stays on the left if the terminal has at least 72 columns. `f` then moves the focus between the text and the tree, and you can drag the edge to resize it.
 
-Files open in a new tab next to the current one. With `files.open_in = "same_tab"`, they replace the current file, and `H` goes back. Standard input always keeps its tab, because it cannot be read again.
+Files open in a new tab next to the current one. With `files.open_in = "same_tab"`, they replace the current file, and `H` goes back to it. Standard input always keeps its tab.
 
 ## Search and outline
 
@@ -170,6 +170,8 @@ migemo_dict = "~/.local/share/migemo/utf-8/migemo-dict"
 | `H` `L` | back and forward |
 
 You can also click a link, or `ctrl`-click it to do the same as `t`. If the file is already open, teletext switches to its tab.
+
+`H` goes back to where you were before a link, a bookmark, a jump to a heading or a search. Each tab has its own history. If you came to a tab by a link, a bookmark or [`teletext open`](#opening-files-from-scripts), `H` returns to the tab and the place you came from, and `L` goes forward again. The current tab stays open. If the tab you came from was closed, its file opens again in a new tab. Switching tabs yourself, with `tab` or from a list, is not part of the history.
 
 | Link | Behavior |
 |---|---|
@@ -231,6 +233,7 @@ teletext open --socket /tmp/notes.sock answer.md
 
 - If the file is already open, the viewer switches to its tab and keeps its position, or jumps to the heading if you add `#heading`.
 - Otherwise the file opens in a new tab.
+- `H` goes back to what you were reading.
 - If you are busy in the viewer, for example typing a search, using a list or editing, the file opens afterwards. The bottom row shows that it is waiting.
 - The command returns immediately and does not need a terminal.
 - The viewer creates the socket and a `.lock` file next to it, and removes both when it exits.

@@ -92,7 +92,7 @@ func (m *model) openAsked() tea.Cmd {
 	}
 	m.dropMouse()
 
-	was, came := m.shown, !m.shown.coming
+	was := m.shown
 	var last *document
 	var added []*document
 	docs, headings := map[string]*document{}, map[*document]string{}
@@ -118,14 +118,18 @@ func (m *model) openAsked() tea.Cmd {
 	if len(added) > 0 {
 		m.addLast(added)
 	}
+	var from *been
+	if last != was {
+		from = m.comeTo(last, false)
+	}
 	cmds := []tea.Cmd{m.choose(last)}
 	for d, heading := range headings {
-		if m.aimAt(d, heading); d.aim == nil {
-			continue // it begins there
+		by := from
+		if d != last { // one goes there oneself, and later
+			by = nil
 		}
-		d.aim.sure = true
-		if d == was && d == last { // nothing else looks at its file now
-			d.aim.leaves = came
+		m.aimAt(d, aim{name: heading, sure: true}, by)
+		if d.aim != nil && d == was && d == last { // nothing else looks at its file now
 			cmds = append(cmds, d.check(m))
 		}
 	}

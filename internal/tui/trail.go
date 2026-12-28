@@ -23,9 +23,34 @@ const (
 // trail is where one was in a tab, and can go back to.
 type trail struct{ back, next []*been }
 
+// sides are the places that one goes back to and those ahead, or with forward the
+// other way round.
+func (t *trail) sides(forward bool) (from, to *[]*been) {
+	if forward {
+		return &t.next, &t.back
+	}
+	return &t.back, &t.next
+}
+
+// pop takes the last place from a list. None of it stays behind there, where its
+// text would not be counted.
+func pop(list *[]*been) *been {
+	n := len(*list) - 1
+	b := (*list)[n]
+	(*list)[n], *list = nil, (*list)[:n]
+	return b
+}
+
 // been is a place in a document, as it was when one left it.
 type been struct {
 	src Source
+	// across tells that one went from it to another tab, and aim what it was to go
+	// to then, or nil.
+	across bool
+	aim    *aim
+	// none is for a document without rows. There was no place in it yet, and it
+	// is to begin as if it had not been chosen.
+	none bool
 	// text is the version that the place is in. When it is not whole that was
 	// not read, or given up, and there are the key of the place and its line.
 	text  string
@@ -104,6 +129,7 @@ func (d *document) here(m *model) *been {
 	m.places++
 	b := &been{src: d.src, at: m.places, err: d.err, there: d.there, tried: d.tried, failed: d.failed, stamp: d.stamp}
 	if d.doc == nil || d.rows == nil {
+		b.none = true
 		b.err, b.there, b.tried, b.stamp, b.failed = nil, files.Found{}, false, files.Stamp{}, files.Stamp{}
 		return b
 	}
@@ -138,9 +164,7 @@ func (m *model) keepPlaceOf(d *document, b *been) {
 	t := &d.trail
 	given := t.next
 	t.next = nil
-	if t.back = append(t.back, b); len(t.back) > mostPlaces {
-		t.back = slices.Delete(t.back, 0, len(t.back)-mostPlaces)
-	}
+	t.back = capped(append(t.back, b))
 	m.handOn(given)
 	trimTexts(m.all(), mostText)
 }
@@ -183,42 +207,36 @@ func (m *model) replace(d *document) tea.Cmd {
 // went back.
 func (m *model) goBack(forward bool) tea.Cmd {
 	d := m.doc()
-	from, to, none := &d.trail.back, &d.trail.next, text.Const("Nothing to go back to")
-	if forward {
-		from, to, none = to, from, text.Const("Nothing to go forward to")
+	from, to := d.trail.sides(forward)
+	for n := len(*from); n > 0 && (*from)[n-1].none && (*from)[n-1].src.Path == d.src.Path; n-- {
+		pop(from) // it leads nowhere
 	}
-	if len(*from) == 0 {
-		return m.say(none)
+	switch {
+	case len(*from) > 0:
+	case forward:
+		return m.say(text.Const("Nothing to go forward to"))
+	default:
+		return m.say(text.Const("Nothing to go back to"))
 	}
 	b := (*from)[len(*from)-1]
 	same := b.src.Path == d.src.Path
-	if !same {
-		if open := m.tabOf(b.src.Path); open != nil {
-			return m.choose(open) // there are no two tabs of one document
-		}
-		if d.onlyHere() {
-			n := newDocument(b.src)
-			n.reviving, n.basis = b, m.newest(b)
-			m.add([]*document{n})
-			return m.choose(n)
-		}
+	if !same && (b.across || d.onlyHere() || m.tabFor(b.src) != nil) { // there are no two tabs of one document
+		return m.goAcross(forward)
 	}
 	m.stopFollowing()
-	now := d.place(m)
-	*from = (*from)[:len(*from)-1]
-	*to = append(*to, now)
+	now := d.place(m).alone()
+	pop(from)
+	*to = capped(append(*to, now))
 	if same {
 		d.focus.on, d.aim = layout.Stop{}, nil // one is on the way elsewhere now
-		if d.reviving = b; d.doc == nil && d.basis == nil {
+		if d.reviving = b.alone(); d.doc == nil && d.basis == nil {
 			d.basis = m.newest(b)
 		}
 		cmd := d.resume(m)
 		trimTexts(m.all(), mostText)
 		return cmd
 	}
-	n := newDocument(b.src)
-	n.reviving, n.basis = b, m.newest(b)
-	return m.replace(n)
+	return m.replace(m.again(b))
 }
 
 type recalledMsg struct {
@@ -372,7 +390,7 @@ func (d *document) says(src string) bool {
 
 // trimTexts gives up the texts of the oldest places until those of all tabs are
 // no more than most bytes. What an open document says is there anyway. The text
-// of a file that is gone goes last.
+// of a file that is gone, or can be read only once, goes last.
 func trimTexts(docs []*document, most int) {
 	type version struct {
 		by   []*been
@@ -414,7 +432,7 @@ func trimTexts(docs []*document, most int) {
 		if len(v.by) > 0 {
 			b.text = v.by[0].text // the same bytes once
 		}
-		v.by, v.last, v.lost = append(v.by, b), max(v.last, b.at), v.lost || b.err != nil
+		v.by, v.last, v.lost = append(v.by, b), max(v.last, b.at), v.lost || b.err != nil || b.src.Look == nil
 	}
 	slices.SortFunc(versions, func(a, b *version) int {
 		if a.lost != b.lost {

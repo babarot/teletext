@@ -247,6 +247,7 @@ func (m *model) onPath(msg pathMsg) tea.Cmd {
 	d.src.Heading = msg.to.heading
 	if msg.newTab || was.src.Look == nil || was.onlyHere() {
 		m.add([]*document{d})
+		m.comeTo(d, true)
 		return m.choose(d)
 	}
 	m.remember(was)
@@ -263,18 +264,19 @@ func (m *model) goTab(d *document, heading string) tea.Cmd {
 		m.goHeading(d, heading)
 		return nil
 	}
-	if heading != "" {
-		m.aimAt(d, heading)
+	if from := m.comeTo(d, true); heading != "" {
+		m.aimAt(d, aim{name: heading}, from)
 	}
 	return m.choose(d)
 }
 
-// aimAt has a document go to a heading once it is on the screen.
-func (m *model) aimAt(d *document, heading string) {
+// aimAt has a document go to a heading once it is on the screen. from is the place
+// that one comes from, or nil.
+func (m *model) aimAt(d *document, a aim, from *been) {
 	if d.doc == nil && d.reviving == nil {
-		d.src.Heading = heading
+		d.src.Heading = a.name
 	} else {
-		d.aim = &aim{name: heading}
+		d.aims(a, from)
 	}
 }
 
@@ -288,8 +290,11 @@ type aim struct {
 	// sure has it not be looked for before that version is there, unless the disk
 	// does not answer. What is read is not left then for a heading that is gone.
 	sure bool
-	// leaves tells that the document was being read, so that one can go back.
-	leaves bool
+	// leaves tells that the document was being read, so that one can go back. When
+	// one came from another tab, that is in its history already, as from if it is
+	// still there. The place in this one is to be below that.
+	leaves, came bool
+	from         *been
 }
 
 // takeAim is called after everything.
@@ -311,7 +316,7 @@ func (m *model) takeAim() {
 	switch {
 	case ok && a.in != d.doc:
 		if a.leaves && a.in == nil {
-			m.remember(d)
+			m.leaveFor(d, a)
 		}
 		if a.mark != nil {
 			d.goToMark(m, p) // which forgets the aim

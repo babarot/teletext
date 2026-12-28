@@ -606,7 +606,10 @@ func (m *model) onThere(msg thereMsg) tea.Cmd {
 		m.warn(aboutLink, WhyNot(m.disk.Source(msg.row.path).Name, msg.err))
 		return nil
 	}
-	cmd := m.openFile(msg.row.path)
+	if d := m.tabOf(msg.row.path); d != nil {
+		return m.goBookmark(d, msg.row)
+	}
+	cmd := m.openNew(msg.row.path, true)
 	if d := m.tabOf(msg.row.path); d != nil {
 		return tea.Batch(cmd, m.goBookmark(d, msg.row))
 	}
@@ -622,7 +625,11 @@ func (m *model) goBookmark(d *document, r bookRow) tea.Cmd {
 		}
 		return nil
 	}
-	d.aim = &aim{mark: &r, leaves: d.rows != nil}
+	var from *been
+	if d != m.doc() {
+		from = m.comeTo(d, true)
+	}
+	d.aims(aim{mark: &r}, from)
 	return m.choose(d)
 }
 

@@ -177,7 +177,12 @@ func TestAskedHeading(t *testing.T) {
 					if tt.says != "" {
 						x.has(tt.says)
 					}
-					if x.keys("H"); back || !tt.returns {
+					x.keys("H")
+					if back {
+						x.reads("back", "a.md b.md*", "B")
+						x.keys("shift+tab", "H")
+					}
+					if !tt.returns {
 						x.has("Nothing to go back to")
 					} else {
 						x.reads("back", "a.md* b.md", top)
