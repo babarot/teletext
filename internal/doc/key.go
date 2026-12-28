@@ -11,19 +11,19 @@ import (
 // Key names a block so that it can be found again after the document changed,
 // or on another day. No two blocks of a document have the same.
 type Key struct {
-	Trail uint64 // the headings it is under
-	Kind  Kind
-	Hash  uint64 // what it says
-	N     int    // which one it is of those that are else the same
+	Trail uint64 `json:"trail"` // the headings it is under
+	Kind  Kind   `json:"kind"`
+	Hash  uint64 `json:"hash"`        // what it says
+	N     int    `json:"n,omitempty"` // which one it is of those that are else the same
 }
 
 // Place is a place in a document.
 type Place struct {
-	Key Key
-	Off int // a byte of the text of the block
+	Key Key `json:"key"`
+	Off int `json:"off,omitempty"` // a byte of the text of the block
 	// Part is how far down it is in a picture, from 0 to 1, where there is no
 	// text to tell it by.
-	Part float64
+	Part float64 `json:"part,omitempty"`
 }
 
 func hash(parts ...string) uint64 {
