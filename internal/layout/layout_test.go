@@ -717,25 +717,6 @@ func TestShift(t *testing.T) {
 	}
 }
 
-func TestBetween(t *testing.T) {
-	d := parse(t, "one ten[^n]\n\n[^n]: note\n\n<details>\n<summary>sum</summary>\n\nhidden\n\n</details>\n\nthree")
-	l := lay(t, d, Options{Width: 40})
-	say := func(rs []Range) string {
-		var out []string
-		for _, r := range rs {
-			out = append(out, r.Block.Text[r.From:r.To])
-		}
-		return strings.Join(out, "|")
-	}
-	if got := say(l.Between(find(t, d, "note"), find(t, d, "ten"))); got != "tenn|sum|three|" {
-		t.Errorf("%q", got)
-	}
-	l.Reveal(find(t, d, "hidden"))
-	if got := say(l.Between(find(t, d, "ne ten"), find(t, d, "ree"))); got != "ne tenn|sum|hidden|th" {
-		t.Errorf("%q", got)
-	}
-}
-
 func TestFront(t *testing.T) {
 	d := parse(t, "---\ntitle: a\nowner: b\n---\n\ntext")
 	l := lay(t, d, Options{Width: 40})
@@ -743,8 +724,9 @@ func TestFront(t *testing.T) {
 	if row, shown := l.RowOf(p); row != 0 || shown {
 		t.Errorf("row %d, %v", row, shown)
 	}
-	if got := l.Between(p, find(t, d, "ext")); len(got) != 1 || got[0].To != 1 {
-		t.Errorf("%+v", got)
+	ends := func() string { return copied(l, Char{p, p.Off + 1}, Char{find(t, d, "ext"), 2}) }
+	if got := ends(); got != "te" {
+		t.Errorf("%q", got)
 	}
 	if !l.Reveal(p) {
 		t.Error("it did not open")
@@ -752,8 +734,8 @@ func TestFront(t *testing.T) {
 	if row, shown := l.RowOf(p); row != 2 || !shown {
 		t.Errorf("row %d, %v", row, shown)
 	}
-	if got := l.Between(p, find(t, d, "ext")); len(got) != 2 || got[0].From != p.Off {
-		t.Errorf("%+v", got)
+	if got := ends(); got != "owner: b\n\nte" {
+		t.Errorf("%q", got)
 	}
 	l = lay(t, d, Options{Width: 40, Front: Hidden})
 	if _, shown := l.RowOf(p); shown || screen(l) != "text\n" {

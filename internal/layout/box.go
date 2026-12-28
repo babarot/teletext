@@ -254,14 +254,14 @@ func (l *Layout) build(ctx context.Context) error {
 	return ctx.Err()
 }
 
-func (l *Layout) gapOf() uint8 {
-	return [...]uint8{Normal: 1, Compact: 0, Relaxed: 2}[l.o.Spacing]
-}
+func (l *Layout) gapOf() uint8 { return l.o.Spacing.rows() }
 
-// gapBefore is how many rows are kept free before a block, in up and with
-// something before it.
-func (l *Layout) gapBefore(b *doc.Block, up *box) uint8 {
-	gap := l.gapOf()
+func (s Spacing) rows() uint8 { return [...]uint8{Normal: 1, Compact: 0, Relaxed: 2}[s] }
+
+// gapBefore is how many rows are kept free before a block, which is
+// kid at of up and has something before it.
+func (l *Layout) gapBefore(b *doc.Block, up *box, at int, spacing Spacing) uint8 {
+	gap := spacing.rows()
 	if b.Kind == doc.Heading {
 		return max(gap, 1)
 	}
@@ -281,7 +281,7 @@ func (l *Layout) gapBefore(b *doc.Block, up *box) uint8 {
 			return 0
 		}
 	case doc.Definitions:
-		if at := len(up.kids); b.Kind == doc.Description || at > 0 && up.kids[at-1].b.Kind == doc.Term {
+		if b.Kind == doc.Description || at > 0 && up.kids[at-1].b.Kind == doc.Term {
 			return 0
 		}
 	}
@@ -300,7 +300,7 @@ func (l *Layout) addKid(up *box, b *doc.Block, any bool) bool {
 func (l *Layout) place(up *box, b *doc.Block, any bool) bool {
 	x := &box{b: b, up: up, at: int32(len(up.kids)), open: true, inset: up.inset || b.Kind == doc.Item}
 	if any {
-		x.gap = l.gapBefore(b, up)
+		x.gap = l.gapBefore(b, up, len(up.kids), l.o.Spacing)
 	}
 	l.boxes[b] = x
 	mark, _ := l.marks(x)

@@ -287,6 +287,7 @@ func (p *pass) sideways(l *line, r *reader, from, to int, look Seg, room int, ro
 	}
 	left := 0
 	signs := room >= 3
+	first := len(l.segs)
 	if p.shift > 0 && signs {
 		l.mark(text.Const("‹"), Bullet, 1)
 		left = 1
@@ -301,6 +302,8 @@ func (p *pass) sideways(l *line, r *reader, from, to int, look Seg, room int, ro
 		}
 		at, skip = at+g.n, skip-g.cells
 	}
+	// Up to where the sign on the left stands for what is not there
+	begin := at
 	used, limit := left, room
 	// Whether all of the rest fits.
 	rest := left - skip
@@ -337,6 +340,9 @@ func (p *pass) sideways(l *line, r *reader, from, to int, look Seg, room int, ro
 		n := min(g.cells-skip, limit-used)
 		part(at, skip, limit-used)
 		at, used = at+g.n, used+n
+		if !g.odd {
+			begin = at
+		}
 	}
 	end := at
 	for end < to {
@@ -349,11 +355,23 @@ func (p *pass) sideways(l *line, r *reader, from, to int, look Seg, room int, ro
 	if end > at {
 		l.text(r, at, end, look, room, roles)
 	}
+	rest = end
 	if end < to && used < limit {
 		part(end, 0, limit-used)
+		if g := r.next(end); g.odd {
+			rest = end + g.n
+		}
 	}
 	if signs {
 		l.mark(text.Const("›"), Bullet, 1)
+	}
+	if look.Off >= 0 {
+		if left > 0 {
+			l.segs[first].Cut = [2]int{look.Off + from, look.Off + begin}
+		}
+		if signs {
+			l.segs[len(l.segs)-1].Cut = [2]int{look.Off + rest, look.Off + to}
+		}
 	}
 }
 

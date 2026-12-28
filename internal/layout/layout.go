@@ -199,8 +199,11 @@ type Seg struct {
 	Role   Role
 	Style  doc.Style
 	Ground Ground
-	Link   int  // an index in Doc.Links, or -1
-	Pic    *Pic // of a picture that goes over it, and Text is blank
+	Link   int // an index in Doc.Links, or -1
+	// Cut are the bytes of the text, from one up to another, that are not drawn as
+	// there is no room for them, and that Text is the sign for.
+	Cut [2]int
+	Pic *Pic // of a picture that goes over it, and Text is blank
 }
 
 // Part is the part of s.Text, by bytes, that shows the bytes from up to to of
@@ -310,52 +313,6 @@ func (l *Layout) Shift(cells int) int {
 
 // Len is how many rows there are.
 func (l *Layout) Len() int { return l.root.total() }
-
-// Range is a part of the text of a block.
-type Range struct {
-	Block    *doc.Block
-	From, To int
-}
-
-// Between is the text between two places, in either order, by blocks and as
-// they stand on the screen. What is folded is not in it.
-func (l *Layout) Between(a, b doc.Place) []Range {
-	x, from := l.seen(a)
-	y, to := l.seen(b)
-	if x == nil || y == nil {
-		return nil
-	}
-	if x == y {
-		if x.shut() {
-			return nil
-		}
-		return []Range{{x.b, min(from, to), max(from, to)}}
-	}
-	if before(y, x) {
-		x, y, from, to = y, x, to, from
-	}
-	var out []Range
-	for z := range l.after(x) {
-		if z.b == nil || z.part || z.shut() || !z.b.Holds() {
-			if z == y {
-				break
-			}
-			continue
-		}
-		r := Range{z.b, 0, len(z.b.Text)}
-		if z == x {
-			r.From = from
-		}
-		if z == y {
-			r.To = to
-		}
-		out = append(out, r)
-		if z == y {
-			break
-		}
-	}
-	return out
-}
 
 // seen is the box a place is in, or the closed one that hides it.
 func (l *Layout) seen(p doc.Place) (*box, int) {

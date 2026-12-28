@@ -41,6 +41,7 @@ func FuzzLayout(f *testing.F) {
 			t.Fatal(err)
 		}
 		check(t, l)
+		checkChosen(t, l, uint64(how))
 
 		// After any change it is what it would be when made again.
 		for b := range d.All() {
@@ -56,5 +57,6 @@ func FuzzLayout(f *testing.F) {
 		same(t, l, again)
 		l.Shift(8)
 		check(t, l)
+		checkChosen(t, l, uint64(how))
 	})
 }

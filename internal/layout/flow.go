@@ -64,7 +64,7 @@ func (l *Layout) flow(out []piece, x *box, from, to, room int, look piece, pics 
 					raised = min(int(spans[j].To), to)
 				}
 				if converted = small(b.Text[start:raised], which) != nil; !converted {
-					extra(map[bool]string{true: "^(", false: "_("}[which&doc.Sup != 0], p, toNext)
+					extra(sign(which), p, toNext)
 				}
 			}
 			if converted {
