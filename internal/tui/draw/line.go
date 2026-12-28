@@ -24,6 +24,18 @@ type Style struct {
 type Run struct {
 	Text text.Line
 	Style
+	Tile *Tile // what is there in place of the text, as wide as that: see Tiles
+}
+
+// slice is a part of r.
+func (r Run) slice(p Part) Run {
+	r.Text = r.Text.Slice(p.Start, p.End)
+	if r.Tile != nil { // whose text is blank: each cell is a byte
+		t := *r.Tile
+		t.Col += p.Start
+		r.Tile = &t
+	}
+	return r
 }
 
 // Line is one row of the screen, or a part of one, and its width in cells.
@@ -59,7 +71,7 @@ func (l Line) blank(w int, ground color.Color) Line {
 	if w <= 0 {
 		return l
 	}
-	return l.with(Run{text.Const(" ").Repeat(w), Style{Ground: ground}}, w)
+	return l.with(Run{Text: text.Const(" ").Repeat(w), Ground: ground}, w)
 }
 
 // Join puts lines one after another in one row.
@@ -92,13 +104,13 @@ func (p Pen) Fit(l Line, w int, ground color.Color) Line {
 	for _, r := range l.runs {
 		style = r.Style
 		part := p.Part(r.Text, 0, w-1-out.width)
-		out = out.with(Run{r.Text.Slice(part.Start, part.End), r.Style}, part.Width)
+		out = out.with(r.slice(part), part.Width)
 		if part.End < len(r.Text.String()) {
 			break
 		}
 	}
 	more := text.Const("…")
-	out = out.with(Run{more, Style{Ink: style.Ink, Ground: style.Ground}}, p.Width(more))
+	out = out.with(Run{Text: more, Ink: style.Ink, Ground: style.Ground}, p.Width(more))
 	return Join(out, Blank(w-out.width, ground))
 }
 
@@ -125,7 +137,7 @@ func (p Pen) cells(l Line, from, to int) Line {
 			ground = r.Ground
 			part := p.Part(r.Text, max(from-at, 0), to-at)
 			out = out.blank(part.Lead, ground)
-			out = out.with(Run{r.Text.Slice(part.Start, part.End), r.Style}, part.Width)
+			out = out.with(r.slice(part), part.Width)
 			// What a character was cut in half of
 			out = out.blank(min(at+wide, to)-from-out.width, ground)
 		}
@@ -155,6 +167,11 @@ func (l Line) String() string {
 	var b strings.Builder
 	apart := true // whether an escape sequence stands before the next run
 	for _, r := range l.runs {
+		if r.Tile != nil {
+			r.Tile.write(&b, len(r.Text.String()), r.Style)
+			apart = true
+			continue
+		}
 		if r.Style == (Style{}) {
 			// Without anything between them the accent a run starts with
 			// would join the run before, and the two be narrower together.

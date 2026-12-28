@@ -94,7 +94,7 @@ func TestWrapWords(t *testing.T) {
 }
 
 func TestFit(t *testing.T) {
-	line := Pen{}.Line(Run{text.Code("ab"), Style{}}, Run{text.Code("日本"), Style{Ink: red, Bold: true}})
+	line := Pen{}.Line(Run{Text: text.Code("ab"), Style: Style{}}, Run{Text: text.Code("日本"), Ink: red, Bold: true})
 	for w, want := range []string{"", "…", "a…", "ab…", "ab… ", "ab日…", "ab日本", "ab日本 "} {
 		got := Pen{}.Fit(line, w, nil)
 		if got.Plain() != want || got.Width() != w {
@@ -136,11 +136,11 @@ func TestOver(t *testing.T) {
 
 func TestLineString(t *testing.T) {
 	l := Pen{}.Line(
-		Run{text.Code("a"), Style{}},
-		Run{text.Code("b"), Style{Ink: ansi.Red, Ground: red, Bold: true, Italic: true}},
-		Run{text.Code("c"), Style{Ink: red, Underline: true, Strike: true}},
-		Run{text.Code(""), Style{Ink: red}},
-		Run{text.Code("d"), Style{}},
+		Run{Text: text.Code("a"), Style: Style{}},
+		Run{Text: text.Code("b"), Ink: ansi.Red, Ground: red, Bold: true, Italic: true},
+		Run{Text: text.Code("c"), Ink: red, Underline: true, Strike: true},
+		Run{Text: text.Code(""), Ink: red},
+		Run{Text: text.Code("d"), Style: Style{}},
 	)
 	want := "a\x1b[1;3;31;48;2;255;0;0mb\x1b[m\x1b[4;9;38;2;255;0;0mc\x1b[md"
 	if got := l.String(); got != want {
@@ -274,7 +274,7 @@ func TestRandomText(t *testing.T) {
 			if r.Intn(2) == 0 {
 				style.Ink = red
 			}
-			runs = append(runs, Run{text.Code(s.String()), style})
+			runs = append(runs, Run{Text: text.Code(s.String()), Style: style})
 		}
 		l := p.Line(runs...)
 		w := r.Intn(14)
@@ -300,7 +300,7 @@ func TestRandomText(t *testing.T) {
 
 func TestLineLink(t *testing.T) {
 	u, _ := text.NewURL("https://example.com/;a")
-	l := Pen{}.Line(Run{text.Code("ab"), Style{Link: u, Group: 7, Bold: true}}, Run{text.Code("cd"), Style{Link: u, Group: 7}}, Run{Text: text.Code("e")})
+	l := Pen{}.Line(Run{Text: text.Code("ab"), Link: u, Group: 7, Bold: true}, Run{Text: text.Code("cd"), Link: u, Group: 7}, Run{Text: text.Code("e")})
 	want := "\x1b[1m\x1b]8;id=7;https://example.com/;a\aab\x1b]8;;\a\x1b[m" + "\x1b[m\x1b]8;id=7;https://example.com/;a\acd\x1b]8;;\a\x1b[m" + "e"
 	if got := l.String(); got != want {
 		t.Errorf("String() = %q, want %q", got, want)

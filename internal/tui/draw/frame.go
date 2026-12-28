@@ -15,7 +15,7 @@ type Label struct {
 // apart.
 func Button(name text.Line, f theme.Fill, target any) Label {
 	pad := text.Const(" ")
-	return Label{Run{text.Concat(pad, name, pad), Style{Ink: f.Text, Ground: f.Ground, Bold: true}}, target}
+	return Label{Run{Text: text.Concat(pad, name, pad), Ink: f.Text, Ground: f.Ground, Bold: true}, target}
 }
 
 // Labels puts labels one after another in a line, and tells their places in
@@ -66,7 +66,7 @@ func (p Pen) Frame(f Frame, w, h int, inside []Line) ([]Line, Places) {
 	if w <= 0 || h <= 0 {
 		return nil, nil
 	}
-	edge := func(t text.Line) Line { return p.Line(Run{t, f.Edge}) }
+	edge := func(t text.Line) Line { return p.Line(Run{Text: t, Style: f.Edge}) }
 	rule := func(n int) Line { return edge(text.Const("─").Repeat(n)) }
 	tl, tr, bl, br := f.Shape.corners()
 

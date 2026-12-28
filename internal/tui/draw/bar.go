@@ -56,7 +56,7 @@ func (b Bar) Cell(y int, t *theme.Theme, faded float64) Line {
 	if faded > 0 {
 		ink = theme.Mix(t.RGB(ink), t.Back, faded)
 	}
-	return Line{}.with(Run{glyph, Style{Ink: ink, Ground: ground}}, 1)
+	return Line{}.with(Run{Text: glyph, Ink: ink, Ground: ground}, 1)
 }
 
 // Thumb reports whether the thumb is at row y.
