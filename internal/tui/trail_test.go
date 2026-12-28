@@ -527,3 +527,27 @@ func TestBackWhileEmpty(t *testing.T) {
 		})
 	}
 }
+
+// TestBackFromAHeading goes back from a heading of a tab whose file changed, before
+// the file is read.
+func TestBackFromAHeading(t *testing.T) {
+	src := "[on](#part-3)\n\n" + parts("Part", 9)
+	in(t, 100, 20, src, linking("b.md", "[there](a.md#part-7)\n"), func(x *world) {
+		x.clickOn("on")
+		x.has("Part 3")
+		x.do(x.m.openFile("/k/b.md"))
+		x.pass(time.Second)
+		x.disk.wait = func() time.Duration { return 3 * readTime }
+		x.disk.write(src + "The end\n")
+		x.clickOn("there")
+		x.pass(readTime + time.Second)
+		x.has("Part 7")
+		x.keys("H")
+		x.has("Part 0")
+		x.pass(3 * readTime)
+		x.has("Part 0")
+		if x.m.doc().doc.Source() == src {
+			t.Error("it is not read again")
+		}
+	})
+}

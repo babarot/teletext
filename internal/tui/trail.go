@@ -208,7 +208,7 @@ func (m *model) goBack(forward bool) tea.Cmd {
 	*from = (*from)[:len(*from)-1]
 	*to = append(*to, now)
 	if same {
-		d.focus.on = layout.Stop{}
+		d.focus.on, d.aim = layout.Stop{}, nil // one is on the way elsewhere now
 		if d.reviving = b; d.doc == nil && d.basis == nil {
 			d.basis = m.newest(b)
 		}
