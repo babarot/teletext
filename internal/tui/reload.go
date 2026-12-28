@@ -173,7 +173,7 @@ func (d *document) tell(m *model, v *version) tea.Cmd {
 			where = text.Const("  ↓ below")
 		}
 	}
-	where = text.Concat(text.Const(" ("), v.what.lines(), text.Const(")"), where)
+	where = text.Concat(text.Const(" ("), v.what.says(), text.Const(")"), where)
 	if d.edited != nil {
 		return d.tellEdited(m, text.Concat(text.Const("Changes loaded"), where))
 	}

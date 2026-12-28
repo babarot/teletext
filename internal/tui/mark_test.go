@@ -86,6 +86,34 @@ func TestMark(t *testing.T) {
 	}
 }
 
+// TestMarkOfSeveral has several places change at once: what is between them is not
+// marked, and the message tells from where to where it is.
+func TestMarkOfSeveral(t *testing.T) {
+	t.Parallel()
+	const src = "# Start\n\nOne.\n\nTwo.\n\n- a\n- b\n- c\n\n" +
+		"```go\nx := 1\ny := 2\nz := 3\n```\n\n| k | v |\n|---|---|\n| p | q |\n| r | s |\n\n> Said.\n>\n> More.\n\nEnd.\n"
+	for _, tt := range []struct {
+		name, says string
+		changes    []string // from one to the next
+		want       []string
+	}{
+		{"the start and the end", "lines 1-26", []string{"# Start", "# Begin", "End.", "Over."}, []string{"Begin", "━━━━━", "Over."}},
+		{"every kind", "lines 5-24", []string{"Two", "Three", "- b", "- bb", "x := 1", "x := 7", "z := 3", "z := 9", "| p | q |", "| p | qq |", "More", "Less"},
+			[]string{"Three.", "• bb", "│ x := 7", "│ z := 9", "│ p   │ qq  │", "▎ Less."}},
+		{"the language and a line", "lines 11-13", []string{"```go", "```diff", "y := 2", "y := 5"}, []string{"│ x := 1", "│ y := 5", "│ z := 3"}},
+		{"one is gone and one is new", "lines 3-24", []string{"One.\n\n", "", "End.", "New.\n\nEnd."}, []string{"Two.", "New."}},
+		{"one is moved", "lines 3-26", []string{"One.\n\n", "", "End.", "End.\n\nOne."}, []string{"Two.", "One."}},
+	} {
+		in(t, 48, 50, src, with(t, "text.spacing", "normal"), func(x *world) {
+			x.changes(strings.NewReplacer(tt.changes...).Replace(src))
+			if got, _ := marks(x); !slices.Equal(got, tt.want) {
+				t.Errorf("%s: %q is marked, want %q:\n%s", tt.name, got, tt.want, x.screen())
+			}
+			x.has("File changed, reloaded (" + tt.says + ")")
+		})
+	}
+}
+
 // TestMarkOfCodeInParts has the settings at the top of a file and a frame around
 // the code, and the text folded open.
 func TestMarkOfCodeInParts(t *testing.T) {

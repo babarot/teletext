@@ -72,20 +72,20 @@ func (c change) on(in *doc.Doc, r layout.Row) bool {
 	if b == nil || r.Gap {
 		return false
 	}
-	meets := func(from, to int) bool { return in.Line(from) <= c.last && in.Line(max(to, from)) >= c.first }
-	all := meets(b.From, b.To-1)
-	if !all || r.Fold == layout.Closed {
-		return all // which may be of what is hidden in it
+	of := func(from, to int) []lines { return c.in(in.Line(from), in.Line(max(to, from))) }
+	all := of(b.From, b.To-1)
+	if len(all) == 0 || r.Fold == layout.Closed {
+		return len(all) > 0 // which may be of what is hidden in it
 	}
-	last := len(b.Text)
-	inText := meets(b.SourceOf(0), b.SourceOf(last))
+	first, last := b.SourceOf(0), b.SourceOf(len(b.Text))
 	switch b.Kind {
 	case doc.Code, doc.Table, doc.Front, doc.Source:
-		if !inText { // such as the name of the language
+		// Such as the name of the language, which is before the text or after it
+		if all[0].last < in.Line(first) || all[len(all)-1].first > in.Line(max(last, first)) {
 			return true
 		}
 		if r.Off < 0 { // a frame
-			return c.first <= in.Line(b.From) && c.last >= in.Line(max(b.To-1, b.From))
+			return all[0].first <= in.Line(b.From) && all[0].last >= in.Line(max(b.To-1, b.From))
 		}
 		end := r.Off
 		for _, s := range r.Segs {
@@ -93,14 +93,14 @@ func (c change) on(in *doc.Doc, r layout.Row) bool {
 				end = max(end, s.Off+s.Len)
 			}
 		}
-		return meets(b.SourceOf(r.Off), b.SourceOf(end))
+		return len(of(b.SourceOf(r.Off), b.SourceOf(end))) > 0
 	}
 	if len(b.Kids) == 0 {
 		return true
 	}
 	// What it holds has rows of its own
 	if r.Off < 0 {
-		return meets(b.From, b.From)
+		return len(of(b.From, b.From)) > 0
 	}
-	return inText
+	return len(of(first, last)) > 0
 }

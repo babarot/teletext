@@ -35,10 +35,10 @@ func TestChanged(t *testing.T) {
 			t.Errorf("%q to %q is %q, want %q", tt.old, tt.now, got, tt.want)
 		}
 	}
-	if s := (change{first: 3, last: 3}).lines().String(); s != "line 3" {
+	if s := (lines{first: 3, last: 3}).says().String(); s != "line 3" {
 		t.Error(s)
 	}
-	if s := (change{first: 3, last: 9}).lines().String(); s != "lines 3-9" {
+	if s := (lines{first: 3, last: 9}).says().String(); s != "lines 3-9" {
 		t.Error(s)
 	}
 }
@@ -63,6 +63,15 @@ func TestChangedAtRandom(t *testing.T) {
 		if c.from < 0 || c.to < c.from || c.to > len(now) || c.first != 1+strings.Count(now[:c.from], "\n") ||
 			c.last != c.first+strings.Count(now[c.from:c.to], "\n") {
 			t.Fatalf("%q to %q is %+v", old, now, c)
+		}
+		if is := c.parts; is[0].first != c.first || is[len(is)-1].last != c.last {
+			t.Fatalf("%q to %q is %+v, whose parts are not all of it", old, now, c)
+		}
+		for i, p := range c.parts {
+			if i > 0 && p.first <= c.parts[i-1].last || p.first != 1+strings.Count(now[:p.from], "\n") ||
+				now[p.from:p.to] != strings.Join(strings.Split(now, "\n")[p.first-1:p.last], "\n") {
+				t.Fatalf("%q to %q is %+v", old, now, c)
+			}
 		}
 		// What is around the change was there before
 		if !strings.HasPrefix(old+"\n", now[:c.from]) || !strings.HasSuffix("\n"+old, strings.TrimPrefix(now[c.to:], "\n")) {

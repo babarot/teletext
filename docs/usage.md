@@ -203,7 +203,7 @@ Files open where you left off. Standard input has no saved position and no bookm
 
 The current file is reloaded as soon as it changes. Other files are reloaded when you switch to them. Until then, `●` marks the tab of a file that has changed since you last viewed it, or since you opened it if you have not viewed it yet.
 
-Your place on the screen does not move, even if something above it was added or removed. If you have scrolled to the end of a file, you stay at the end, so you can follow a growing file. For three seconds, a mark on the left shows the changed range, from the first change to the last.
+Your place on the screen does not move, even if something above it was added or removed. If you have scrolled to the end of a file, you stay at the end, so you can follow a growing file. For three seconds, marks on the left show the paragraphs, code lines and table rows that changed.
 
 If a file is deleted, its tab and text stay, and `Deleted` is shown at the top. If the file comes back, it is loaded again.
 

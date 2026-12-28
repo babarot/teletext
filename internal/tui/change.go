@@ -8,18 +8,61 @@ import (
 	"github.com/babarot/teletext/internal/text"
 )
 
-// change is the part of a document that is not as it was in the version before:
-// what is left without the lines at the start and at the end that are the same.
-// Where lines were only taken away it is the one that stands there now.
-type change struct {
-	first, last int // lines of the source, from 1
+// lines are some next to each other in the source of a document.
+type lines struct {
+	first, last int // from 1
 	from, to    int // the bytes of them
+}
+
+// change is what is not as it was in the version before of a document. Where lines
+// were only taken away it is the one that stands there now.
+type change struct {
+	lines         // from the first that changed to the last
+	parts []lines // those that changed, in order; what is between them did not
 }
 
 // changed finds what is new in now.
 func changed(old, now string) change {
 	old, now = strings.TrimSuffix(old, "\n"), strings.TrimSuffix(now, "\n")
-	c := change{first: 1}
+	c := change{lines: around(old, now)}
+	// The rest is the same in both, also when it is some of the same lines
+	rest := max(len(old)-(len(now)-c.to), min(c.from, len(old)))
+	parts, ok := doc.NewLines(old[min(c.from, len(old)):rest], now[c.from:c.to])
+	if !ok || len(parts) < 2 {
+		c.parts = []lines{c.lines}
+		return c
+	}
+	line, at := 0, c.from
+	next := func() { // goes to the next line
+		line++
+		if n := strings.IndexByte(now[at:c.to], '\n'); n >= 0 {
+			at += n + 1
+		}
+	}
+	for _, p := range parts {
+		for line < p.From && line < c.last-c.first {
+			next()
+		}
+		is := lines{first: c.first + line, from: at}
+		for line < p.To-1 {
+			next()
+		}
+		is.last, is.to = c.first+line, c.to
+		if n := strings.IndexByte(now[at:c.to], '\n'); n >= 0 {
+			is.to = at + n
+		}
+		if n := len(c.parts); n > 0 && c.parts[n-1].last >= is.first {
+			continue // lines were taken away at two places, and one stands there now
+		}
+		c.parts = append(c.parts, is)
+	}
+	return c
+}
+
+// around is what is left without the lines at the start and at the end that are
+// the same.
+func around(old, now string) lines {
+	c := lines{first: 1}
 	whole := now
 	for {
 		a, olds, more := strings.Cut(old, "\n")
@@ -54,8 +97,8 @@ func changed(old, now string) change {
 	return c
 }
 
-// lines says which they are.
-func (c change) lines() text.Line {
+// says tells which they are.
+func (c lines) says() text.Line {
 	if c.first == c.last {
 		return text.Concat(text.Const("line "), text.Int(c.first))
 	}
@@ -65,14 +108,31 @@ func (c change) lines() text.Line {
 // place is the first of it that can be read, if there is any.
 func (c change) place(d *doc.Doc) (doc.Place, bool) {
 	for b := range d.All() {
-		if !b.Holds() || b.To <= c.from || b.From > c.to {
+		if !b.Holds() {
 			continue
 		}
-		off := sort.Search(len(b.Text), func(i int) bool { return b.SourceOf(i) >= c.from })
-		if off == len(b.Text) && b.SourceOf(off) < c.from || b.SourceOf(off) > c.to {
-			continue
+		for _, p := range c.parts[c.after(b.From):] {
+			if p.from >= b.To {
+				break
+			}
+			off := sort.Search(len(b.Text), func(i int) bool { return b.SourceOf(i) >= p.from })
+			if off == len(b.Text) && b.SourceOf(off) < p.from || b.SourceOf(off) > p.to {
+				continue
+			}
+			return doc.Place{Key: b.Key, Off: off}, true
 		}
-		return doc.Place{Key: b.Key, Off: off}, true
 	}
 	return doc.Place{}, false
+}
+
+// after is the number of the first part that does not end before a byte.
+func (c change) after(from int) int {
+	return sort.Search(len(c.parts), func(i int) bool { return c.parts[i].to >= from })
+}
+
+// in are the parts that some lines have any of.
+func (c change) in(first, last int) []lines {
+	from := sort.Search(len(c.parts), func(i int) bool { return c.parts[i].last >= first })
+	to := sort.Search(len(c.parts), func(i int) bool { return c.parts[i].first > last })
+	return c.parts[min(from, to):to]
 }
