@@ -70,6 +70,28 @@ func (p *program) rows() string {
 	return strings.Join(all[1:len(all)-3], "\n")
 }
 
+// down goes some rows down from the start of what lines wrote, past its title. It
+// gives the rows of the text once each is the one that is there after the last
+// key: until then the screen can be that of a key before, or half drawn.
+func (p *program) down(name string, by int) string {
+	p.t.Helper()
+	const title = 3 // rows, with the line below it and the blank one
+	p.types(strings.Repeat("j", by))
+	p.until(fmt.Sprintf("%s has moved by %d", name, by), func() bool {
+		for i, row := range strings.Split(p.rows(), "\n")[1:] { // the first is above the text
+			want := ""
+			if n := by + i - title; n%2 == 0 {
+				want = fmt.Sprintf("%s line %03d", name, n/2+1)
+			}
+			if strings.TrimSpace(row) != want {
+				return false
+			}
+		}
+		return true
+	})
+	return p.rows()
+}
+
 // TestProgramAsked has a file come to the front, and what was read of each stay.
 func TestProgramAsked(t *testing.T) {
 	t.Parallel()
@@ -79,14 +101,10 @@ func TestProgramAsked(t *testing.T) {
 		".config/teletext/config.toml": "scrollbar = \"never\"\n[files]\nopen_in = \"same_tab\"\n",
 	}})
 	p.wants("One line 001")
-	p.types("jjjjjjj")
-	p.until("it has moved", func() bool { return !strings.Contains(p.screen(), "One line 001") })
-	one := p.rows()
+	one := p.down("One", 7)
 	p.types("\t")
 	p.wants("Two line 001")
-	p.types("jjjjjjjjj")
-	p.until("it has moved", func() bool { return !strings.Contains(p.screen(), "Two line 001") })
-	two := p.rows()
+	two := p.down("Two", 9)
 
 	is := func(what, rows string) {
 		t.Helper()
