@@ -18,9 +18,10 @@ import (
 
 // Exit codes.
 const (
-	exitOK    = 0
-	exitError = 1
-	exitUsage = 2
+	exitOK       = 0
+	exitError    = 1
+	exitUsage    = 2
+	exitNoViewer = 3
 )
 
 // errNothingToRead is for a command line that names nothing to open. How to
@@ -66,6 +67,9 @@ func (b Build) Run(args []string, env xdg.Env, stdin io.Reader, stdout, stderr i
 			return code
 		}
 	}
+	if n, ok := errors.AsType[noViewer](err); ok {
+		err, code = n.error, exitNoViewer
+	}
 	switch {
 	case err == nil:
 		return exitOK
@@ -104,12 +108,13 @@ diagrams, math and images drawn in place.`,
 	root.SetVersionTemplate("teletext {{.Version}}\n")
 	root.Flags().StringVarP(&v.theme, "theme", "t", "", "a built-in theme, or one from the config file, in\nplace of the one in the settings")
 	root.Flags().VarP(&v.width, "width", "w", "widest the text may be, in columns, or full (default 100)")
+	root.Flags().StringVar(&v.socket, socketFlag, "", "listen here for teletext open")
 	root.Flags().BoolP("version", "v", false, "print the version and revision")
 	root.PersistentFlags().String(configFlag, "", "path to the config file\n(default \"~/.config/teletext/config.toml\")")
 	// The commands are listed below that, and one can pipe into it instead
 	root.SetUsageTemplate(strings.Replace(root.UsageTemplate(), "{{.CommandPath}} [command]{{end}}",
 		"{{if .HasParent}}{{.CommandPath}} [command]{{else}}<command> | {{.CommandPath}} [flags]{{end}}{{end}}", 1))
-	root.AddCommand(newConfigCommand(env, stdin))
+	root.AddCommand(newConfigCommand(env, stdin), newOpenCommand())
 	// --help says what the command help would, and a file can be called help.
 	// Nothing that begins with - is taken for a command, and the completion can
 	// offer this name

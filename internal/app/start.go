@@ -31,10 +31,12 @@ import (
 // errNoScreen is for an output that is a file or another program.
 var errNoScreen = errors.New("the output is not a terminal, and teletext has nowhere to draw")
 
-// view are the flags of how documents look this time.
+// view are the flags of how documents look this time, and of who else may open
+// them.
 type view struct {
-	theme string
-	width widthFlag
+	theme  string
+	width  widthFlag
+	socket string
 }
 
 // widthFlag is a value of text.width.
@@ -169,6 +171,18 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 		}
 	}
 
+	// The umask is changed for the time that the socket is made, and that is of the
+	// whole process. So this has to be before all that makes files: the log, and what
+	// goes on in the background once the screen is open
+	var requests tui.Requests
+	if cmd.Flags().Changed(socketFlag) {
+		server, err := listen(v.socket)
+		if err != nil {
+			return err
+		}
+		defer server.Close()
+		requests = server
+	}
 	log, closeLog := openLog(state)
 	defer closeLog()
 	log.Info("start", logging.KeyVersion, version.String())
@@ -184,6 +198,7 @@ func start(cmd *cobra.Command, args []string, v view, b Build, env xdg.Env, stdi
 		},
 		Root: root, Disk: disk{root}, Editor: editors{ctx, env, lent, opened}, Romaji: dictionary(env), OpenURL: openURL(env, opened),
 		Releases: b.releases(state), UpdateHint: func() text.Line { return release.UpdateHint(self) },
+		Requests: requests,
 	})
 	if err != nil {
 		log.Error("end", logging.KeyError, err)

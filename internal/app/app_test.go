@@ -32,6 +32,16 @@ func TestRun(t *testing.T) {
 		{"wrong theme before a missing file", []string{"-t", "nrod", "nope.md"}, 2, "", "teletext: --theme: no theme is called \"nrod\", did you mean nord?\n"},
 		{"empty theme", []string{"--theme=", "app.go"}, 2, "", "teletext: --theme: no name is given\n"},
 		{"no config", []string{"--config", "nope.toml", "app.go"}, 1, "", "teletext: --config: \"nope.toml\" is not there\n"},
+		{"nowhere to listen", []string{"--socket", "/nonexistent/s", "app.go"}, 1, "", "teletext: the output is not a terminal, and teletext has nowhere to draw\n"},
+		{"open nothing", []string{"open", "--socket", "/nonexistent/s"}, 2, "", "teletext: open takes one file\n"},
+		{"open two", []string{"open", "--socket", "/nonexistent/s", "app.go", "app.go"}, 2, "", "teletext: open takes one file\n"},
+		{"open nowhere", []string{"open", "app.go"}, 2, "", "teletext: --socket is needed: the path that the viewer listens at\n"},
+		{"open stdin", []string{"open", "--socket", "/nonexistent/s", "-"}, 2, "", "teletext: - stands for the standard input, which a running viewer cannot read\n"},
+		{"open with a wrong flag", []string{"open", "--theme", "nord", "app.go"}, 2, "", "teletext: unknown flag: --theme\n"},
+		{"open without a viewer", []string{"open", "--socket", "/nonexistent/s", "app.go#a"}, 3, "", "teletext: no viewer listens at /nonexistent/s\n"},
+		{"open no file, without a viewer", []string{"open", "--socket", "/nonexistent/s", "nope.md#a"}, 1, "", "teletext: File not found: nope.md\n"},
+		{"open a directory", []string{"open", "--socket", "/nonexistent/s", "."}, 1, "", "teletext: Cannot read .: it is a directory\n"},
+		{"open what can be read once", []string{"open", "--socket", "/nonexistent/s", "/dev/null"}, 1, "", "teletext: Cannot read /dev/null: it is not a regular file\n"},
 		{"escape sequence in a flag", []string{"--\x1b[31mred\nline"}, 2, "", "teletext: unknown flag: --[31mred line\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -56,6 +66,8 @@ func TestHelp(t *testing.T) {
 		"Usage:\n  teletext [flags] <file>[#heading]...\n  <command> | teletext [flags]\n",
 		"  config      check, show or edit the config file, and list the settings\n",
 		"      --config string   path to the config file\n                        (default \"~/.config/teletext/config.toml\")\n",
+		"  open        open a file in a viewer that is already running\n",
+		"      --socket string   listen here for teletext open\n",
 		"-h, --help            help for teletext",
 		"-v, --version         print the version and revision",
 		"-w, --width int       widest the text may be, in columns, or full (default 100)",
@@ -82,7 +94,7 @@ func TestNoArguments(t *testing.T) {
 // The shell is offered the commands, and nothing that cannot be typed.
 func TestCompletion(t *testing.T) {
 	code, stdout, _ := call("__complete", "")
-	if want := "--help\thelp for teletext\ncompletion\tGenerate the autocompletion script for the specified shell\nconfig\tcheck, show or edit the config file, and list the settings\n:4\n"; code != 0 || stdout != want {
+	if want := "--help\thelp for teletext\ncompletion\tGenerate the autocompletion script for the specified shell\nconfig\tcheck, show or edit the config file, and list the settings\nopen\topen a file in a viewer that is already running\n:4\n"; code != 0 || stdout != want {
 		t.Errorf("got %d, %q; want %q", code, stdout, want)
 	}
 	if code, stdout, _ := call("completion", "zsh"); code != 0 || !strings.HasPrefix(stdout, "#compdef teletext\n") {
