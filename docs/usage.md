@@ -13,6 +13,7 @@ This guide uses the default keys. Press `?` in the viewer to see the current one
 - [Reading position and bookmarks](#reading-position-and-bookmarks)
 - [Live reload](#live-reload)
 - [Editing](#editing)
+- [What's new](#whats-new)
 - [Narrow screens](#narrow-screens)
 - [Opening files from scripts](#opening-files-from-scripts)
 - [Exit codes](#exit-codes)
@@ -130,9 +131,9 @@ Files and directories starting with a dot are hidden, both here and in the tree,
 
 Press `f` to show the directory teletext was started in as a tree. `l` and `h` expand and collapse a directory, and `enter` opens a file. Open files are marked with `•`.
 
-With `files.view = "sidebar"`, the tree stays on the left if the terminal has at least 72 columns. `f` then moves the focus between the text and the tree, and you can drag the edge to resize it.
+With `files.view = "sidebar"`, the tree stays on the left if the terminal has at least 72 columns. `f` then moves the focus between the text and the tree, and you can drag the edge to resize it. `P find` above the tree opens the file finder, in place of `≡ Files`.
 
-Files open in a new tab next to the current one. With `files.open_in = "same_tab"`, they replace the current file, and `H` goes back to it. Standard input always keeps its tab.
+Files open in a new tab next to the current one. With `files.open_in = "same_tab"`, they replace the current file, and `H` goes back to it. A file that has been deleted or cannot be read is not replaced, and neither is standard input: the new file then opens in a new tab.
 
 ## Search and outline
 
@@ -171,7 +172,7 @@ migemo_dict = "~/.local/share/migemo/utf-8/migemo-dict"
 
 You can also click a link, or `ctrl`-click it to do the same as `t`. If the file is already open, teletext switches to its tab.
 
-`H` goes back to where you were before a link, a bookmark, a jump to a heading or a search. Each tab has its own history. If you came to a tab by a link, a bookmark or [`teletext open`](#opening-files-from-scripts), `H` returns to the tab and the place you came from, and `L` goes forward again. The current tab stays open. If the tab you came from was closed, its file opens again in a new tab. Switching tabs yourself, with `tab` or from a list, is not part of the history.
+`H` goes back to where you were before a link, a bookmark, a jump to a heading or a search. Each tab has its own history. If you came to a tab by a link, a bookmark or [`teletext open`](#opening-files-from-scripts), `H` returns to the tab and the place you came from, and `L` goes forward again. The current tab stays open. If the tab you came from was closed, its file opens again in a new tab. Switching tabs yourself, with `tab` or from a list, is not part of the history, and neither is moving between headings with `]` and `[`.
 
 | Link | Behavior |
 |---|---|
@@ -203,13 +204,17 @@ Files open where you left off. Standard input has no saved position and no bookm
 
 The current file is reloaded as soon as it changes. Other files are reloaded when you switch to them. Until then, `●` marks the tab of a file that has changed since you last viewed it, or since you opened it if you have not viewed it yet.
 
-Your place on the screen does not move, even if something above it was added or removed. If you have scrolled to the end of a file, you stay at the end, so you can follow a growing file. For three seconds, marks on the left show the paragraphs, code lines and table rows that changed.
+Your place on the screen does not move, even if something above it was added or removed. At the top of a file you stay at the top, so you see what is added there. If you have scrolled to the end of a file, you stay at the end, so you can follow a growing file. For three seconds, marks on the left show the paragraphs, code lines and table rows that changed.
 
 If a file is deleted, its tab and text stay, and `Deleted` is shown at the top. If the file comes back, it is loaded again.
 
 ## Editing
 
 Press `e` to open your editor at the current line, or at the selected link or `<details>`. When you close the editor, you return to the same place with your changes loaded. If the editor opens its own window, teletext stays on the screen and reloads the file each time you save. See [settings.md](settings.md#editor-and-browser) for how to choose the editor.
+
+## What's new
+
+Press `?` and then `w`, or click the version at the top of that list, to read the release notes. `o` opens the releases page in the browser.
 
 ## Narrow screens
 
@@ -218,7 +223,7 @@ Press `e` to open your editor at the current line, or at the selected link or `<
   <img width="310" src="demo/phone-dark.gif" alt="teletext on a narrow screen, with buttons at the bottom, and the file finder and the outline opening from there">
 </picture>
 
-Below 72 columns, as in a terminal on a phone, teletext switches to a layout for touch. The top row shows the file name, with `‹` and `›` for the previous and next tab. The buttons at the bottom open the files, the outline and the search, and `⋯` lists the commands, so you do not need a keyboard shortcut for anything.
+Below 72 columns, as in a terminal on a phone, teletext switches to a layout for touch. The top row shows the file name, with `‹` and `›` for the previous and next tab. The buttons at the bottom open the files, the outline and the search, and `⋯` lists the commands, so you do not need a keyboard shortcut for anything. If there is not enough room, some of the other buttons are left out.
 
 Lists open from the bottom. Tap their top edge to resize them, and tap `×` or outside the list to close them. Selecting and copying text is not available in this layout.
 
@@ -233,10 +238,11 @@ teletext open --socket /tmp/notes.sock answer.md
 
 - If the file is already open, the viewer switches to its tab and keeps its position, or jumps to the heading if you add `#heading`.
 - Otherwise the file opens in a new tab.
+- If you open several files in quick succession, each gets a tab, and the last one is shown.
 - `H` goes back to what you were reading.
 - If you are busy in the viewer, for example typing a search, using a list or editing, the file opens afterwards. The bottom row shows that it is waiting.
 - The command returns immediately and does not need a terminal.
-- The viewer creates the socket and a `.lock` file next to it, and removes both when it exits.
+- The viewer creates the socket and a `.lock` file next to it, and removes both when it exits. If it was killed, the next viewer with the same path cleans up. This needs the `.lock` file: if you have deleted it, delete the socket as well.
 - Without `--socket`, teletext does not listen at all. Only your own user can connect.
 
 ## Exit codes

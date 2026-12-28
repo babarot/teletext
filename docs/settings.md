@@ -82,7 +82,7 @@ wrap = false
 | `images.size` | `"normal"` | size of diagrams and math, relative to the terminal font: `small`, `normal` or `large` |
 | `images.remote` | `true` | fetch images from the web |
 | `files.view` | `"tabs"` | how to switch files: `tabs` at the top, a permanent `sidebar` with the file tree (needs at least 72 columns), or an `overlay`, where the Files button opens the tree over the text |
-| `files.open_in` | `"new_tab"` | where to open files selected in the tree or a list: `new_tab` or `same_tab` |
+| `files.open_in` | `"new_tab"` | where to open files selected in the tree or a list: `new_tab` or `same_tab`. A file that has been deleted or cannot be read is not replaced. |
 | `tabs.show` | `"always"` | show the tabs `always`, or with `auto` only if there are two or more |
 | `tabs.sort` | `"none"` | initial tab order: `none` as given on the command line, or by `name` |
 | `release.check` | `true` | check GitHub for a new version once a day. Release builds only, see [Network access](safety.md#network-access). |
@@ -161,7 +161,7 @@ These are all actions with their default keys. Actions without a key can be run 
 
 ## Custom themes
 
-Define a theme as a table under `themes`, with a name of your choice. `base` is the built-in theme to start from (`terminal` if omitted), followed by the colors to override. Then use the name in `theme.dark`, `theme.light` or both:
+Define a theme as a table under `themes`, with a name of your choice: letters from A to Z, digits, `_` and `-`, but not the name of a built-in theme. `base` is the built-in theme to start from (`terminal` if omitted), followed by the colors to override. Then use the name in `theme.dark`, `theme.light` or both:
 
 ```toml
 [theme]
@@ -223,6 +223,6 @@ editor = "code -g {file}:{line}"
 
 The command is run by a shell. Inside a quoted script, such as `sh -c '…'`, use `"$TELETEXT_FILE"` and `"$TELETEXT_LINE"`, including the double quotes, instead of `{file}` and `{line}`. `teletext config edit` tries `$VISUAL` and `$EDITOR` before `open.editor`.
 
-`open.url` is the command to open web addresses. `{url}` is replaced by the address, which is added at the end if there is no `{url}`. This command is not run by a shell. The default is `open` on macOS and `xdg-open` on Linux. Inside Rex it is `rex open`, which opens the address on the machine you are using.
+`open.url` is the command to open web addresses. `{url}` is replaced by the address, which is added at the end if there is no `{url}`. This command is not run by a shell. The default is `open` on macOS and `xdg-open` on Linux. Inside Rex it is `rex open`, if that command is available, which opens the address on the machine you are using.
 
 For security, both settings are only read from your own config file, never from a file given with `--config`. This way, a config file from someone else cannot run commands.
