@@ -34,6 +34,7 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
 		m.press = press{}
+		m.endDrag()
 		m.dropBar()
 		m.tree.held = false
 		if msg.Button != tea.MouseLeft {
@@ -49,6 +50,7 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 			m.pressBar(hit.Y)
 			break
 		}
+		m.beginDrag(msg.X, msg.Y, hit.Target)
 		m.press = press{down: true, x: msg.X, y: msg.Y, ctrl: msg.Mod.Contains(tea.ModCtrl), target: hit.Target}
 	case tea.MouseMotionMsg:
 		if m.tree.held {
@@ -69,11 +71,24 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 		if msg.X != m.press.x || msg.Y != m.press.y {
 			m.press = press{}
 		}
+		if msg.Button == tea.MouseNone {
+			m.endDrag()
+			break
+		}
+		m.moveDrag(msg.X, msg.Y)
 	case tea.MouseReleaseMsg:
 		m.dropBar()
 		m.tree.held = false
 		p := m.press
 		m.press = press{}
+		m.moveDrag(msg.X, msg.Y)
+		if m.selecting() {
+			return m.letGo()
+		}
+		m.endDrag()
+		if p.down && p.x == msg.X && p.y == msg.Y {
+			m.unpick()
+		}
 		if p.down && p.target != nil && p.x == msg.X && p.y == msg.Y && m.hit(p.x, p.y).Target == p.target {
 			return m.pressed(p)
 		}

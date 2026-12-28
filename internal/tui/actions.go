@@ -57,6 +57,7 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.OpenInNewTab: about(func(m *model, d *document) tea.Cmd { return m.openInTab(d) }),
 		keymap.Back:         func(m *model) tea.Cmd { return m.goBack(false) },
 		keymap.Forward:      func(m *model) tea.Cmd { return m.goBack(true) },
+		keymap.Copy:         about(func(m *model, d *document) tea.Cmd { return m.copyChosen(d) }),
 		keymap.Edit:         func(m *model) tea.Cmd { return m.editHere() },
 		keymap.Narrower:     func(m *model) tea.Cmd { return m.stepWidth(-1) },
 		keymap.Wider:        func(m *model) tea.Cmd { return m.stepWidth(1) },
@@ -79,10 +80,14 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 	}
 }
 
-// escape ends the search, or else has no link be chosen.
+// escape ends the search, or else has no text be chosen, or else no link.
 func (m *model) escape(d *document) {
 	if m.search != nil {
 		m.endSearch()
+		return
+	}
+	if d.pick.On() {
+		m.unpick()
 		return
 	}
 	d.focus.on = layout.Stop{}

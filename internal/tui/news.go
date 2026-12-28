@@ -311,7 +311,7 @@ func (m *model) onNewer(msg newerMsg) {
 func (m *model) hasRoom() bool {
 	d := m.doc()
 	says, _ := m.message.line()
-	return m.over == nil && !m.writing() && !m.inEditor() && !m.news.away && !m.terminal.waits &&
+	return m.over == nil && !m.selecting() && !m.writing() && !m.inEditor() && !m.news.away && !m.terminal.waits &&
 		m.browsing == nil && m.following.job == nil && // what comes of a link is told there
 		says.String() == "" && !m.lost.box && !d.coming && !d.unsure && (d.rows != nil || d.err != nil)
 }

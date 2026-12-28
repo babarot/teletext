@@ -74,6 +74,7 @@ type model struct {
 	editing editing
 	mark    mark
 	press   press
+	drag    dragging
 	bar     bar
 
 	openURL   func(ctx context.Context, url string) error
@@ -133,7 +134,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	asks := m.askNews()
 	lists := m.setLists()
 	m.askPictures()
-	cmd = tea.Batch(cmd, sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.followNews(), m.doc().findSyntax(m))
+	cmd = tea.Batch(cmd, sample, asks, lists, m.seek(), m.showLost(), m.showBar(), m.setDrag(), m.followNews(), m.doc().findSyntax(m))
 	if _, ok := msg.(drawnMsg); ok {
 		m.pictures.pace.update(began)
 	}
@@ -159,6 +160,7 @@ func (m *model) take(msg tea.Msg) tea.Cmd {
 		return m.onTurn(theme.Light)
 	case tea.BlurMsg:
 		m.news.away = true
+		m.haltDrag()
 	case tea.FocusMsg:
 		m.news.away = false
 		// Its colors may have changed without a word, and the files too

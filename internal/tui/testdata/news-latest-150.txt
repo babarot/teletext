@@ -60,15 +60,15 @@
                          Paragraph 7.  │   ⏎                   Open the selected link or toggle               ┃
                                        │   t ^Enter            Open the link in a new tab                     ┃
                          Paragraph 8.  │   H L                 Back, forward                                  ┃
-                                       │   /                   Search in the document                         ┃
+                                       │   /                   Search in the document                         │
                          Paragraph 9.  │   o                   Outline                                        │
                                        │   O C                 Expand, collapse all details                   │
-                         Paragraph 10. │                                                                      │
-                                       │ ▾ Files                                                              │
-                         Paragraph 11. │   P ^p                Find a file by name                            │
-                                       │   f                   Browse files in a tree                         │
-                         Paragraph 12. │   Tab ⇧Tab            Next, previous tab                             │
-                                       │   x                   Close the tab                                  │
+                         Paragraph 10. │   y                   Copy the selected text                         │
+                                       │                                                                      │
+                         Paragraph 11. │ ▾ Files                                                              │
+                                       │   P ^p                Find a file by name                            │
+                         Paragraph 12. │   f                   Browse files in a tree                         │
+                                       │   Tab ⇧Tab            Next, previous tab                             │
                          Paragraph 13. │ w what's new   z unfold all   Esc close                              │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 14.

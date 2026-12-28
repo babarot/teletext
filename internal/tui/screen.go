@@ -131,6 +131,7 @@ func (m *model) drawText(v *draw.View) {
 	case d.rows != nil:
 		x, p, on := m.left(d.plan.width), m.painter(), map[layout.Ref]bool{}
 		p.found, p.of, p.on = m.matches(), d, d.focus.on
+		p.chosen = d.pick.In(d.rows)
 		for i, r := range d.rows.Rows(d.top, d.top+g.room) {
 			l := p.row(r)
 			m.put(v, g.above+i, x, l)

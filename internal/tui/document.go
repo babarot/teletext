@@ -11,6 +11,7 @@ import (
 	"github.com/babarot/teletext/internal/highlight"
 	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/pick"
 )
 
 // document is one document and where it is read, with all that goes on in the
@@ -40,7 +41,8 @@ type document struct {
 	choosing
 	pics  inView
 	focus focus
-	aim   *aim // or nil
+	aim   *aim        // or nil
+	pick  pick.Choice // the text that is chosen
 
 	trail trail
 	// reviving is the place in the history that the document is on its way to, or
@@ -251,6 +253,7 @@ func (d *document) show(m *model, rows *layout.Layout, p plan) tea.Cmd {
 		if v != nil {
 			state = d.fill(v, state)
 			state = state.Moved(d.doc, v.moves)
+			m.movePick(d, v, rows)
 			d.turn(v)
 			if m.search != nil && d == m.doc() {
 				m.search.moved(v)

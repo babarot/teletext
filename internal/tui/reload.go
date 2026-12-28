@@ -12,6 +12,7 @@ import (
 	"github.com/babarot/teletext/internal/layout"
 	"github.com/babarot/teletext/internal/logging"
 	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/pick"
 )
 
 // version is the next one of a document, on its way to the screen. The one
@@ -32,6 +33,7 @@ type emptied struct {
 	doc   *doc.Doc
 	state layout.State
 	held  spot
+	pick  pick.Choice
 	found map[doc.Key]bool
 	code  int
 }
@@ -117,6 +119,7 @@ func (d *document) gone() bool { return d.doc != nil && errors.Is(d.err, fs.ErrN
 func (d *document) fill(v *version, state layout.State) layout.State {
 	if b := d.before; b != nil {
 		held := b.held
+		d.pick = b.pick
 		d.doc, d.held, d.found, d.code, state = b.doc, &held, b.found, b.code, b.state
 	}
 	d.before = nil
@@ -125,7 +128,7 @@ func (d *document) fill(v *version, state layout.State) layout.State {
 		if d.finding != nil {
 			delete(found, d.finding.block.Key) // turn gives it up
 		}
-		d.before = &emptied{d.doc, state, *d.held, found, d.code}
+		d.before = &emptied{d.doc, state, *d.held, d.pick, found, d.code}
 	}
 	return state
 }

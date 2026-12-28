@@ -148,6 +148,7 @@ func (m *model) openEditor(e errand) tea.Cmd {
 	}
 	j := m.newJob()
 	is.job, is.errand = j, e
+	m.unpick()
 	return tea.Batch(
 		m.background(func() tea.Msg {
 			if r := e.ready(j.ctx); r.is() {
@@ -242,6 +243,7 @@ func (m *model) hush(run tea.ExecCommand) tea.Cmd {
 	is := &m.editing
 	is.run, is.since, is.slow = &lent{ExecCommand: run}, time.Now(), false
 	m.press = press{}
+	m.endDrag()
 	m.dropBar()
 	m.tree.held = false
 	m.pictures.leave()

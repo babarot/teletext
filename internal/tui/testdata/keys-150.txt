@@ -23,16 +23,16 @@
                                        │   /                   Search in the document                         ┃
                          Paragraph 10. │   o                   Outline                                        ┃
                                        │   O C                 Expand, collapse all details                   ┃
-                         Paragraph 11. │                                                                      ┃
-                                       │ ▾ Files                                                              ┃
-                         Paragraph 12. │   P ^p                Find a file by name                            ┃
-                                       │   f                   Browse files in a tree                         │
-                         Paragraph 13. │   Tab ⇧Tab            Next, previous tab                             │
-                                       │   x                   Close the tab                                  │
-                         Paragraph 14. │   { }                 Move the tab left, right                       │
-                                       │   s                   Switch the order of tabs                       │
-                         Paragraph 15. │                                                                      │
-                                       │ ▾ Edit and settings                                                  │
+                         Paragraph 11. │   y                   Copy the selected text                         ┃
+                                       │                                                                      ┃
+                         Paragraph 12. │ ▾ Files                                                              ┃
+                                       │   P ^p                Find a file by name                            │
+                         Paragraph 13. │   f                   Browse files in a tree                         │
+                                       │   Tab ⇧Tab            Next, previous tab                             │
+                         Paragraph 14. │   x                   Close the tab                                  │
+                                       │   { }                 Move the tab left, right                       │
+                         Paragraph 15. │   s                   Switch the order of tabs                       │
+                                       │                                                                      │
                          Paragraph 16. │ w what's new   z unfold all   Esc close                              │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.
@@ -64,19 +64,19 @@
                          Paragraph 8.  │   ⏎                   Open the selected link or toggle               ┃
                                        │   t ^Enter            Open the link in a new tab                     ┃
                          Paragraph 9.  │   H L                 Back, forward                                  ┃
-                                       │   /                   Search in the document                         ┃
+                                       │   /                   Search in the document                         │
                          Paragraph 10. │   o                   Outline                                        │
                                        │   O C                 Expand, collapse all details                   │
-                         Paragraph 11. │                                                                      │
-                                       │ ▾ Files                                                              │
-                         Paragraph 12. │   P ^p                Find a file by name                            │
-                                       │   f                   Browse files in a tree                         │
-                         Paragraph 13. │   Tab ⇧Tab            Next, previous tab                             │
-                                       │   x                   Close the tab                                  │
-                         Paragraph 14. │   { }                 Move the tab left, right                       │
-                                       │   s                   Switch the order of tabs                       │
-                         Paragraph 15. │                                                                      │
-                                       │ ▾ Edit and settings                                                  │
+                         Paragraph 11. │   y                   Copy the selected text                         │
+                                       │                                                                      │
+                         Paragraph 12. │ ▾ Files                                                              │
+                                       │   P ^p                Find a file by name                            │
+                         Paragraph 13. │   f                   Browse files in a tree                         │
+                                       │   Tab ⇧Tab            Next, previous tab                             │
+                         Paragraph 14. │   x                   Close the tab                                  │
+                                       │   { }                 Move the tab left, right                       │
+                         Paragraph 15. │   s                   Switch the order of tabs                       │
+                                       │                                                                      │
                          Paragraph 16. │ w what's new   z fold all   Esc close                                │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.
@@ -94,33 +94,33 @@
                          Paragraph 1.
 
                          Paragraph 2.  ╭─ Keys ───────────────────────────────────────────────────────────────╮
-                                       │   { }                 Move the tab left, right                       │
-                         Paragraph 3.  │   s                   Switch the order of tabs                       │
-                                       │                                                                      │
-                         Paragraph 4.  │ ▾ Edit and settings                                                  │
-                                       │   e                   Open here in your editor                       │
-                         Paragraph 5.  │   ,                   Settings                                       │
-                                       │   < >                 Narrower, wider text                           │
-                         Paragraph 6.  │   :                   Find a command by name                         │
-                                       │   ?                   Keys                                           │
-                         Paragraph 7.  │   q ^c                Quit                                           │
-                                       │                                                                      │
-                         Paragraph 8.  │ ▾ In a list                                                          │
-                                       │   type                Filter                                         ┃
-                         Paragraph 9.  │   ↓ ↑ ^n ^p           Next, previous row                             ┃
-                                       │   ⏎                   Open or run it                                 ┃
-                         Paragraph 10. │   ^O ^X               In Files: open all, close others               ┃
-                                       │   ← →                 In Settings: change the value; in the tree:    ┃
-                         Paragraph 11. │                       fold                                           ┃
-                                       │   s r p e             In Settings: save, revert, sample, edit the    ┃
-                         Paragraph 12. │                       file                                           ┃
-                                       │   Esc                 Close                                          ┃
-                         Paragraph 13. │                                                                      ┃
-                                       │ ▾ Mouse                                                              ┃
-                         Paragraph 14. │   wheel               Scroll; over the tabs, move them               ┃
-                                       │   ⇧wheel              Scroll code that is not wrapped                ┃
-                         Paragraph 15. │   click               Open a link, fold a section, pick a tab        ┃
-                                       │   ^click              Open the link in a new tab                     ┃
+                                       │   s                   Switch the order of tabs                       │
+                         Paragraph 3.  │                                                                      │
+                                       │ ▾ Edit and settings                                                  │
+                         Paragraph 4.  │   e                   Open here in your editor                       │
+                                       │   ,                   Settings                                       │
+                         Paragraph 5.  │   < >                 Narrower, wider text                           │
+                                       │   :                   Find a command by name                         │
+                         Paragraph 6.  │   ?                   Keys                                           │
+                                       │   q ^c                Quit                                           │
+                         Paragraph 7.  │                                                                      │
+                                       │ ▾ In a list                                                          │
+                         Paragraph 8.  │   type                Filter                                         │
+                                       │   ↓ ↑ ^n ^p           Next, previous row                             │
+                         Paragraph 9.  │   ⏎                   Open or run it                                 ┃
+                                       │   ^O ^X               In Files: open all, close others               ┃
+                         Paragraph 10. │   ← →                 In Settings: change the value; in the tree:    ┃
+                                       │                       fold                                           ┃
+                         Paragraph 11. │   s r p e             In Settings: save, revert, sample, edit the    ┃
+                                       │                       file                                           ┃
+                         Paragraph 12. │   Esc                 Close                                          ┃
+                                       │                                                                      ┃
+                         Paragraph 13. │ ▾ Mouse                                                              ┃
+                                       │   wheel               Scroll; over the tabs, move them               ┃
+                         Paragraph 14. │   ⇧wheel              Scroll code that is not wrapped                ┃
+                                       │   click               Open a link, fold a section, pick a tab        ┃
+                         Paragraph 15. │   ^click              Open the link in a new tab                     ┃
+                                       │   drag                Select text, copied when you let go            ┃
                          Paragraph 16. │ w what's new   z fold all   Esc close                                │
                                        ╰──────────────────────────────────────────────────────────────────────╯
                          Paragraph 17.

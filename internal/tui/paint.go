@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image/color"
+	"slices"
 
 	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/layout"
@@ -16,8 +17,10 @@ type painter struct {
 	inks   [layout.Caution + 1]color.Color
 	ground [layout.HeadingBand + 1]color.Color
 	found  painted
-	of     *document   // whose rows they are
-	on     layout.Stop // the link or toggle that is chosen, if any
+	of     *document     // whose rows they are
+	on     layout.Stop   // the link or toggle that is chosen, if any
+	chosen layout.Chosen // the text that is
+	choice color.Color   // its ground
 }
 
 func (m *model) painter() painter {
@@ -39,6 +42,7 @@ func (m *model) painter() painter {
 		p.inks[role] = ink
 	}
 	accent := t.RGB(t.Accent)
+	p.choice = theme.Mix(t.Back, accent, 0.4)
 	p.ground = [...]color.Color{
 		layout.NoGround:    page.Ground,
 		layout.CodeGround:  t.CodeBlock.Ground,
@@ -50,7 +54,12 @@ func (m *model) painter() painter {
 
 func (p painter) row(r layout.Row) draw.Line {
 	runs := make([]draw.Run, 0, len(r.Segs))
+	from, to := 0, 0
+	if r.Block != nil {
+		from, to = p.chosen.Of(r.Block)
+	}
 	for _, s := range r.Segs {
+		before := len(runs)
 		st := p.style(s)
 		if s.Link >= 0 {
 			st.Link, st.Group = p.of.urlOf(s.Link), int32(s.Link)+1 //nolint:gosec // a document has no more than fit
@@ -59,8 +68,48 @@ func (p painter) row(r layout.Row) draw.Line {
 			st.Ink, st.Ground = p.theme.TabActive.Text, p.theme.TabActive.Ground
 		}
 		runs = p.found.add(runs, p.pen, r.Block, s, st)
+		if from < to {
+			a, z := chosenOf(s, from, to)
+			runs = p.choose(runs, before, a, z)
+		}
 	}
 	return p.pen.Line(runs...)
+}
+
+// chosenOf are the bytes of a part of a row that are chosen, when those from one up
+// to another of the text of its block are.
+func chosenOf(s layout.Seg, from, to int) (a, z int) {
+	if s.Cut[0] < to && from < s.Cut[1] || s.Pic != nil && s.Pic.Span < 0 {
+		return 0, len(s.Text.String())
+	}
+	return s.Part(from, to)
+}
+
+// choose has the bytes from a up to z of the runs from one on be on the ground of
+// what is chosen.
+func (p painter) choose(runs []draw.Run, first, a, z int) []draw.Run {
+	if a >= z {
+		return runs
+	}
+	was := slices.Clone(runs[first:])
+	runs = runs[:first]
+	at := 0
+	for _, r := range was {
+		n := len(r.Text.String())
+		from, to := min(max(a-at, 0), n), min(max(z-at, 0), n)
+		at += n
+		for _, part := range [][2]int{{0, from}, {from, to}, {to, n}} {
+			if part[0] >= part[1] {
+				continue
+			}
+			is := draw.Run{Text: r.Text.Slice(part[0], part[1]), Style: r.Style}
+			if part[0] == from && from < to {
+				is.Ground = p.choice
+			}
+			runs = append(runs, is)
+		}
+	}
+	return runs
 }
 
 // style is how a part of a row looks. What it is comes first, then what the

@@ -138,6 +138,38 @@ var steps = []step{
 		s.send(tea.MouseMotionMsg{X: x, Y: y, Button: tea.MouseLeft})
 		return fmt.Sprintf("%d,%d", x, y)
 	}},
+	{"choose text", 12, true, func(s *sim) string {
+		for i := 0; i < 5 && (s.m.over != nil || s.m.trying()); i++ {
+			s.keyNow("esc")
+		}
+		s.pass(time.Duration(s.r.IntN(300)) * time.Millisecond) // else there are seldom rows
+		g := s.m.geometry()
+		if g.room == 0 || s.m.w < narrow || s.m.over != nil {
+			return "there is no room"
+		}
+		at := func() tea.Mouse {
+			return tea.Mouse{X: g.x + s.r.IntN(g.w), Y: g.above + s.r.IntN(g.room), Button: tea.MouseLeft}
+		}
+		from, to := at(), at()
+		s.send(tea.MouseClickMsg(from))
+		s.send(tea.MouseMotionMsg(to))
+		did := fmt.Sprintf("%d,%d to %d,%d", from.X, from.Y, to.X, to.Y)
+		if s.r.IntN(3) > 0 {
+			s.reading, s.held = false, nil
+			s.send(tea.MouseReleaseMsg(to))
+			return did
+		}
+		return did + ", and holds on"
+	}},
+	{"hold at an edge", 4, true, func(s *sim) string {
+		if !s.m.selecting() {
+			return "nothing is held"
+		}
+		y := []int{0, s.m.h - 1}[s.r.IntN(2)]
+		s.send(tea.MouseMotionMsg{X: s.r.IntN(s.m.w), Y: y, Button: tea.MouseLeft})
+		return fmt.Sprint(y)
+	}},
+	{"copy", 5, false, keyOf("y")},
 	{"let go", 3, false, func(s *sim) string {
 		s.send(tea.MouseReleaseMsg{X: s.r.IntN(s.m.w), Y: s.r.IntN(s.m.h), Button: tea.MouseLeft})
 		return ""
@@ -655,9 +687,13 @@ var checks = []struct {
 		return ""
 	}},
 	{"a search tells what is there", func(s *sim) string { return s.searched() }},
+	{"what is chosen is what is copied", func(s *sim) string { return s.picked() }},
 	{"what is read stays", func(s *sim) string {
 		d := s.m.doc()
 		s.turn()
+		if s.m.selecting() { // the text may move below the mouse
+			s.reading, s.held = false, nil
+		}
 		if s.goes || d.reviving != nil || d.aim != nil { // it is there after this message, or some later one
 			s.goes = d.reviving != nil || d.aim != nil
 			s.reading, s.held = false, nil
@@ -741,6 +777,51 @@ func (s *sim) searched() string {
 		return ""
 	}
 	return "its line is not there"
+}
+
+// picked tells what is wrong with the text that is chosen.
+func (s *sim) picked() string {
+	d := s.m.doc()
+	if s.m.drag.of != nil && (s.m.drag.of != d || s.m.over != nil) {
+		return "the mouse is held on something else"
+	}
+	if s.m.drag.edge.runs() && !s.m.selecting() {
+		return "the text goes on by itself"
+	}
+	if !d.pick.On() {
+		return ""
+	}
+	if s.m.w < narrow {
+		return "there is some on a narrow screen"
+	}
+	all := d.pick.In(d.rows)
+	raw, _ := all.Copy(1 << 30)
+	plain := func(s string) string { return strings.NewReplacer(" ", "", "‹", "", "›", "", "…", "").Replace(s) }
+	words := ""
+	for l := range strings.SplitSeq(raw, "\n") {
+		words += plain(text.Code(l).String())
+	}
+	p := s.m.painter()
+	p.of, p.chosen = d, all
+	for i, r := range d.rows.Rows(d.top, d.top+s.m.geometry().room) {
+		if r.Block == nil || r.Block.Kind == doc.Table && len(r.Block.Table.Rows) == 0 {
+			continue
+		}
+		odd := slices.ContainsFunc(r.Block.Spans, func(sp doc.Span) bool { return sp.Style&doc.Math != 0 }) // drawn with other characters
+		from, to := all.Of(r.Block)
+		for _, run := range p.row(r).Runs() {
+			if run.Ground != p.choice {
+				continue
+			}
+			if from >= to {
+				return fmt.Sprintf("row %d shows %q as chosen, and nothing of it is", d.top+i, run.Text)
+			}
+			if !odd && !strings.Contains(words, plain(run.Text.String())) {
+				return fmt.Sprintf("row %d shows %q as chosen, and copied is\n%q", d.top+i, run.Text, raw)
+			}
+		}
+	}
+	return ""
 }
 
 // images tells what is wrong with the images on the screen.
@@ -870,7 +951,7 @@ func (s *sim) anew() string {
 	m := *s.m
 	of := newDocument(d.src)
 	of.doc, of.pics, of.focus = d.doc, d.pics, d.focus
-	of.tab = d.tab
+	of.tab, of.pick = d.tab, d.pick
 	m.tree.rows = slices.Clone(m.tree.rows)
 	for i, r := range m.tree.rows {
 		if r.doc == d {

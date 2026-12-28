@@ -23,16 +23,16 @@
     │   /                   Search in the document                     ┃
     │   o                   Outline                                    ┃
     │   O C                 Expand, collapse all details               ┃
+    │   y                   Copy the selected text                     ┃
     │                                                                  ┃
     │ ▾ Files                                                          ┃
-    │   P ^p                Find a file by name                        ┃
+    │   P ^p                Find a file by name                        │
     │   f                   Browse files in a tree                     │
     │   Tab ⇧Tab            Next, previous tab                         │
     │   x                   Close the tab                              │
     │   { }                 Move the tab left, right                   │
     │   s                   Switch the order of tabs                   │
     │                                                                  │
-    │ ▾ Edit and settings                                              │
     │ w what's new   z unfold all   Esc close                          │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.
@@ -64,9 +64,10 @@
     │   ⏎                   Open the selected link or toggle           ┃
     │   t ^Enter            Open the link in a new tab                 ┃
     │   H L                 Back, forward                              ┃
-    │   /                   Search in the document                     ┃
+    │   /                   Search in the document                     │
     │   o                   Outline                                    │
     │   O C                 Expand, collapse all details               │
+    │   y                   Copy the selected text                     │
     │                                                                  │
     │ ▾ Files                                                          │
     │   P ^p                Find a file by name                        │
@@ -76,7 +77,6 @@
     │   { }                 Move the tab left, right                   │
     │   s                   Switch the order of tabs                   │
     │                                                                  │
-    │ ▾ Edit and settings                                              │
     │ w what's new   z fold all   Esc close                            │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.
@@ -94,7 +94,6 @@
     Paragraph 1.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │   { }                 Move the tab left, right                   │
     │   s                   Switch the order of tabs                   │
     │                                                                  │
     │ ▾ Edit and settings                                              │
@@ -106,8 +105,8 @@
     │   q ^c                Quit                                       │
     │                                                                  │
     │ ▾ In a list                                                      │
-    │   type                Filter                                     ┃
-    │   ↓ ↑ ^n ^p           Next, previous row                         ┃
+    │   type                Filter                                     │
+    │   ↓ ↑ ^n ^p           Next, previous row                         │
     │   ⏎                   Open or run it                             ┃
     │   ^O ^X               In Files: open all, close others           ┃
     │   ← →                 In Settings: change the value; in the      ┃
@@ -121,6 +120,7 @@
     │   ⇧wheel              Scroll code that is not wrapped            ┃
     │   click               Open a link, fold a section, pick a tab    ┃
     │   ^click              Open the link in a new tab                 ┃
+    │   drag                Select text, copied when you let go        ┃
     │ w what's new   z fold all   Esc close                            │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.

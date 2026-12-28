@@ -73,6 +73,7 @@ func (m *model) choose(d *document) tea.Cmd {
 func (m *model) bring(d *document, change func()) tea.Cmd {
 	was := m.doc()
 	m.endSearch()
+	m.unpick()
 	m.stopFollowing()
 	m.keep()
 	var left tea.Cmd

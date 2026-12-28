@@ -62,6 +62,10 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 	m.closePopup()
 	m.endSearch()
 	m.press = press{}
+	m.endDrag()
+	if k != commandsPopup { // which has the copying of it
+		m.unpick()
+	}
 	m.dropBar()
 	m.over = &over{k, popup.New(m.newPopup(k))}
 	switch k {

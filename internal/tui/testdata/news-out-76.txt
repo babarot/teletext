@@ -60,15 +60,15 @@
     │   ⏎                   Open the selected link or toggle           ┃
     │   t ^Enter            Open the link in a new tab                 ┃
     │   H L                 Back, forward                              ┃
-    │   /                   Search in the document                     ┃
+    │   /                   Search in the document                     │
     │   o                   Outline                                    │
     │   O C                 Expand, collapse all details               │
+    │   y                   Copy the selected text                     │
     │                                                                  │
     │ ▾ Files                                                          │
     │   P ^p                Find a file by name                        │
     │   f                   Browse files in a tree                     │
     │   Tab ⇧Tab            Next, previous tab                         │
-    │   x                   Close the tab                              │
     │ w what's new   z unfold all   Esc close                          │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 14.

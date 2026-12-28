@@ -37,7 +37,8 @@ func newCommandList(m *model) *commandList {
 func (c *commandList) set() {
 	c.all, c.rows = 0, nil
 	for _, d := range keymap.CommandDefs() {
-		if c.m.actions[d.Action] == nil || d.Action == keymap.Commands { // which is this
+		if c.m.actions[d.Action] == nil || d.Action == keymap.Commands || // which is this
+			d.Action == keymap.Copy && c.m.w < narrow { // no text is chosen there
 			continue
 		}
 		c.all++
