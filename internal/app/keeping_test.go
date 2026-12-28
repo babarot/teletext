@@ -141,7 +141,7 @@ func TestProgramKeepsNoBookmark(t *testing.T) {
 	p.types("mq")
 	p.ends(1)
 	if s := p.written(); !strings.Contains(s, "teletext: Bookmark not kept: not a directory") {
-		t.Errorf("it is not told: %q", s[max(len(s)-300, 0):])
+		t.Errorf("it is not told: %q", last(s, 300))
 	}
 }
 

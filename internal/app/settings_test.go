@@ -77,7 +77,9 @@ func TestProgramEndsWhileSaving(t *testing.T) {
 				}
 				if !frees {
 					p.ends(1)
-					p.until("it is told", func() bool { return strings.Contains(p.written(), "the settings may not be saved") })
+					if s := p.written(); !strings.Contains(s, "the settings may not be saved") {
+						t.Errorf("it is not told: %q", last(s, 300))
+					}
 					return
 				}
 				free()

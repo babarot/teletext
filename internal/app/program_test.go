@@ -53,9 +53,11 @@ type program struct {
 	t      testing.TB
 	cmd    *exec.Cmd
 	pty    *os.File
-	tty    *os.File    // the side of the program
-	fd     uintptr     // of tty: to ask for it again would have a read of it wait
-	before *term.State // of the terminal
+	tty    *os.File      // the side of the program
+	fd     uintptr       // of tty: to ask for it again would have a read of it wait
+	before *term.State   // of the terminal
+	after  *term.State   // the same, once the program has ended
+	read   chan struct{} // closed when there is nothing more to come from tty
 	home   string
 
 	mu  sync.Mutex
@@ -106,7 +108,7 @@ func open(t testing.TB, o opening) *program {
 	for name, content := range o.files {
 		put(t, o.home, name, content)
 	}
-	p := &program{t: t, home: o.home, emu: vt.NewEmulator(o.w, o.h)}
+	p := &program{t: t, home: o.home, read: make(chan struct{}), emu: vt.NewEmulator(o.w, o.h)}
 	p.emu.SetDefaultBackgroundColor(color.RGBA{0x10, 0x10, 0x10, 0xff})
 	master, slave, err := pty.Open()
 	if err != nil {
@@ -155,6 +157,7 @@ func open(t testing.TB, o opening) *program {
 	var pipes sync.WaitGroup
 	pipes.Go(func() { relay(master, p.emu, o.slow) }) // what the terminal answers
 	pipes.Go(func() {
+		defer close(p.read)
 		b := make([]byte, 32<<10)
 		for {
 			n, err := master.Read(b)
@@ -190,7 +193,6 @@ func open(t testing.TB, o opening) *program {
 			_ = p.cmd.Process.Kill()
 			_ = p.cmd.Wait()
 		}
-		// Held open until here, to look at how the terminal was left
 		_ = slave.Close()
 		_ = master.Close()
 		if in, ok := p.emu.InputPipe().(io.Closer); ok {
@@ -261,12 +263,24 @@ func (p *program) types(s string) {
 	}
 }
 
-// code waits for the program to end by itself, and is how it did.
+// code waits for the program to end by itself, and is how it did. All that it wrote
+// is there then: that it has ended does not mean that it was read. Nothing can be
+// typed any more.
 func (p *program) code() int {
 	p.t.Helper()
 	stuck := time.AfterFunc(stuckAfter, func() { _ = p.cmd.Process.Kill() })
 	defer stuck.Stop()
 	_ = p.cmd.Wait()
+	var err error
+	if p.after, err = term.GetState(p.pty.Fd()); err != nil { // before nobody has it open
+		p.t.Fatal(err)
+	}
+	_ = p.tty.Close()
+	select {
+	case <-p.read:
+	case <-time.After(stuckAfter):
+		p.t.Fatalf("something still has the terminal open:\n%s", p.screen())
+	}
 	return p.cmd.ProcessState.ExitCode()
 }
 
@@ -304,19 +318,11 @@ func (p *program) ends(code int) {
 	if got := p.code(); got != code {
 		p.t.Errorf("it ended with %d, want %d:\n%s", got, code, p.screen())
 	}
-	// The last of what it wrote can take a moment to arrive
-	defer func() {
-		if p.t.Failed() {
-			p.t.Logf("%q, all that it wrote last: %q", p.modesLeft(), last(p.written(), 1500))
-		}
-	}()
-	p.until("the terminal has its modes back", func() bool { return len(p.modesLeft()) == 0 })
-	after, err := term.GetState(p.pty.Fd())
-	if err != nil {
-		p.t.Fatal(err)
+	if left := p.modesLeft(); len(left) > 0 {
+		p.t.Errorf("%q, all that it wrote last: %q", left, last(p.written(), 1500))
 	}
-	if !reflect.DeepEqual(after, p.before) {
-		p.t.Errorf("the terminal was %+v and is %+v", p.before, after)
+	if !reflect.DeepEqual(p.after, p.before) {
+		p.t.Errorf("the terminal was %+v and is %+v", p.before, p.after)
 	}
 }
 
