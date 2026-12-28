@@ -50,22 +50,25 @@ func TestLinkStops(t *testing.T) {
 	}
 }
 
-// TestManyLinks has so many in one block that looking at all of it for each
-// would take seconds.
+// TestManyLinks checks that a link takes no longer to find for there being many
+// in one block. Ten times as many take ten times as long, and near a hundred
+// times when all of the block is looked at for each. It is the one against the
+// other, since how long either takes is up to the machine.
 func TestManyLinks(t *testing.T) {
-	l := lay(t, parse(t, strings.Repeat("[**a**](b) ", 5000)), Options{Width: 80})
-	if n := len(l.Stops()); n != 5000 {
-		t.Fatalf("there are %d", n)
-	}
-	began := time.Now()
-	for range 20 {
-		for _, s := range l.Stops() {
-			if _, seen := l.StopAt(s); !seen {
-				t.Fatal("one is not seen")
-			}
+	took := func(n int) time.Duration {
+		l := lay(t, parse(t, strings.Repeat("[**a**](b) ", n)), Options{Width: 80})
+		if got := len(l.Stops()); got != n {
+			t.Fatalf("there are %d of %d", got, n)
 		}
+		return quickest(func() {
+			for _, s := range l.Stops() {
+				if _, seen := l.StopAt(s); !seen {
+					t.Fatal("one is not seen")
+				}
+			}
+		})
 	}
-	if took := time.Since(began); took > time.Second {
-		t.Errorf("it takes %v", took)
+	if few, many := took(500), took(5000); many > 30*few {
+		t.Errorf("500 take %v, and 5000 take %v", few, many)
 	}
 }
