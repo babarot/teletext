@@ -13,6 +13,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -174,14 +175,15 @@ func TestProgramAskedAfterItsEnd(t *testing.T) {
 	}
 	put(t, home, "b.md", "Second\n")
 	none("nothing")
-	for _, how := range []string{"q", "SIGTERM", "SIGKILL", "q"} {
+	for _, how := range []string{"q", "SIGTERM", "SIGKILL", "SIGINT", "SIGHUP", "q"} {
 		p := start() // also where the one before left its socket
 		switch how {
 		case "q":
 			p.types("q")
 			p.ends(0)
-		case "SIGTERM":
-			_ = p.cmd.Process.Signal(syscall.SIGTERM)
+		case "SIGTERM", "SIGINT", "SIGHUP":
+			sig := map[string]syscall.Signal{"SIGTERM": syscall.SIGTERM, "SIGINT": syscall.SIGINT, "SIGHUP": syscall.SIGHUP}[how]
+			_ = p.cmd.Process.Signal(sig)
 			p.ends(0)
 		case "SIGKILL":
 			_ = p.cmd.Process.Kill()
@@ -338,4 +340,23 @@ func TestListenErrors(t *testing.T) {
 		}
 		p.wants(tt.says)
 	}
+}
+
+// TestOpenHungDisk gives up a file whose disk does not answer, and asks nobody to
+// open it.
+func TestOpenHungDisk(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		began := time.Now()
+		err := askToOpen(t.Context(), "/nowhere", "a.md", func(string) found {
+			time.Sleep(time.Hour)
+			return found{}
+		})
+		if _, ok := errors.AsType[failure](err); !ok || err.Error() != "the disk does not answer" {
+			t.Errorf("got %T, %v", err, err)
+		}
+		if took := time.Since(began); took != askTime {
+			t.Errorf("it took %v", took)
+		}
+		time.Sleep(time.Hour)
+	})
 }

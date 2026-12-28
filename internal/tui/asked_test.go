@@ -207,6 +207,91 @@ func TestAskedHeadingLater(t *testing.T) {
 	})
 }
 
+// TestAskedHeadingOnTheWay asks for a heading of a document that is on its way
+// back to where it was read. It goes on from there, and not the other way round.
+func TestAskedHeadingOnTheWay(t *testing.T) {
+	const step = 200 * time.Millisecond
+	for _, changed := range []bool{false, true} {
+		for wait := time.Duration(0); wait < 5*step; wait += step / 2 {
+			in(t, 100, 20, far(), all(plainBar(t), with(t, "files.open_in", "same_tab"), linking("b.md", "# B\n"), calls), func(x *world) {
+				x.keys("]")
+				x.do(x.m.openFile("/k/b.md"))
+				x.pass(time.Second)
+				if changed {
+					x.disk.write("New.\n\n" + far())
+				}
+				x.layout = func() time.Duration { return step }
+				x.disk.waits(step)
+				x.keys("H")
+				x.pass(wait)
+				x.asks("/k/a.md", "by-hand")
+				x.pass(5 * time.Second)
+				x.reads(fmt.Sprint("asked after ", wait, ", ", changed), "a.md*", "By hand")
+			})
+		}
+	}
+}
+
+// TestAskedHeadingFirst has the disk answer before it is known where the place is
+// in the version that is there now.
+func TestAskedHeadingFirst(t *testing.T) {
+	in(t, 100, 20, far(), all(plainBar(t), calling()), func(x *world) {
+		x.keys("]", "o")
+		x.types("end")
+		x.keys("enter")
+		x.disk.write("New.\n\n" + far())
+		x.pass(5 * time.Second)
+		_, back := x.m.Update(tea.KeyPressMsg{Code: 'H', Text: "H"})
+		if x.m.shown.recalling == nil {
+			t.Fatal("it is not on its way")
+		}
+		x.asks("/k/a.md", "by-hand")
+		x.pass(time.Second)
+		if x.m.shown.recalling == nil || x.m.shown.checking != nil {
+			t.Fatal("it did not wait for the place, or the disk was not first")
+		}
+		x.do(back)
+		x.pass(time.Second)
+		x.reads("after it", "a.md*", "By hand")
+	})
+}
+
+// TestAskedHeadings asks for several headings of one document. The last counts.
+func TestAskedHeadings(t *testing.T) {
+	names := []string{"the-start", "setting-up", "by-hand"}
+	tops := []string{"The start", "Setting up", "By hand"}
+	for _, wait := range []time.Duration{0, 30 * time.Millisecond, 200 * time.Millisecond} {
+		for _, where := range []string{"on the screen", "in the back", "not open"} {
+			for last := range names {
+				in(t, 100, 20, far(), all(plainBar(t), beside("/k/b.md", far()), calling("c.md", far())), func(x *world) {
+					x.disk.waits(50 * time.Millisecond)
+					for _, d := range x.folder.files {
+						d.waits(50 * time.Millisecond)
+					}
+					path, tabs := "/k/a.md", "a.md* b.md"
+					switch where {
+					case "in the back":
+						path, tabs = "/k/b.md", "a.md b.md*"
+					case "not open":
+						path, tabs = "/k/c.md", "a.md b.md c.md*"
+					}
+					for i := range names {
+						x.asks(path, names[(last+1+i)%len(names)])
+						x.pass(wait)
+					}
+					x.pass(time.Second)
+					x.reads(fmt.Sprint(where, " after ", wait), tabs, tops[last])
+				})
+			}
+		}
+	}
+	in(t, 100, 20, far(), all(plainBar(t), calling()), func(x *world) {
+		x.asks("/k/a.md", "by-hand", "/k/a.md", "", "/k/a.md", "setting-up")
+		x.pass(time.Second)
+		x.reads("all at once", "a.md*", "Setting up")
+	})
+}
+
 // TestAskedOften asks for a heading again and again, of a disk that answers and
 // of one that does not.
 func TestAskedOften(t *testing.T) {
@@ -265,7 +350,7 @@ func TestAskedMeanwhile(t *testing.T) {
 			x.send(tea.MouseMotionMsg(mouse(50, 8)))
 		}, letGo, "overlay"},
 		{"a press", press(30, 5), letGo, "overlay"},
-		{"the scrollbar", press(99, 5), letGo, "overlay"},
+		{"the scrollbar", func(x *world) { press(x.m.w-1, 5)(x) }, letGo, "overlay"},
 		{"the edge of the files", func(x *world) { press(x.m.geometry().x-1, 9)(x) }, letGo, "sidebar"},
 		{"a link", func(x *world) {
 			x.folder.files["/k/b.md"].hangs(5 * time.Second)
@@ -273,31 +358,33 @@ func TestAskedMeanwhile(t *testing.T) {
 		}, func(x *world) { x.pass(findTime) }, "overlay"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			in(t, 100, 20, src, all(with(t, "scrollbar", "always", "files.view", tt.view), linking("b.md", "# B\n", "c.md", "# C\n", "d.md", "# D\n"), calls), func(x *world) {
-				tt.begin(x)
-				rows := x.lines()
-				x.asks("/k/c.md", "")
-				x.settle()
-				x.has("Waiting to open c.md")
-				x.asks("/k/d.md", "", "/k/c.md", "")
-				x.settle()
-				x.has("Waiting to open 3 files")
-				now := x.lines()
-				for y := range len(rows) - 1 - x.m.geometry().below {
-					if rows[y] != now[y] && !strings.Contains(now[y], "Waiting to open") {
-						t.Errorf("row %d is %q, and was %q", y, now[y], rows[y])
+			for _, w := range []int{100, 150} {
+				in(t, w, 20, src, all(with(t, "scrollbar", "always", "files.view", tt.view), linking("b.md", "# B\n", "c.md", "# C\n", "d.md", "# D\n"), calls), func(x *world) {
+					tt.begin(x)
+					rows := x.lines()
+					x.asks("/k/c.md", "")
+					x.settle()
+					x.has("Waiting to open c.md")
+					x.asks("/k/d.md", "", "/k/c.md", "")
+					x.settle()
+					x.has("Waiting to open 3 files")
+					now := x.lines()
+					for y := range len(rows) - 1 - x.m.geometry().below {
+						if rows[y] != now[y] && !strings.Contains(now[y], "Waiting to open") {
+							t.Errorf("row %d is %q, and was %q", y, now[y], rows[y])
+						}
 					}
-				}
-				if x.names() != "a.md*" {
-					t.Errorf("there is %s", x.names())
-				}
-				tt.ends(x)
-				x.pass(100 * time.Millisecond)
-				if x.names() != "a.md c.md* d.md" {
-					t.Errorf("after it there is %s", x.names())
-				}
-				x.hasNot("Waiting to open")
-			})
+					if x.names() != "a.md*" {
+						t.Errorf("there is %s", x.names())
+					}
+					tt.ends(x)
+					x.pass(100 * time.Millisecond)
+					if x.names() != "a.md c.md* d.md" {
+						t.Errorf("after it there is %s", x.names())
+					}
+					x.hasNot("Waiting to open")
+				})
+			}
 		})
 	}
 }
@@ -399,6 +486,41 @@ func TestAskedWhileAway(t *testing.T) {
 			x.pass(time.Second)
 			x.reads("after a press", "a.md b.md*", "The start")
 		})
+	}
+	// The scrollbar and the edge of the files are held on to as well
+	hold := map[string]struct {
+		col  func(x *world) int
+		held func(x *world) bool
+	}{
+		"the scrollbar":         {func(*world) int { return 99 }, func(x *world) bool { return x.m.bar.grip.Held() }},
+		"the edge of the files": {func(x *world) int { return x.m.geometry().x - 1 }, func(x *world) bool { return x.m.tree.held }},
+	}
+	for name, h := range hold {
+		for path, names := range map[string]string{"/k/b.md": "a.md b.md*", "/k/a.md": "a.md*"} {
+			t.Run(fmt.Sprint(name, " ", path), func(t *testing.T) {
+				in(t, 100, 20, far(), all(with(t, "scrollbar", "always", "files.view", "sidebar"), calling("b.md", far())), func(x *world) {
+					col := h.col(x)
+					x.send(tea.MouseClickMsg{X: col, Y: 5, Button: tea.MouseLeft})
+					x.send(tea.MouseMotionMsg{X: col + 1, Y: 6, Button: tea.MouseLeft})
+					if !h.held(x) {
+						t.Fatal("it is not held")
+					}
+					x.send(tea.BlurMsg{})
+					x.asks(path, "")
+					x.pass(time.Second)
+					if x.names() != names {
+						t.Errorf("there is %s", x.names())
+					}
+					x.send(tea.FocusMsg{})
+					was, width := x.m.doc().top, x.m.geometry().x
+					x.send(tea.MouseMotionMsg{X: 40, Y: 15, Button: tea.MouseLeft})
+					x.settle()
+					if x.m.holds() || x.m.doc().top != was || x.m.geometry().x != width {
+						t.Errorf("it is still held:\n%s", x.screen())
+					}
+				})
+			})
+		}
 	}
 	// Nothing is let go when there is nothing to open
 	in(t, 100, 20, far(), calling(), func(x *world) {

@@ -47,28 +47,32 @@ middle of something, such as a search, the file comes after that.`,
 			case args[0] == "-":
 				return errors.New("- stands for the standard input, which a running viewer cannot read")
 			}
-			return askToOpen(cmd.Context(), socket, args[0])
+			return askToOpen(cmd.Context(), socket, args[0], find)
 		},
 	}
 	cmd.Flags().StringVar(&socket, socketFlag, "", "the path that the viewer listens at")
 	return cmd
 }
 
-func askToOpen(ctx context.Context, socket, arg string) error {
-	type found struct {
-		document
-		err error
+type found struct {
+	document
+	err error
+}
+
+// find looks for the file on the disk, and whether it can be opened.
+func find(arg string) found {
+	d := documentOf(arg)
+	err := d.place()
+	if err == nil {
+		err = canOpen(d.read) // which fails where it is not known where that leads
 	}
+	return found{d, err}
+}
+
+func askToOpen(ctx context.Context, socket, arg string, find func(string) found) error {
 	// The disk may never answer, and nobody waits for it at the end
 	looked := make(chan found, 1)
-	go func() {
-		d := documentOf(arg)
-		err := d.place()
-		if err == nil {
-			err = canOpen(d.read) // which fails where it is not known where that leads
-		}
-		looked <- found{d, err}
-	}()
+	go func() { looked <- find(arg) }()
 	var is found
 	select {
 	case is = <-looked:
