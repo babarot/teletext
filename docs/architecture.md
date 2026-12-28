@@ -58,6 +58,12 @@ Layer 0. The built-in themes, and every color of the screen by what it means.
 
 Layer 0. The release version, which the release tooling updates.
 
+### `internal/whole`
+
+Layer 0. Reading and writing the small files that teletext keeps for itself, each of them whole.
+
+- Reaches outside the process with: `syscall`
+
 ### `internal/xdg`
 
 Layer 0. Where teletext keeps its files, from the environment it is given.
@@ -131,7 +137,10 @@ Layer 2. What the drawing process does: images, SVG, diagrams and formulas made 
 
 ### `internal/release`
 
-Layer 2, not written yet. Whether a newer teletext is out, what changed in each release, and what to tell after an update.
+Layer 2. Whether a newer teletext is out, what changed in each release, and what to tell after an update.
+
+- Imports: `internal/flock`, `internal/text`, `internal/whole`
+- Reaches outside the process with: `net/http`
 
 ### `internal/picture`
 

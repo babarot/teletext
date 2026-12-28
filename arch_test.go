@@ -100,6 +100,13 @@ var packages = []pkg{
 	},
 
 	{
+		path:  "internal/whole",
+		layer: 0,
+		does:  "Reading and writing the small files that teletext keeps for itself, each of them whole",
+		std:   []string{"syscall"},
+	},
+
+	{
 		path:  "internal/xdg",
 		layer: 0,
 		does:  "Where teletext keeps its files, from the environment it is given",
@@ -188,10 +195,11 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/release",
-		layer:   2,
-		does:    "Whether a newer teletext is out, what changed in each release, and what to tell after an update",
-		planned: true,
+		path:  "internal/release",
+		layer: 2,
+		does:  "Whether a newer teletext is out, what changed in each release, and what to tell after an update",
+		local: []string{"internal/flock", "internal/text", "internal/whole"},
+		std:   []string{"net/http"},
 	},
 
 	{
