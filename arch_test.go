@@ -137,13 +137,6 @@ var packages = []pkg{
 	},
 
 	{
-		path:    "internal/state",
-		layer:   1,
-		does:    "The places read up to and the bookmarks, kept for the next time",
-		planned: true,
-	},
-
-	{
 		path:     "internal/tui/draw",
 		layer:    1,
 		does:     "What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press",
@@ -209,6 +202,13 @@ var packages = []pkg{
 		does:  "The drawing process seen from the viewer: starting it, talking to it, its limits of time and memory, and which image is which",
 		local: []string{"internal/logging", "internal/picture/fetch", "internal/picture/render", "internal/text", "internal/version"},
 		std:   []string{"os/exec"},
+	},
+
+	{
+		path:  "internal/state",
+		layer: 2,
+		does:  "The places read up to, what was folded and the bookmarks, kept for the next time",
+		local: []string{"internal/doc", "internal/flock", "internal/whole"},
 	},
 
 	{

@@ -89,10 +89,6 @@ Layer 1. Running other programs, the editor in the terminal among them.
 - Imports: `internal/xdg`
 - Reaches outside the process with: `os/exec`, `syscall`
 
-### `internal/state`
-
-Layer 1, not written yet. The places read up to and the bookmarks, kept for the next time.
-
 ### `internal/tui/draw`
 
 Layer 1. What every part of the screen draws with: styled rows, frames, the scrollbar and the places to press.
@@ -151,6 +147,12 @@ Layer 3. The drawing process seen from the viewer: starting it, talking to it, i
 
 - Imports: `internal/logging`, `internal/picture/fetch`, `internal/picture/render`, `internal/text`, `internal/version`
 - Reaches outside the process with: `os/exec`
+
+### `internal/state`
+
+Layer 2. The places read up to, what was folded and the bookmarks, kept for the next time.
+
+- Imports: `internal/doc`, `internal/flock`, `internal/whole`
 
 ### `internal/tui/field`
 
