@@ -14,7 +14,7 @@ What has made tests of teletext fail only on a busy Mac or in CI, or cost time t
 
 ## Time limits
 
-- To find work that grows with the square of the input, compare a small input with one several times as large, as `grows` in `internal/doc/hard_test.go` does. A fixed limit that is right for your machine fails on a slower one, and one that is loose enough for CI may let the slow way pass.
+- To find work that grows with the square of the input, compare a small input with one several times as large, as `grows` in `internal/doc/hard_test.go` does. A fixed limit that is right for your machine fails on a slower one, and one that is loose enough for CI may let the slow way pass. Work out first how much longer the right way takes: where that is already close to the square, as eight times is to sixteen, the comparison fails now and then, and a fixed limit far from both is better.
 - Where only a fixed limit will do, leave room for CI: at least four times what the test takes with the race detector and coverage. Measure the time of the processors (`used` in the same file) and not that of the clock, in a test that runs beside no other: it counts all that the test binary does.
 - Put the slow way back once and see the test fail. If the input is too small or the limit too high, the test passes with both and protects nothing.
 
