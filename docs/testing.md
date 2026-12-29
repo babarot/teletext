@@ -11,6 +11,7 @@ What has made tests of teletext fail only on a busy Mac or in CI, or cost time t
 
 - After a program has ended, look at what it wrote only once `code` or `ends` in `internal/app/program_test.go` has returned. They read the terminal to its end. That the process has ended does not mean that its last output was read, so a test that waits only for the process misses the last lines now and then.
 - Build teletext with `-buildvcs=false` when a test starts it. The process that draws images refuses a viewer of another version, and a test binary has no commit in its version. Without the flag the program has one, and every image fails with `teletext was updated (start it again)`.
+- Do not take any child of a program for the one you look for: tell it by its arguments, as `draws` in `internal/app/pictures_test.go` does. On Linux, Go starts a child of its own for a moment before the first real one, and its number is of no use a moment later.
 
 ## Time limits
 

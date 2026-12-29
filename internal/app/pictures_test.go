@@ -144,24 +144,33 @@ func TestProgramPicturesWhenEnded(t *testing.T) {
 	p.dropped()
 }
 
+// draws waits for the process that draws, and returns its number. It is the child
+// that was started without arguments. On Linux, Go has another for a moment before
+// it starts the first, to see what the system can do: that one is a copy of the
+// viewer, with the viewer's arguments.
+func (p *program) draws() int {
+	p.t.Helper()
+	var out []byte
+	p.until("a process draws", func() bool {
+		var err error
+		out, err = exec.Command("pgrep", "-P", strconv.Itoa(p.cmd.Process.Pid), "-f", "-x", regexp.QuoteMeta(p.cmd.Path)).Output() //nolint:gosec // a number and a path of its own
+		return err == nil
+	})
+	pid, err := strconv.Atoi(strings.TrimSpace(string(out)))
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return pid
+}
+
 // TestProgramPicturesAfterAKill ends the process that draws while it has
 // nothing to do. The next picture is drawn by another.
 func TestProgramPicturesAfterAKill(t *testing.T) {
 	t.Parallel()
 	p := open(t, opening{images: true, args: []string{"a.md"}, files: map[string]string{"a.md": flow}})
 	p.until("the diagram is there", func() bool { return p.sent() == 1 })
-	out, err := exec.Command("pgrep", "-P", strconv.Itoa(p.cmd.Process.Pid)).Output() //nolint:gosec // a number
-	if err != nil {
-		t.Fatalf("no process draws: %v", err)
-	}
-	for pid := range strings.FieldsSeq(string(out)) {
-		n, err := strconv.Atoi(pid)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := syscall.Kill(n, syscall.SIGKILL); err != nil {
-			t.Fatal(err)
-		}
+	if err := syscall.Kill(p.draws(), syscall.SIGKILL); err != nil {
+		t.Fatal(err)
 	}
 	put(t, p.home, "a.md", strings.Replace(flow, "b", "another", 1))
 	p.until("the next one is there", func() bool { return p.sent() == 2 })
@@ -186,22 +195,13 @@ func TestProgramPicturesWhileOneIsDrawn(t *testing.T) {
 		"a.md": "<details><summary>More</summary>\n\nWords.\n\n</details>\n\n" + slow.String() + "\n" + flow,
 	}})
 	p.wants("▸ More")
-	var draws string
-	p.until("a process draws", func() bool {
-		out, err := exec.Command("pgrep", "-P", strconv.Itoa(p.cmd.Process.Pid)).Output() //nolint:gosec // a number
-		draws = strings.TrimSpace(string(out))
-		return err == nil
-	})
+	pid := p.draws()
 	p.types("O")
 	p.wants("Words.")
 	p.types("C")
 	p.until("it is folded", func() bool { return !strings.Contains(p.screen(), "Words.") })
 	if p.sent() > 0 {
 		t.Fatal("it was drawn too soon to tell anything")
-	}
-	pid, err := strconv.Atoi(draws)
-	if err != nil {
-		t.Fatal(err)
 	}
 	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
 		t.Fatal(err)
