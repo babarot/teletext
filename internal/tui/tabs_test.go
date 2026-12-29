@@ -2,15 +2,18 @@ package tui
 
 import (
 	"fmt"
+	"image/color"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/theme"
 )
 
 // ten has ten files of names that are not alike, on tabs that do not all fit.
@@ -476,6 +479,66 @@ func TestTabClick(t *testing.T) {
 		x.send(tea.MouseMotionMsg{X: 20, Y: 0, Button: tea.MouseLeft})
 		x.send(tea.MouseReleaseMsg{X: 20, Y: 0, Button: tea.MouseLeft})
 		x.has("Second.")
+	})
+}
+
+// TestTabEdges has the row fade where it goes on, and only there.
+func TestTabEdges(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"terminal", "github-dark", "nord"} {
+		in(t, 110, 12, "Words of 1.\n", all(ten(), with(t, "theme.dark", name)), func(x *world) {
+			r, th := x.m.tabStrip(), &x.m.theme
+			styles := func() []draw.Style {
+				var out []draw.Style
+				from := x.m.tabLead().Lines[0].Width() + r.arrow
+				for _, run := range x.m.pen.Cut(x.m.screen().Lines[0], from, from+r.win).Runs() {
+					for range x.m.pen.Width(run.Text) {
+						out = append(out, run.Style)
+					}
+				}
+				return out
+			}
+			for _, at := range []struct {
+				steps       int
+				left, right bool
+			}{{-100, false, true}, {3, true, true}, {100, true, false}} {
+				x.onRow(max(at.steps, 0), tea.MouseWheelDown, 0)
+				x.onRow(max(-at.steps, 0), tea.MouseWheelUp, 0)
+				got := styles()
+				th.BackKnown = false // as it is without
+				plain := styles()
+				th.BackKnown = true
+				for i := range got {
+					want := plain[i]
+					share := 0.0
+					if at.left && i < len(edges) {
+						share = edges[i]
+					}
+					if n := r.win - 1 - i; at.right && n < len(edges) {
+						share = edges[n]
+					}
+					if share > 0 {
+						want.Ink = theme.Mix(th.RGB(want.Ink), th.Back, share)
+						if want.Ground != nil {
+							want.Ground = theme.Mix(th.RGB(want.Ground), th.Back, share)
+						}
+					}
+					if got[i] != want {
+						x.t.Errorf("%s, %+v: cell %d of %d is %+v, want %+v", name, at, i, r.win, got[i], want)
+					}
+				}
+			}
+		})
+	}
+	// Without a known background it is only cut
+	in(t, 110, 12, "Words of 1.\n", all(ten(), func(s setup) { s.world.back = nil }), func(x *world) {
+		x.pass(time.Second)
+		x.onRow(3, tea.MouseWheelDown, 0)
+		for _, r := range x.m.screen().Lines[0].Runs() {
+			if _, mixed := r.Ink.(color.RGBA); mixed && r.Ink != x.m.theme.Muted && r.Ink != x.m.theme.Tab.Text && r.Ink != x.m.theme.Button.Text && r.Ink != x.m.theme.TabActive.Text {
+				t.Errorf("%q is %v", r.Text, r.Ink)
+			}
+		}
 	})
 }
 

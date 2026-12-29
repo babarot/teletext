@@ -11,6 +11,7 @@ import (
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/theme"
 )
 
 const (
@@ -380,13 +381,41 @@ func (m *model) drawTabs(v *draw.View) {
 	right, at := m.pen.Labels(m.arrow(1, r, after)...)
 	places = append(places, at.Move(x+r.win, 0)...)
 
-	l := draw.Join(lead.Lines[0], left, m.pen.Cut(seen, from-skipped, until-skipped), right)
+	seen = m.fadeEdges(m.pen.Cut(seen, from-skipped, until-skipped), from > 0, until < r.all)
+	l := draw.Join(lead.Lines[0], left, seen, right)
 	v.Lines[0] = draw.Join(draw.Blank(g.x, ground), m.pen.Fit(l, g.w, ground))
 	for _, p := range places.Move(g.x, 0) {
 		if p.W = min(p.W, m.w-p.X); p.W > 0 {
 			v.Places = append(v.Places, p)
 		}
 	}
+}
+
+// edges are how much of the page is in the colors of the cells at an edge of the
+// window that more tabs are beyond, from the outermost inward.
+var edges = [...]float64{0.75, 0.55, 0.35, 0.18}
+
+// fadeEdges has what goes on beyond the window fade toward there. Where the
+// background is not known there is nothing to fade into, and it is only cut.
+func (m *model) fadeEdges(l draw.Line, left, right bool) draw.Line {
+	t, w := &m.theme, l.Width()
+	if !t.BackKnown {
+		return l
+	}
+	fade := func(of int, s draw.Style) draw.Style {
+		s.Ink = theme.Mix(t.RGB(s.Ink), t.Back, edges[of])
+		if s.Ground != nil {
+			s.Ground = theme.Mix(t.RGB(s.Ground), t.Back, edges[of])
+		}
+		return s
+	}
+	if left {
+		l = m.pen.Restyle(l, 0, len(edges), func(at int, s draw.Style) draw.Style { return fade(at, s) })
+	}
+	if right {
+		l = m.pen.Restyle(l, w-len(edges), w, func(at int, s draw.Style) draw.Style { return fade(w-1-at, s) })
+	}
+	return l
 }
 
 // tabLabels are a tab: its name and before that the room for a mark, which is there
