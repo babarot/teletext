@@ -1,10 +1,12 @@
 package tui
 
 import (
+	"math"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -31,6 +33,9 @@ const (
 	// wheelCells is how far a step of the wheel moves the row, and sideWheelCells
 	// one sideways, of which a trackpad makes more.
 	wheelCells, sideWheelCells = 4, 2
+	// glideTime is how long the row takes to get to where another tab or an arrow
+	// has it go.
+	glideTime = 120 * time.Millisecond
 	// peekCells is how much of the tabs beside the chosen one is seen, for one to
 	// know that they are there.
 	peekCells = 10
@@ -46,7 +51,8 @@ type tabs struct {
 	sort  string      // the setting that the documents are in the order of
 	pen   draw.Pen    // that the names were measured with
 
-	to int // the cell of all the tabs that the window begins at
+	to  int // the cell of all the tabs that the window begins at
+	off int // and the one that it is drawn at, which is on its way there
 	// by is the tab that stays where it is on the screen when others come, go or
 	// change their width, and in how far after its start the window begins.
 	by *document
@@ -58,7 +64,18 @@ type tabs struct {
 	// moves it.
 	asks  int
 	asked bool
-	grip  tabGrip
+	// slides has the row glide to where it goes next, and not jump.
+	slides bool
+	glide  glide
+	grip   tabGrip
+}
+
+// glide is the way of the row to another place. How far it is follows the clock, so
+// that a slow terminal sees fewer steps of it, and no longer ones.
+type glide struct {
+	from  int
+	began time.Time
+	next  timer
 }
 
 // tabGrip is the left button held down on the row.
@@ -99,25 +116,27 @@ func (m *model) beginTabs() {
 
 // setTabs has the row be as the settings, the terminal and the screen ask for,
 // whatever changed them.
-func (m *model) setTabs() {
+func (m *model) setTabs() tea.Cmd {
 	m.arrange()
 	if m.tabs.pen != m.pen {
 		m.nameTabs()
 	}
-	m.placeRow()
+	return m.placeRow()
 }
 
 // placeRow finds where the window on the tabs is, whatever changed: they, the
-// screen, which one is chosen, or that the user moves the row.
-func (m *model) placeRow() {
+// screen, which one is chosen, or that the user moves the row. Nothing else says
+// where it is to be.
+func (m *model) placeRow() tea.Cmd {
 	t := &m.tabs
 	at := slices.Index(m.docs, t.by)
 	if at < 0 {
 		t.by = nil
 	}
 	if m.w < narrow { // it is as it was once there are tabs again
-		t.asked, t.grip = false, tabGrip{}
-		return
+		m.stopRow()
+		t.asked, t.slides, t.grip = false, false, tabGrip{}
+		return nil
 	}
 	r, was := m.tabStrip(), t.to
 	switch {
@@ -160,7 +179,40 @@ func (m *model) placeRow() {
 	if t.to != was && !t.asked {
 		t.grip = tabGrip{} // it would jump back under the mouse
 	}
-	t.asked = false
+	slides := t.slides
+	t.asked, t.slides = false, false
+	switch {
+	case t.off != r.within(t.off): // there is nothing any more where it is
+		m.stopRow()
+	case t.to == was:
+	case slides:
+		t.glide.from, t.glide.began = t.off, time.Now()
+		return t.glide.next.after(frameTime, m.glideRow)
+	default:
+		m.stopRow()
+	}
+	return nil
+}
+
+// stopRow has the row be where it was to go.
+func (m *model) stopRow() {
+	m.tabs.glide.next.stop()
+	m.tabs.off = m.tabs.to
+}
+
+// glideRow takes the row further on its way, by less and less.
+func (m *model) glideRow() tea.Cmd {
+	t := &m.tabs
+	left := 1 - float64(time.Since(t.glide.began))/float64(glideTime)
+	if left <= 0 {
+		t.off = t.to
+		return nil
+	}
+	t.off = t.to - int(math.Round(float64(t.to-t.glide.from)*left*left*left))
+	if t.off == t.to {
+		return nil
+	}
+	return t.glide.next.after(frameTime, m.glideRow)
 }
 
 // size is the width of a tab, without what is between it and the next.
@@ -309,17 +361,20 @@ func (m *model) moveTab(by int) tea.Cmd {
 	return m.try("tabs.sort", "none")
 }
 
-// moveRow moves the row by some cells, and leaves the document on the screen.
+// moveRow moves the row by some cells from where it is seen, and leaves the document
+// on the screen.
 func (m *model) moveRow(by int) {
-	m.tabs.asks, m.tabs.asked = m.tabs.to+by, true
+	m.tabs.asks, m.tabs.asked = m.tabs.off+by, true
 	m.tabs.grip = tabGrip{}
 }
 
-// gripRow is for a press on the row, unless that is on what does something else.
+// gripRow is for a press on the row, unless that is on what does something else. It
+// stops there, for the tab that was pressed to be there still when the button is up.
 func (m *model) gripRow(x int, on any) {
 	switch on.(type) {
 	case tabPlace, stripPlace:
-		m.tabs.grip = tabGrip{held: true, x: x, from: m.tabs.to}
+		m.tabs.grip = tabGrip{held: true, x: x, from: m.tabs.off}
+		m.tabs.asks, m.tabs.asked = m.tabs.off, true
 	}
 }
 
@@ -337,7 +392,8 @@ func (m *model) dragRow(x int) {
 
 // pageRow moves the row to one side by what is seen of it: the first tab there that
 // is not seen whole comes to the other end. Of a tab longer than that, no part is
-// left out.
+// left out. It goes from where the row is to be, for several in a row to go as far
+// as each alone.
 func (m *model) pageRow(by int) {
 	r, now := m.tabStrip(), m.tabs.to
 	to, start := now, 0
@@ -358,7 +414,7 @@ func (m *model) pageRow(by int) {
 		}
 		start = end + 1
 	}
-	m.tabs.asks, m.tabs.asked = to, true
+	m.tabs.asks, m.tabs.asked, m.tabs.slides = to, true, true
 }
 
 // tabLead is what stands before the tabs.
@@ -395,7 +451,7 @@ func (m *model) drawTabs(v *draw.View) {
 	places := append(lead.Places, draw.Place{X: x, W: r.win, H: 1, Target: stripPlace{}})
 	var before, after []*document // those that are not seen whole
 	var labels []draw.Label
-	from, until := m.tabs.to, m.tabs.to+r.win
+	from, until := m.tabs.off, m.tabs.off+r.win
 	skipped, start := 0, 0
 	for _, d := range m.docs {
 		end := start + d.tab.size()

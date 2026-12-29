@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image/color"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -145,6 +146,12 @@ func (x *world) place(name string) int {
 	return 0
 }
 
+// glides presses keys, and waits until the row is where it goes for them.
+func (x *world) glides(names ...string) {
+	x.keys(names...)
+	x.pass(glideTime + frameTime)
+}
+
 // onRow turns the wheel over the row of tabs.
 func (x *world) onRow(n int, b tea.MouseButton, mod tea.KeyMod) {
 	for range n {
@@ -161,7 +168,7 @@ func TestTabRowMoves(t *testing.T) {
 		if l := row(); strings.Contains(l, "‹") || !strings.HasSuffix(l, " 6 ›  ") {
 			t.Errorf("at the start: %q", l)
 		}
-		x.keys("shift+tab") // around the end
+		x.glides("shift+tab") // around the end
 		if x.chosen() != "file-number-10.md" || slices.Contains(x.tabs(), "a.md") {
 			t.Errorf("the chosen one is not seen, or all are: %q", row())
 		}
@@ -171,6 +178,7 @@ func TestTabRowMoves(t *testing.T) {
 		}
 		was := x.m.tabs.to
 		x.clickOn("‹")
+		x.pass(aSecond)
 		if x.m.tabs.to >= was || x.chosen() == "file-number-10.md" {
 			t.Errorf("the arrow moved nothing: %q", row())
 		}
@@ -204,13 +212,13 @@ func TestTabRowMoves(t *testing.T) {
 			t.Errorf("it went back: %q", row())
 		}
 		// Another tab, from what is chosen and not from what is seen
-		x.keys("tab")
+		x.glides("tab")
 		x.has("Words of 1.")
 		if x.chosen() != "a.md" {
 			t.Errorf("the chosen one is not seen: %q", row())
 		}
 		for range 9 {
-			if x.keys("tab"); !strings.HasPrefix(x.chosen(), "file-number-") {
+			if x.glides("tab"); !strings.HasPrefix(x.chosen(), "file-number-") {
 				t.Errorf("the chosen one is not seen: %q", row())
 			}
 		}
@@ -339,6 +347,125 @@ func TestTabDrag(t *testing.T) {
 	})
 }
 
+// TestTabGlide watches the row on its way.
+func TestTabGlide(t *testing.T) {
+	t.Parallel()
+	const wait = glideTime + frameTime
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		tabs := &x.m.tabs
+		x.keys("shift+tab")
+		x.has("Words of 10.") // at once
+		if tabs.off != 0 || tabs.to == 0 {
+			t.Errorf("it begins at %d to go to %d", tabs.off, tabs.to)
+		}
+		last, step := 0, tabs.to
+		for tabs.off != tabs.to {
+			x.pass(frameTime)
+			if by := tabs.off - last; by < 0 || by > step || tabs.off > tabs.to {
+				t.Fatalf("a step from %d to %d of %d, after one of %d", last, tabs.off, tabs.to, step)
+			} else if by > 0 {
+				step = by + 1 // but for the rounding, each is less than the one before
+			}
+			last = tabs.off
+		}
+		x.pass(wait)
+		views := x.views
+		x.pass(100 * time.Millisecond)
+		if x.views != views || tabs.glide.next.runs() {
+			t.Errorf("it is at its place, and %d screens came after that", x.views-views)
+		}
+	})
+	// The clock tells how far it is, and not how many steps there were
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		x.keys("shift+tab")
+		time.Sleep(glideTime) // a terminal that takes that long for a screen
+		if x.settle(); x.m.tabs.off != x.m.tabs.to {
+			t.Errorf("it is at %d of %d", x.m.tabs.off, x.m.tabs.to)
+		}
+	})
+	// What comes on its way. It is 40 ms on it, to the end
+	for name, tt := range map[string]struct {
+		do func(*world)
+		is func(x *world, off, to int) bool // right after it, with where it was
+	}{
+		"another tab": {func(x *world) { x.keys("tab") }, func(x *world, off, _ int) bool {
+			return x.m.tabs.off == off && x.m.tabs.to == 0
+		}},
+		"an arrow": {func(x *world) { x.m.pageRow(-1); x.send(nil) }, func(x *world, off, to int) bool {
+			return x.m.tabs.off == off && x.m.tabs.to < to && x.m.tabs.to > to-x.m.tabStrip().win
+		}},
+		"the wheel": {func(x *world) { x.onRow(1, tea.MouseWheelUp, 0) }, func(x *world, off, _ int) bool {
+			return x.m.tabs.to == off-wheelCells && x.m.tabs.off == x.m.tabs.to
+		}},
+		"a press": {func(x *world) { x.send(pressAt(60, 0)) }, func(x *world, off, _ int) bool {
+			return x.m.tabs.to == off && x.m.tabs.off == off
+		}},
+		"a drag": {func(x *world) {
+			x.send(pressAt(60, 0))
+			x.send(slide(57, 0))
+			x.send(slide(55, 0))
+		}, func(x *world, off, _ int) bool { return x.m.tabs.to == off+5 && x.m.tabs.off == x.m.tabs.to }},
+		"a screen for all": {func(x *world) { x.resize(300, 20) }, func(x *world, _, _ int) bool {
+			return x.m.tabs.to == 0 && x.m.tabs.off == 0 && len(x.tabs()) == 10
+		}},
+		"a narrow screen": {func(x *world) { x.resize(60, 20); x.resize(110, 20) }, func(x *world, _, to int) bool {
+			return x.m.tabs.to == to && x.m.tabs.off == to && x.chosen() == "file-number-10.md"
+		}},
+		"the tab is closed": {func(x *world) { x.keys("x") }, func(x *world, _, to int) bool {
+			return x.m.tabs.to < to && len(x.m.docs) == 9 && x.m.shown == x.m.docs[8]
+		}},
+		"a list": {func(x *world) { x.keys("P") }, func(x *world, off, to int) bool {
+			return x.m.tabs.to == to && x.m.tabs.off == off
+		}},
+	} {
+		in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+			x.keys("shift+tab")
+			x.pass(40 * time.Millisecond)
+			off, to := x.m.tabs.off, x.m.tabs.to
+			if off == 0 || off == to {
+				x.t.Fatalf("%s: it is at %d of %d", name, off, to)
+			}
+			if tt.do(x); !tt.is(x, off, to) {
+				x.t.Errorf("%s: from %d on the way to %d it is at %d on the way to %d: %q", name, off, to, x.m.tabs.off, x.m.tabs.to, x.tabRow())
+			}
+			checkScreen(x)
+			goal := x.m.tabs.to
+			if x.pass(wait); x.m.tabs.off != goal || x.m.tabs.to != goal || x.m.tabs.glide.next.runs() {
+				x.t.Errorf("%s: in the end it is at %d, on the way to %d", name, x.m.tabs.off, x.m.tabs.to)
+			}
+		})
+	}
+	// The images below it are left alone
+	for _, p := range []tea.ImageProtocol{tea.ImageProtocolKitty, tea.ImageProtocolSixel} {
+		in(t, 110, 30, diagram+"words\n", all(ten(), drawsAll(drawn(300, 200), 0), func(s setup) { s.world.shows.Protocol = p }), func(x *world) {
+			x.pass(2 * time.Second)
+			sent, images, views, asked := x.wall.sent, x.view.Images, x.views, x.easel.asked
+			below := func() string { _, l, _ := strings.Cut(x.view.Content, "\n"); return l }
+			was := below()
+			x.clickOn("›")
+			for x.m.tabs.off != x.m.tabs.to {
+				x.pass(frameTime)
+				if below() != was || !slices.EqualFunc(x.view.Images, images, func(a, b tea.Image) bool { return reflect.DeepEqual(a, b) }) {
+					x.t.Fatalf("%v: more than the row changed", p)
+				}
+			}
+			if x.views < views+4 || x.wall.sent != sent || x.easel.asked != asked || p == tea.ImageProtocolSixel && len(images) == 0 || p == tea.ImageProtocolKitty && sent == 0 {
+				x.t.Errorf("%v: %d screens, %d images sent, and %d before", p, x.views-views, x.wall.sent, sent)
+			}
+		})
+	}
+	// The last tab is closed at the end of the row, and what is left is seen
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		x.glides("shift+tab")
+		for range 8 {
+			x.keys("x")
+			if len(x.tabs()) == 0 || x.m.tabs.off > x.m.tabStrip().all-x.m.tabStrip().win {
+				t.Errorf("nothing is seen: %q", x.tabRow())
+			}
+		}
+	})
+}
+
 // TestTabNeighbors has a part of the tabs beside the chosen one be seen.
 func TestTabNeighbors(t *testing.T) {
 	t.Parallel()
@@ -346,9 +473,9 @@ func TestTabNeighbors(t *testing.T) {
 		win := x.m.tabStrip().win
 		for i := range 30 {
 			if i < 14 {
-				x.keys("tab")
+				x.glides("tab")
 			} else {
-				x.keys("shift+tab")
+				x.glides("shift+tab")
 			}
 			at := x.m.tabAt()
 			from, to := x.place(x.chosen()), x.place(x.chosen())+x.m.shown.tab.size()
@@ -377,6 +504,7 @@ func TestTabArrows(t *testing.T) {
 							break
 						}
 						x.clickOn(arrow)
+						x.pass(glideTime + frameTime)
 						now := x.m.tabs.to
 						if now == was || n > 50 || now-was > r.win || was-now > r.win {
 							x.t.Fatalf("%d columns, %s: %q goes from %d to %d, with %d seen", w, view, arrow, was, now, r.win)
@@ -413,7 +541,7 @@ func TestTabRowStays(t *testing.T) {
 			})
 		})
 	}
-	middle := func(x *world) { x.keys("tab", "tab", "tab", "tab", "tab") }
+	middle := func(x *world) { x.glides("tab", "tab", "tab", "tab", "tab") }
 	closes := func(at int) func(*world) {
 		return func(x *world) {
 			is := func(d *document) bool { return d == x.m.docs[at] }
@@ -428,10 +556,16 @@ func TestTabRowStays(t *testing.T) {
 	stays("sorted", 110, beside("/k/b.md", "", "/k/0.md", ""), middle, func(x *world) { x.keys("s") })
 	stays("narrow and back", 110, plain, middle, func(x *world) { x.resize(60, 20); x.resize(110, 20) })
 	stays("wider", 110, plain, middle, func(x *world) { x.resize(114, 20) })
-	stays("measured otherwise", 110, beside("/k/👩\u200d💻👩\u200d💻.md", ""), func(x *world) {
-		x.keys("shift+tab", "shift+tab", "shift+tab")
+	stays("measured otherwise", 110, beside("/k/👍🏽👍🏽.md", "", "/k/then.md", "", "/k/this.md", "", "/k/and-one-more.md", ""), func(x *world) {
+		for x.m.shown.src.Name.String() != "this.md" {
+			x.glides("tab")
+		}
 	}, func(x *world) {
+		was := x.m.docs[10].tab.cells
 		x.send(tea.ModeReportMsg{Mode: ansi.ModeUnicodeCore, Value: ansi.ModeSet})
+		if now := x.m.docs[10].tab.cells; now >= was {
+			x.t.Errorf("the one before it takes %d cells, after %d", now, was)
+		}
 	})
 
 	// The row was moved, and what is chosen is out of sight: then it is the first
@@ -447,7 +581,7 @@ func TestTabRowStays(t *testing.T) {
 	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
 		middle(x)
 		was := x.place("file-number-6.md")
-		if x.keys("x"); x.chosen() != "file-number-7.md" || x.place("file-number-7.md") != was {
+		if x.glides("x"); x.chosen() != "file-number-7.md" || x.place("file-number-7.md") != was {
 			t.Errorf("%s is at %d, and the one before it was at %d", x.chosen(), x.place("file-number-7.md"), was)
 		}
 	})
@@ -480,9 +614,9 @@ func TestTabRowWidths(t *testing.T) {
 		for w := 1; w <= 330; w++ {
 			x.resize(w, 8)
 			for range 2 {
-				x.keys("shift+tab")
+				x.glides("shift+tab")
 				check(w)
-				if w >= narrow && x.chosen() == "" {
+				if x.pass(glideTime + frameTime); w >= narrow && x.chosen() == "" {
 					t.Fatalf("on %d columns the chosen one is not seen: %q", w, x.lines()[0])
 				}
 			}
@@ -654,7 +788,7 @@ func TestTabScreen(t *testing.T) {
 		var b strings.Builder
 		for range 3 {
 			b.WriteString(x.screen())
-			x.keys("tab", "tab", "tab")
+			x.glides("tab", "tab", "tab")
 		}
 		golden(t, "tabs", b.String())
 	})

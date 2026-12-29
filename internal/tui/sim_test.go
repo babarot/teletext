@@ -729,6 +729,9 @@ var tabChecks = []struct {
 		if at < 0 || at > r.all-r.win {
 			return fmt.Sprintf("the row is at %d, with %d of %d seen", at, r.win, r.all)
 		}
+		if off := s.m.tabs.off; off < 0 || off > r.all-r.win || off != at && !s.m.tabs.glide.next.runs() {
+			return fmt.Sprintf("the row is seen at %d, and stands at %d", off, at)
+		}
 		if s.m.tabs.free || !s.m.hasTabs() || s.m.terminal.waits {
 			return ""
 		}

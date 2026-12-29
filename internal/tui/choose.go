@@ -61,7 +61,7 @@ type nowMsg struct {
 
 // choose has the tab of d be the chosen one. Nothing else changes which one is.
 func (m *model) choose(d *document) tea.Cmd {
-	m.tabs.free, m.tabs.asked = false, false
+	m.tabs.free, m.tabs.asked, m.tabs.slides = false, false, true
 	if d == m.shown {
 		return nil
 	}
