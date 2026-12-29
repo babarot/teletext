@@ -81,8 +81,8 @@ chmod +x "$all/tools/ttyd"
 
 # record NAME LOOK THEME has a folder of its own, so that several can run.
 record() {
-	local dir="$all/$1-$2" look=5 rest=5
-	if [ "$2" = light ]; then look=6 rest=4; fi
+	local dir="$all/$1-$2" look=8 rest=5
+	if [ "$2" = light ]; then look=9 rest=4; fi
 	mkdir -p "$dir/home"
 	cp -R "$root/demo/tides" "$dir/tides"
 	cat >"$dir/start" <<EOF
