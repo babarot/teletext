@@ -12,6 +12,7 @@ A Markdown viewer for the terminal in Go (Bubble Tea): one tab per file, with im
 
 - `mise run test`, `mise run lint` and `mise run vuln` are what CI runs.
 - `docs_test.go` compares the names and defaults of settings, the keys, the flags, the names of colors and the exit codes in `README.md` and `docs/` with the code. It does not compare what the sentences say about them: change those with the code.
+- Before writing or changing a test, read `docs/testing.md`.
 - When the screen of a demo changes, record it again with `mise run demo <name>`. It takes minutes, and more on a busy machine.
 
 ## Packages
