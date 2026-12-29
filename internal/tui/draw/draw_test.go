@@ -134,6 +134,48 @@ func TestOver(t *testing.T) {
 	}
 }
 
+func TestCut(t *testing.T) {
+	l := Pen{}.Line(Run{Text: text.Code("ab日")}, Run{Text: text.Code("本cd"), Ground: red})
+	for _, tt := range []struct {
+		from, to int
+		want     string
+	}{
+		{0, 8, "ab日本cd"},
+		{1, 4, "b日"},
+		{3, 6, " 本"}, // half of the first
+		{2, 5, "日 "},
+		{3, 5, "  "},
+		{7, 10, "d  "}, // past the end
+		{9, 11, "  "},
+		{4, 4, ""},
+	} {
+		if got := (Pen{}).Cut(l, tt.from, tt.to); got.Plain() != tt.want || got.Width() != tt.to-tt.from {
+			t.Errorf("from %d to %d it is %q, %d wide, want %q", tt.from, tt.to, got.Plain(), got.Width(), tt.want)
+		}
+	}
+}
+
+func TestRestyle(t *testing.T) {
+	p := Pen{ansi.GraphemeWidth}
+	l := p.Line(Run{Text: text.Code("ab日"), Ink: red}, Run{Text: text.Code("e\u0301f"), Bold: true})
+	var at []int
+	got := p.Restyle(l, 1, 5, func(i int, s Style) Style {
+		at = append(at, i)
+		s.Ground = red
+		return s
+	})
+	if got.Plain() != l.Plain() || got.Width() != l.Width() || !slices.Equal(at, []int{1, 2, 4}) {
+		t.Errorf("it is %q, %d wide, at %v", got.Plain(), got.Width(), at)
+	}
+	want := []Run{
+		{Text: text.Code("a"), Ink: red}, {Text: text.Code("b"), Ink: red, Ground: red}, {Text: text.Code("日"), Ink: red, Ground: red},
+		{Text: text.Code("e\u0301"), Bold: true, Ground: red}, {Text: text.Code("f"), Bold: true},
+	}
+	if !slices.Equal(got.Runs(), want) {
+		t.Errorf("the runs are %+v", got.Runs())
+	}
+}
+
 func TestLineString(t *testing.T) {
 	l := Pen{}.Line(
 		Run{Text: text.Code("a"), Style: Style{}},
@@ -286,6 +328,13 @@ func TestRandomText(t *testing.T) {
 		over := p.Line(Run{Text: text.Code(odd[r.Intn(len(odd))] + "日本")})
 		if got := p.Over(l, from, over); got.Width() != l.Width() || p.Widths.StringWidth(got.String()) != l.Width() {
 			t.Fatalf("%q over %q at %d is %q, %d wide", over.Plain(), l.Plain(), from, got.Plain(), got.Width())
+		}
+		if got := p.Cut(l, from, from+w); got.Width() != w || p.Widths.StringWidth(got.String()) != w {
+			t.Fatalf("%q from %d, %d wide, is %q, %d wide", l.Plain(), from, w, got.Plain(), got.Width())
+		}
+		inked := p.Restyle(l, from, from+w, func(_ int, s Style) Style { s.Ink = red; return s })
+		if inked.Plain() != l.Plain() || inked.Width() != l.Width() || p.Widths.StringWidth(inked.String()) != l.Width() {
+			t.Fatalf("%q with another color is %q, %d wide", l.Plain(), inked.Plain(), inked.Width())
 		}
 		for _, run := range runs {
 			w := max(w, 1)

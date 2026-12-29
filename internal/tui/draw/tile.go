@@ -19,7 +19,7 @@ type Tile struct{ ID, Row, Col int }
 func (p Pen) Tiles(l Line, x, w int, t Tile) Line {
 	x = min(max(x, 0), l.width)
 	w = min(w, l.width-x)
-	in := p.cells(l, x, x+w)
+	in := p.Cut(l, x, x+w)
 	runs := make([]Run, 0, len(in.runs))
 	at := 0
 	for _, r := range in.runs {
@@ -31,7 +31,7 @@ func (p Pen) Tiles(l Line, x, w int, t Tile) Line {
 		at += wide
 	}
 	in.runs = runs
-	return Join(p.cells(l, 0, x), in, p.cells(l, x+w, l.width))
+	return Join(p.Cut(l, 0, x), in, p.Cut(l, x+w, l.width))
 }
 
 // write gives n tiles from t on to the terminal. The color of the text is the lowest

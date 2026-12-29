@@ -119,12 +119,13 @@ func (p Pen) Fit(l Line, w int, ground color.Color) Line {
 func (p Pen) Over(l Line, x int, over Line) Line {
 	w := l.width
 	x = min(max(x, 0), w)
-	over = p.cells(over, 0, min(over.width, w-x))
-	return Join(p.cells(l, 0, x), over, p.cells(l, x+over.width, w))
+	over = p.Cut(over, 0, min(over.width, w-x))
+	return Join(p.Cut(l, 0, x), over, p.Cut(l, x+over.width, w))
 }
 
-// cells is a part of l, and exactly as wide. Beyond its end it is blank.
-func (p Pen) cells(l Line, from, to int) Line {
+// Cut is what is seen of l from one cell up to another, and exactly as wide. A
+// wide character that only half of is there is blank, as is what is beyond the end.
+func (p Pen) Cut(l Line, from, to int) Line {
 	out := Line{runs: make([]Run, 0, len(l.runs)+1)}
 	at := 0
 	var ground color.Color
@@ -144,6 +145,34 @@ func (p Pen) cells(l Line, from, to int) Line {
 		at += wide
 	}
 	return out.blank(to-from-out.width, ground)
+}
+
+// Restyle is l with another style for each character from one cell up to another.
+// change gets the cell that the character starts at.
+func (p Pen) Restyle(l Line, from, to int, change func(at int, s Style) Style) Line {
+	out := Line{runs: make([]Run, 0, len(l.runs)+max(to-from, 0)), width: l.width}
+	at := 0
+	for _, r := range l.runs {
+		src := r.Text.String()
+		same := 0 // the start of what is left as it is
+		for i := 0; i < len(src); {
+			n, cells := p.next(src[i:])
+			if at >= from && at < to {
+				if same < i {
+					out.runs = append(out.runs, r.slice(Part{Start: same, End: i}))
+				}
+				one := r.slice(Part{Start: i, End: i + n})
+				one.Style = change(at, one.Style)
+				out.runs = append(out.runs, one)
+				same = i + n
+			}
+			i, at = i+n, at+cells
+		}
+		if same < len(src) {
+			out.runs = append(out.runs, r.slice(Part{Start: same, End: len(src)}))
+		}
+	}
+	return out
 }
 
 // Width is how many cells l takes.
