@@ -55,7 +55,7 @@ func TestUnread(t *testing.T) {
 		b.write("New.\n")
 		x.pass(aSecond)
 		x.hasDots("written", "b.md")
-		if !strings.Contains(x.lines()[0], "b.md ●") {
+		if !strings.Contains(x.lines()[0], "● b.md") {
 			t.Errorf("the tab has no mark: %q", x.lines()[0])
 		}
 		b.lose(errGone)

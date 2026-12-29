@@ -1,4 +1,4 @@
-  ≡ Files 2    a.md    b.md
+  ≡ Files 2     a.md     b.md
 
 
                          Paragraph 0.
@@ -42,7 +42,7 @@
                          Paragraph 19.
 
                          Paragraph 20.
-  ≡ Files 2    a.md    b.md
+  ≡ Files 2     a.md     b.md
 
 
                          Paragraph 0.
@@ -86,7 +86,7 @@
                          Paragraph 19.
 
                          Paragraph 20.
-  ≡ Files 2    a.md    b.md
+  ≡ Files 2     a.md     b.md
 
 
                          Paragraph 0.

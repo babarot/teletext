@@ -14,9 +14,10 @@ import (
 
 const (
 	// nameCells is the most that the name on a tab takes, and tabCells what a tab
-	// has around it: a cell on each side, and two for a mark.
+	// has around it: two on each side, the first of them for a mark, and one
+	// between it and the next.
 	nameCells = 28
-	tabCells  = 4
+	tabCells  = 5
 	// arrowCells is the width of each arrow.
 	arrowCells = 4
 	// leastTabs is what the button before the tabs has to leave for them.
@@ -292,8 +293,9 @@ func (m *model) drawTabs(v *draw.View) {
 	}
 }
 
-// tabLabels are a tab: its name and the room for a mark, which is there without
-// one too, so that a mark moves nothing.
+// tabLabels are a tab: its name and before that the room for a mark, which is there
+// without one too, so that a mark moves nothing. It is inside the tab, for one to
+// see which of two it belongs to.
 func (m *model) tabLabels(d *document) []draw.Label {
 	page, fill, marked := m.theme.Page.Ground, m.theme.Tab, m.marked(d)
 	if fill.Ground == nil {
@@ -306,13 +308,16 @@ func (m *model) tabLabels(d *document) []draw.Label {
 		fill = m.theme.TabActive
 	}
 	at := tabPlace{d}
-	pad := draw.Label{Text: text.Const(" "), Ground: fill.Ground, Target: at}
-	name := draw.Label{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown, Strike: d.gone() && !marked, Target: at}
-	mark := draw.Label{Text: text.Const("  "), Ground: page}
+	mark := draw.Label{Text: text.Const("  "), Ground: fill.Ground, Target: at}
 	if marked {
-		mark = draw.Label{Text: text.Const("● "), Ink: m.theme.Changed, Ground: page, Target: at}
+		mark.Text, mark.Ink = text.Const("● "), m.theme.Changed
 	}
-	return []draw.Label{pad, name, pad, mark}
+	return []draw.Label{
+		mark,
+		{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown, Strike: d.gone() && !marked, Target: at},
+		{Text: text.Const("  "), Ground: fill.Ground, Target: at},
+		{Text: text.Const(" "), Ground: page},
+	}
 }
 
 // arrow is what moves the row to one side, with a sign that there is more there,

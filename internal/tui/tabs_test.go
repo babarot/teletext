@@ -27,7 +27,7 @@ func (x *world) tabs() []string {
 	v := x.m.screen()
 	for _, p := range v.Places {
 		if _, ok := p.Target.(tabPlace); ok {
-			out = append(out, strings.TrimRight(strings.TrimSpace(cut(x, p)), " ●"))
+			out = append(out, strings.Trim(cut(x, p), " ●"))
 		}
 	}
 	return out

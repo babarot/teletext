@@ -1,4 +1,4 @@
-  ≡ Files 1    a.md
+  ≡ Files 1     a.md
 
     ▸ front matter title, owner, updated, tags                                                ╭─ Settings ─────────────────────────────────────────╮
                                                                                               │  Files                                             │
@@ -42,7 +42,7 @@
 
     --since and --until set the range that is read.
 
-  ≡ Files 1    a.md
+  ≡ Files 1     a.md
 
     ▸ front matter title, owner, updated, tags                                                ╭─ Settings ─────────────────────────────────────────╮
                                                                                               │  Files                                             │
@@ -86,7 +86,7 @@
     1. Narrow down the time
 
     --since and --until set the range that is read.
-  ≡ Files 1    a.md
+  ≡ Files 1     a.md
 
     ▸ front matter title, owner, updated, tags                                                ╭─ Settings ─────────────────────────────────────────╮
                                                                                               │  config.toml has 2 mistakes                        │

@@ -41,7 +41,7 @@ func TestChangedInTheBack(t *testing.T) {
 				now := x.lines()
 				if w < narrow {
 					x.has("‹ b.md ›", "● 2/2")
-				} else if !strings.HasPrefix(x.tabRow(), "  a.md ●  b.md") {
+				} else if !strings.HasPrefix(x.tabRow(), " ● a.md     b.md") {
 					t.Errorf("%d columns: it is not marked: %q", w, now[0])
 				}
 				if now[0] = before[0]; !slices.Equal(now, before) {
@@ -69,7 +69,7 @@ func TestChangedInTheBack(t *testing.T) {
 		x.pass(time.Second)
 		x.disk.write("Others.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.tabRow(), "  ‹   a.md ●") {
+		if !strings.HasPrefix(x.tabRow(), "  ‹  ● a.md") {
 			t.Errorf("it is not marked: %q", x.lines()[0])
 		}
 		x.keys("shift+tab", "shift+tab")
@@ -144,7 +144,7 @@ func TestDeleted(t *testing.T) {
 			x.pass(2 * time.Second)
 			if w < narrow {
 				x.has("● 2/2")
-			} else if ink, strike := x.tabRun("a.md"); strike || ink == x.m.theme.Error || !strings.Contains(x.lines()[0], "a.md ●") {
+			} else if ink, strike := x.tabRun("a.md"); strike || ink == x.m.theme.Error || !strings.Contains(x.lines()[0], "● a.md") {
 				t.Errorf("one that is back: %q, %v", x.lines()[0], ink)
 			}
 			x.keys("tab")

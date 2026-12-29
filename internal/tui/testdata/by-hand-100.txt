@@ -1,4 +1,4 @@
-  ≡ Files 1    a.md
+  ≡ Files 1     a.md
 
     ▸ front matter title, owner, updated, ta╭─ Settings ─────────────────────────────────────────╮
                                             │  Not saved: it cannot be written: it is in the Nix │
