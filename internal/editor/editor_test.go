@@ -6,8 +6,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/babarot/teletext/internal/run"
@@ -184,6 +187,197 @@ func TestNoNameRunsAnything(t *testing.T) {
 	}
 }
 
+// hostile are names that run a program called ran when a shell or an editor
+// reads them as code.
+var hostile = []string{"+!ran", ";ran;$(ran)`ran`|ran&ran&", "a -c ran +!ran", `"; ran; "`, "';ran;'", "a\nran\nb"}
+
+var theEditor = regexp.MustCompile(`\bvi\b`)
+
+// victim is where editors open files of such names, in directories of such
+// names. Its vi runs what vi would.
+type victim struct {
+	files     []string
+	cwd, root string
+	vi        string
+	env       []string
+	opened    atomic.Int64
+}
+
+func newVictim(t *testing.T) *victim {
+	t.Helper()
+	root := t.TempDir()
+	v := &victim{cwd: filepath.Join(root, "cwd"), root: root}
+	bin := filepath.Join(root, "bin")
+	v.vi = filepath.Join(bin, "vi")
+	v.env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "HOME="+v.cwd)
+	for _, dir := range []string{v.cwd, bin} {
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, script := range map[string]string{
+		"ran": `: >"$MARK"`,
+		"vi": `code=
+for a; do
+	printf '[%s]' "$a"
+	case $code$a in
+	run*) eval "$a" ;;
+	+!*) eval "${a#+!}" ;;
+	esac
+	code=
+	case $a in -c) code=run ;; esac
+done`,
+	} {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range hostile {
+		dir := filepath.Join(root, "docs", name)
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		v.files = append(v.files, filepath.Join(dir, name))
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return v
+}
+
+// open runs the command that a setting makes for a file, whether Check allows
+// it or not, and reports what it printed and whether the name ran.
+func (v *victim) open(t *testing.T, setting, file string) (out string, ran bool) {
+	t.Helper()
+	mark := filepath.Join(v.root, "ran"+strconv.FormatInt(v.opened.Add(1), 10))
+	// By its full path: a zsh can set PATH anew, and a real vi would wait for keys
+	setting = theEditor.ReplaceAllLiteralString(setting, v.vi)
+	c := Command{Script: fill(setting, file, 7)}
+	cmd := exec.CommandContext(t.Context(), "/bin/sh", c.Args()...)
+	cmd.Dir, cmd.Env = v.cwd, append(slices.Clip(v.env), "MARK="+mark, fileVar+"="+file, lineVar+"=7")
+	b, _ := cmd.Output() // it can fail in any way but one
+	_, err := os.Stat(mark)
+	return string(b), err == nil
+}
+
+// TestNamesStayNames has real shells open files whose names, and those of their
+// directories, are code.
+func TestNamesStayNames(t *testing.T) {
+	t.Parallel()
+	v := newVictim(t)
+	settings := []string{
+		"vi {file}", `cd "$(dirname "$TELETEXT_FILE")" && vi {file}`, `cd "$(dirname "$TELETEXT_FILE")" || exit; vi "$TELETEXT_FILE"`,
+		`echo "Opening ${TELETEXT_FILE}"; vi '{file}'`,
+	}
+	refused := []string{
+		`sh -c "$TELETEXT_FILE"`, "sh -c -- {file}", `eval vi "$TELETEXT_FILE"`, `vi $(realpath "$TELETEXT_FILE")`,
+		`cd "$(dirname "$TELETEXT_FILE")" && vi "$(basename "$TELETEXT_FILE")"`, `cd "$(dirname "$TELETEXT_FILE")" && vi *`,
+		`cd "$(dirname "$TELETEXT_FILE")" && vi $PWD/a`, `sh -c 'echo "vi $TELETEXT_FILE"; true' | sh`,
+	}
+	for _, shell := range []string{"sh", "bash", "zsh", "dash", "fish"} {
+		if _, err := exec.LookPath(shell); err != nil {
+			continue
+		}
+		refused = append(refused, shell+" -c {file}")
+		settings = append(settings,
+			shell+` -c 'vi "$TELETEXT_FILE"'`,
+			shell+` -c 'cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE"'`,
+			shell+` -c 'echo "Opening $TELETEXT_FILE"; vi "$TELETEXT_FILE"'`,
+			shell+" -c 'cd \"$(dirname \"$TELETEXT_FILE\")\"\necho \"At $TELETEXT_FILE\" && vi \"$TELETEXT_FILE\"'")
+	}
+	for _, s := range settings {
+		t.Run(s, func(t *testing.T) {
+			t.Parallel()
+			if err := Check(s); err != nil {
+				t.Error(err)
+			}
+			for _, file := range v.files {
+				if out, ran := v.open(t, s, file); ran || !strings.HasSuffix(out, "["+file+"]") {
+					t.Errorf("with %q it prints %q, and runs the name: %t", file, out, ran)
+				}
+			}
+		})
+	}
+	// What is refused does run one of them, so this would be seen
+	for _, s := range refused {
+		t.Run(s, func(t *testing.T) {
+			t.Parallel()
+			if Check(s) == nil {
+				t.Error("Check finds nothing")
+			}
+			if !slices.ContainsFunc(v.files, func(file string) bool { _, ran := v.open(t, s, file); return ran }) {
+				t.Error("it runs no name")
+			}
+		})
+	}
+}
+
+// TestNothingAllowedRunsNames puts settings together from pieces, and has sh run
+// those that Check allows.
+func TestNothingAllowedRunsNames(t *testing.T) {
+	t.Parallel()
+	v := newVictim(t)
+	pieces := []string{
+		"vi ", "vi ", "sh -c ", "bash -lc ", "sh ", "-c ", "-o errexit ", "eval ", "exec ", "A=", "x", " ", " ", "'", "'", `"`, `"`, `\`, "; ", "&& ", "\n", "(", ")", "$(", "`",
+		"{file}", "{file} ", `"$TELETEXT_FILE"`, `"$TELETEXT_FILE" `, "$TELETEXT_FILE", "{line}", `$(basename "$TELETEXT_FILE") `, "* ", "$PWD ", "2>&1 ",
+		`cd "$(dirname "$TELETEXT_FILE")" && `, `cd "$(dirname "$TELETEXT_FILE")"; `, `echo "Opening $TELETEXT_FILE"; `, `echo "At $TELETEXT_FILE" && `, `'vi "$TELETEXT_FILE"' `,
+	}
+	r := rand.New(rand.NewPCG(3, 4))
+	const enough = 40
+	taken := 0
+	for tries := 0; taken < enough && tries < 200000; tries++ {
+		var b strings.Builder
+		for range 2 + r.IntN(7) {
+			b.WriteString(pieces[r.IntN(len(pieces))])
+		}
+		s := strings.TrimSpace(b.String())
+		if !strings.Contains(s, fileVar) && !strings.Contains(s, "{file}") || Check(s) != nil || strings.Contains(s, `\$`) {
+			continue // a \$ is for the next shell, and Check does not follow it there
+		}
+		taken++
+		t.Run(s, func(t *testing.T) {
+			t.Parallel()
+			for _, file := range v.files {
+				if _, ran := v.open(t, s, file); ran {
+					t.Errorf("it runs the name %q", file)
+				}
+			}
+		})
+	}
+	if taken < enough {
+		t.Errorf("only %d settings were allowed", taken)
+	}
+}
+
+// What the errors say to write passes.
+func TestAdvicePasses(t *testing.T) {
+	t.Parallel()
+	const script = `'vi "$TELETEXT_FILE" "$TELETEXT_LINE"'`
+	for _, c := range []struct {
+		wrong string
+		says  error
+		right []string
+	}{
+		{`sh -c "vi {file}"`, errTwice, []string{"vi {file}", `vi "{file}:{line}"`, "sh -c " + script}},
+		{`tmux split-window "vi {file}"`, errTwiceTmux, []string{"tmux split-window -e TELETEXT_FILE={file} -e TELETEXT_LINE={line} " + script}},
+		{"vi $TELETEXT_FILE", errBare, []string{`vi "$TELETEXT_FILE"`}},
+		{`sh -c 'vi $TELETEXT_FILE'`, errBare, []string{`sh -c 'vi "$TELETEXT_FILE"'`}},
+		{"sh -c {file}", errScript, []string{`sh -c 'vi "$TELETEXT_FILE"'`}},
+		{`vi $(realpath "$TELETEXT_FILE")`, errMade, []string{`cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE"`}},
+		{`vi "$(basename "$TELETEXT_FILE")"`, errMade, []string{`sh -c 'cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE"'`}},
+		{`tmux split-window ` + script, errTmux, []string{"tmux split-window -e TELETEXT_FILE={file} -e TELETEXT_LINE={line} " + script}},
+	} {
+		if err := Check(c.wrong); !errors.Is(err, c.says) {
+			t.Errorf("Check(%q) = %v; want %v", c.wrong, err, c.says)
+		}
+		for _, s := range c.right {
+			if err := Check(s); err != nil {
+				t.Errorf("Check(%q) = %v", s, err)
+			}
+		}
+	}
+}
+
 // TestCheck lets through only what keeps the name of a file a name.
 func TestCheck(t *testing.T) {
 	t.Parallel()
@@ -193,6 +387,16 @@ func TestCheck(t *testing.T) {
 		`sh -c 'vi "$TELETEXT_FILE"'`, `tmux split-window -e F="$TELETEXT_FILE" 'nvim "$F"'`, `sh -c 'a "$(b)"' {file}`, "vi # by the way", "open {file}",
 		`vim "+call cursor({line},1)" {file}`, "sh -c 'vi +{line} \"$TELETEXT_FILE\"'", `x "at $TELETEXT_LINE" {file}`, "x $(y {line})", `sh -c 'sh -c "$0" "$TELETEXT_FILE"' x`, `sh -c 'true; vi "$TELETEXT_FILE" && exit'`, `eval 'vi "$TELETEXT_FILE"'`, "$(which vi) +{line}",
 		`tmux split-window -e TELETEXT_FILE={file} -e TELETEXT_LINE={line} 'vi "$TELETEXT_FILE"'`,
+		// To the directory of the file, and a text with its name
+		`sh -c 'cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE"'`, `cd -- "$(dirname -- "${TELETEXT_FILE}")" || exit; vi +{line} {file}`,
+		`sh -c 'echo "Opening $TELETEXT_FILE"; vi "$TELETEXT_FILE"'`, `echo "It's ${TELETEXT_FILE}:$TELETEXT_LINE" && vi '{file}'`,
+		"sh -c 'cd \"$(dirname \"$TELETEXT_FILE\")\"\necho \"At $TELETEXT_FILE\"\nvi +\"$TELETEXT_LINE\" \"$TELETEXT_FILE\"'",
+		`tmux split-window -e TELETEXT_FILE={file} 'cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE"'`,
+		// A -c that has its script, or is none
+		"nvim -c 'set nu' {file}", "vi -c startinsert {file}", "bash -lc 'vi \"$TELETEXT_FILE\"'", `sh -c 'x "$0"' {file}`, "sh -c '' {file}",
+		`vi "$TELETEXT_FILE:$TELETEXT_LINE"`, `vi "$TELETEXT_FILE:{line}"`, `vi "$TELETEXT_FILE:12"`,
+		"emacsclient -c {file}", `sh -c 'exec emacsclient -nc "$TELETEXT_FILE"'`, "env TERM=x emacsclient -c", "nano -c {file}",
+		`tmux split-window -c $PWD -e TELETEXT_FILE={file} 'vi "$TELETEXT_FILE"'`, "code --sync {file}", "sh -c 'x' 2>&1; vi {file}",
 	} {
 		if err := Check(s); err != nil {
 			t.Errorf("Check(%q) = %v", s, err)
@@ -210,6 +414,26 @@ func TestCheck(t *testing.T) {
 		`sh -c 'eval vi "$TELETEXT_FILE"'`, `sh -c 'sh -c "vi $TELETEXT_FILE"'`, `eval 'eval vi "$TELETEXT_FILE"'`, `sh -c 'x "$(vi $TELETEXT_FILE)"'`,
 		`eval vi "$TELETEXT_FILE"`, "eval vi ${TELETEXT_FILE}", `true && eval vi "$TELETEXT_FILE"`,
 		"eval vi +{line}", "true && eval vi", `tmux split-window 'vi "$TELETEXT_FILE"'`,
+		// The name is the script
+		"sh -c {file}", `sh -c "$TELETEXT_FILE"`, "sh -c '{file}'", "bash -lc {file}", `zsh -ilc "$TELETEXT_FILE"`, "fish -c {file}", "fish -c{file}",
+		"fish --command={file}", "fish --command {file}", "fish -C {file}", "/bin/bash -ce {file}", "sh -c -- {file}", `bash -c -o errexit +x "$TELETEXT_FILE"`,
+		"$SHELL -c {file}", "vim -c {file}", "vi -c 'set nu' -c {file}", `sh -c 'sh -c "$TELETEXT_FILE"'`, "true && exec sh -c {file}", "x | sh -c {file}",
+		"sh -c {file}:{line}", "sh -c 2>/dev/null {file}", "sh -c 2>&1 {file}", "sh -c $X {file}", "sh -c $(x) \"$TELETEXT_FILE\"", `sh \-c {file}`,
+		`tmux new -n nano sh -c {file}`, "sh -c", "bash -l -c", "sh -c -e", `\eval vi`, `vi "`, "vi 'x", `vi \{file} '`,
+		// What a $(…) makes of it is several words, or no full path
+		`vi $(realpath "$TELETEXT_FILE")`, `vi $(basename "$TELETEXT_FILE")`, "vi `basename \"$TELETEXT_FILE\"`", `vi +$(x "$TELETEXT_FILE")`,
+		`vi "$(basename "$TELETEXT_FILE")"`, `vi "$(dirname "$TELETEXT_FILE")"`, `vi $(sh -c 'basename "$TELETEXT_FILE"')`, `N=$(basename "$TELETEXT_FILE"); vi "$N"`,
+		`cd "$(dirname "$TELETEXT_FILE")" && vi "$(basename "$TELETEXT_FILE")"`, `cd "$(dirname "$TELETEXT_FILE")" && vi "${TELETEXT_FILE##*/}"`,
+		`zsh -c 'vi "$TELETEXT_FILE:t"'`, `zsh -c 'cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE:t"'`,
+		// In the directory of the file the names there are relative, and $PWD has its name
+		`cd "$(dirname "$TELETEXT_FILE")" && vi *`, `cd "$(dirname "$TELETEXT_FILE")" && vi $(ls)`, `cd "$(dirname "$TELETEXT_FILE")" && ls | xargs vi`,
+		`cd "$(dirname "$TELETEXT_FILE")" && vi $PWD/a`, `cd "$(dirname "$TELETEXT_FILE")" && sh -c "vi $PWD/a"`, `cd "$(dirname "$TELETEXT_FILE")/x" && vi {file}`,
+		"sh <<E\ncd \"$(dirname \"$TELETEXT_FILE\")\"\nE", `eval cd "$(dirname "$TELETEXT_FILE")"; vi {file}`, `sh -c "$(dirname "$TELETEXT_FILE")"; x`,
+		// What is printed is read by another, or is read again before
+		`echo "vi $TELETEXT_FILE"; true | sh`, `sh -c 'echo "vi $TELETEXT_FILE"; true' | sh`, `eval "$(sh -c 'echo "vi $TELETEXT_FILE"; true')"`,
+		`echo "vi $TELETEXT_FILE" > x; sh x`, `eval echo "vi $TELETEXT_FILE"; true`, `echo "$(vi $TELETEXT_FILE)"; true`, `echo "vi {file}"; true`,
+		`echo "vi $TELETEXT_FILE"; sh -c "$_"`, `bash -c 'echo "at $TELETEXT_FILE"; vi $_'`,
+		`vim -c 'echo "vi $TELETEXT_FILE"; x' {file}`, `printf "vi $TELETEXT_FILE"; true`, `sh -c 'tmux split-window "vi $TELETEXT_FILE"'`, `sh -c 'vim "+e $TELETEXT_FILE"'`,
 	} {
 		if Check(s) == nil {
 			t.Errorf("Check(%q) finds nothing", s)
@@ -223,7 +447,8 @@ func TestCheck(t *testing.T) {
 // Whatever the config file has, looking at it ends, and what passes makes a
 // command with the file in it.
 func FuzzCheck(f *testing.F) {
-	for _, s := range []string{"\x00", "\r", "\f\"", "vi\x00'", `sh -c 'vi "$TELETEXT_FILE"'`, "'", `a\`, "vi {file} '{line}", "'$TELETEXT_FILE"} {
+	for _, s := range []string{"\x00", "\r", "\f\"", "vi\x00'", `sh -c 'vi "$TELETEXT_FILE"'`, "'", `a\`, "vi {file} '{line}", "'$TELETEXT_FILE",
+		`cd "$(dirname "$TELETEXT_FILE")" && vi {file}`, `sh -c 'echo "At $TELETEXT_FILE"; x'`, "sh -c -o x {file}", "x $(y `z` 2>&1) \\"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
