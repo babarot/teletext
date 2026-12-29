@@ -60,13 +60,19 @@ func TestManyLinks(t *testing.T) {
 		if got := len(l.Stops()); got != n {
 			t.Fatalf("there are %d of %d", got, n)
 		}
-		return quickest(func() {
+		// Of the processors: on a busy machine the many are interrupted on the clock
+		// each time, and the few are not.
+		least := time.Hour
+		for range 20 {
+			start := used(t)
 			for _, s := range l.Stops() {
 				if _, seen := l.StopAt(s); !seen {
 					t.Fatal("one is not seen")
 				}
 			}
-		})
+			least = min(least, used(t)-start)
+		}
+		return least
 	}
 	if few, many := took(500), took(5000); many > 30*few {
 		t.Errorf("500 take %v, and 5000 take %v", few, many)

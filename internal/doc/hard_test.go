@@ -203,7 +203,8 @@ func took(t *testing.T, src string) time.Duration {
 // sixteen times as long, however quick the computer is.
 //
 // Some need to be large to be slow, or are kept quick by a limit that a small one
-// does not reach. Those have a limit in time.
+// does not reach. Those have a limit in time. So has one whose time rightly grows
+// faster than its size, which is too near to sixteen times to be told from it.
 func TestHardTexts(t *testing.T) {
 	for _, c := range hard {
 		size, limit := 0, 5*time.Second
@@ -217,6 +218,15 @@ func TestHardTexts(t *testing.T) {
 		}
 		if strings.Contains(c.name, "a long one") || strings.Contains(c.name, "hide") {
 			size = 512 << 10
+		}
+		// Each run of backticks is looked for once in all that follows, and four times
+		// the size has twice as many: that is eight times as long. With the race
+		// detector and coverage, as mise run test has them, it takes a tenth of a
+		// second or two, and more than ten seconds when each backtick is looked for.
+		// Without them that takes half a second and is not found.
+		unmatched := c.name == "more and more backticks"
+		if unmatched {
+			size, limit = maxBlock-1, 2*time.Second
 		}
 		// As many lines as there can be: looking for the end from each of them
 		// takes far longer than the limit, and else it is quick.
@@ -237,7 +247,7 @@ func TestHardTexts(t *testing.T) {
 					t.Errorf("took %v", d)
 				}
 			}
-			if !strings.Contains(c.name, "hide") { // which only the limit keeps quick
+			if !unmatched && !strings.Contains(c.name, "hide") { // which only the limit keeps quick
 				grows(t, c.text)
 			}
 		})
