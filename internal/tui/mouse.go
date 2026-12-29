@@ -131,13 +131,13 @@ func (m *model) pressed(p press) tea.Cmd {
 			return do(m)
 		}
 	case arrowPlace:
-		m.moveRow(t.by)
+		m.pageRow(t.by)
 	}
 	return nil
 }
 
-// onWheel scrolls, or on the row of tabs, moves that. Sideways, or with shift, it
-// moves code that is not wrapped.
+// onWheel scrolls, or on the row of tabs, moves that, either way. Sideways, or with
+// shift, it moves code that is not wrapped.
 func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 	d := m.doc()
 	rows, code := 0, 0
@@ -164,8 +164,8 @@ func (m *model) onWheel(e tea.Mouse) tea.Cmd {
 		m.wheelTree(rows)
 		return nil
 	}
-	if rows != 0 && e.Y == 0 && e.X >= m.geometry().x && m.hasTabs() && m.w >= narrow {
-		m.moveRow(rows)
+	if e.Y == 0 && e.X >= m.geometry().x && m.hasTabs() && m.w >= narrow {
+		m.moveRow(rows*wheelCells + code*sideWheelCells)
 		return nil
 	}
 	if d.rows == nil || d.coming {

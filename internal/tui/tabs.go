@@ -3,6 +3,7 @@ package tui
 import (
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,21 +19,41 @@ const (
 	// between it and the next.
 	nameCells = 28
 	tabCells  = 5
-	// arrowCells is the width of each arrow.
-	arrowCells = 4
+	// arrowCells is the width of each arrow without the number in it.
+	arrowCells = 5
 	// leastTabs is what the button before the tabs has to leave for them.
 	leastTabs = 24
 )
 
-// tabs is the row of tabs, one for each document.
+// How the row feels is all here.
+const (
+	// wheelCells is how far a step of the wheel moves the row, and sideWheelCells
+	// one sideways, of which a trackpad makes more.
+	wheelCells, sideWheelCells = 4, 2
+	// peekCells is how much of the tabs beside the chosen one is seen, for one to
+	// know that they are there.
+	peekCells = 10
+)
+
+// tabs is the row of tabs, one for each document. When they do not all fit, a part
+// of them is seen, as through a window that can stand at any cell of them.
 type tabs struct {
 	given []*document // in the order they were given, or moved to
 	sort  string      // the setting that the documents are in the order of
 	pen   draw.Pen    // that the names were measured with
-	first int         // the first tab that is seen
+
+	to int // the cell of all the tabs that the window begins at
+	// by is the tab that stays where it is on the screen when others come, go or
+	// change their width, and in how far after its start the window begins.
+	by *document
+	in int
 	// free tells that the row was moved by itself, so that the chosen tab need
 	// not be seen.
 	free bool
+	// asks is where the user wants the window, if asked is set. Only placeRow
+	// moves it.
+	asks  int
+	asked bool
 }
 
 // tab is what a document is called on its tab.
@@ -69,9 +90,92 @@ func (m *model) setTabs() {
 	if m.tabs.pen != m.pen {
 		m.nameTabs()
 	}
-	if m.w >= narrow { // else it is as it was once there are tabs again
-		m.tabs.first, _ = m.seenTabs()
+	m.placeRow()
+}
+
+// placeRow finds where the window on the tabs is, whatever changed: they, the
+// screen, which one is chosen, or that the user moves the row.
+func (m *model) placeRow() {
+	t := &m.tabs
+	at := slices.Index(m.docs, t.by)
+	if at < 0 {
+		t.by = nil
 	}
+	if m.w < narrow { // it is as it was once there are tabs again
+		t.asked = false
+		return
+	}
+	r := m.tabStrip()
+	switch was := t.to; {
+	case t.asked:
+		if t.to = r.within(t.asks); t.to != was {
+			t.free = true
+		}
+	case at >= 0:
+		t.to = m.tabStart(at) + t.in
+	}
+	t.asked = false
+	shown := m.tabAt()
+	start := m.tabStart(shown)
+	end := start + m.shown.tab.size()
+	if !t.free {
+		// The chosen one is seen, and some of those beside it, as near as can be to
+		// where the window was
+		peek := max(min(peekCells, (r.win-m.shown.tab.size())/2), 0)
+		from, to := start, end
+		if shown > 0 {
+			from -= peek
+		}
+		if shown < len(m.docs)-1 {
+			to += peek
+		}
+		t.to = min(max(t.to, to-r.win), from)
+	}
+	t.to = r.within(t.to)
+	if t.by = m.shown; end <= t.to || start >= t.to+r.win {
+		start = 0
+		for _, d := range m.docs {
+			if start > t.to {
+				break
+			}
+			t.by = d
+			start += d.tab.cells + tabCells
+		}
+		start -= t.by.tab.cells + tabCells
+	}
+	t.in = t.to - start
+}
+
+// size is the width of a tab, without what is between it and the next.
+func (t tab) size() int { return t.cells + tabCells - 1 }
+
+// strip is all the tabs in one row, and the window that shows a part of them.
+type strip struct {
+	all, win int
+	arrow    int // the width of each arrow, or 0 when all fit
+}
+
+func (m *model) tabStrip() strip {
+	r := strip{all: m.tabStart(len(m.docs)) - 1}
+	if r.win = m.tabRoom(); r.all <= r.win {
+		r.win = r.all
+		return r
+	}
+	r.arrow = arrowCells + len(strconv.Itoa(len(m.docs)))
+	r.win = max(r.win-2*r.arrow, 0)
+	return r
+}
+
+// within is the place nearest to one that the window can stand at.
+func (r strip) within(at int) int { return min(max(at, 0), r.all-r.win) }
+
+// tabStart is the cell that a tab starts at.
+func (m *model) tabStart(n int) int {
+	at := 0
+	for _, d := range m.docs[:n] {
+		at += d.tab.cells + tabCells
+	}
+	return at
 }
 
 // arrange puts the documents in the order that the settings ask for.
@@ -184,13 +288,37 @@ func (m *model) moveTab(by int) tea.Cmd {
 	}
 	m.docs[at], m.docs[to] = m.docs[to], m.docs[at]
 	m.tabs.given, m.tabs.sort, m.tabs.free = slices.Clone(m.docs), "none", false
+	m.tabs.by = nil // the row stays, and the tab goes along it
 	return m.try("tabs.sort", "none")
 }
 
-// moveRow moves the row, and leaves the document on the screen.
-func (m *model) moveRow(by int) {
-	m.tabs.first += by
-	m.tabs.free = true
+// moveRow moves the row by some cells, and leaves the document on the screen.
+func (m *model) moveRow(by int) { m.tabs.asks, m.tabs.asked = m.tabs.to+by, true }
+
+// pageRow moves the row to one side by what is seen of it: the first tab there that
+// is not seen whole comes to the other end. Of a tab longer than that, no part is
+// left out.
+func (m *model) pageRow(by int) {
+	r, now := m.tabStrip(), m.tabs.to
+	to, start := now, 0
+	for _, d := range m.docs {
+		end := start + d.tab.size()
+		if by < 0 && start < now {
+			if to = end + peekCells - r.win; to >= now {
+				to = start
+			}
+			to = max(to, now-r.win)
+		}
+		if by > 0 && end > now+r.win {
+			if to = start - peekCells; to <= now {
+				to = end - r.win
+			}
+			to = min(to, now+r.win)
+			break
+		}
+		start = end + 1
+	}
+	m.tabs.asks, m.tabs.asked = to, true
 }
 
 // tabLead is what stands before the tabs.
@@ -211,39 +339,8 @@ func (m *model) tabLead() draw.View {
 // not for them.
 func (m *model) tabRoom() int { return max(m.geometry().w-m.tabLead().Lines[0].Width()-1, 0) }
 
-// seenTabs is which tabs are seen, from the first up to the end, and those are all
-// when there is room. One of them is there also when it has to be cut.
-func (m *model) seenTabs() (first, end int) {
-	n, room, all := len(m.docs), m.tabRoom(), 0
-	for _, d := range m.docs {
-		all += d.tab.cells + tabCells
-	}
-	if all <= room {
-		return 0, n
-	}
-	room = max(room-2*arrowCells, 0)
-	// from is the first of the tabs that end with the one at i, and fit
-	from := func(i int) int {
-		cells := m.docs[i].tab.cells + tabCells
-		for ; i > 0 && cells+m.docs[i-1].tab.cells+tabCells <= room; i-- {
-			cells += m.docs[i-1].tab.cells + tabCells
-		}
-		return i
-	}
-	first = min(max(m.tabs.first, 0), from(n-1))
-	if at := m.tabAt(); !m.tabs.free {
-		first = min(max(first, from(at)), at)
-	}
-	end = first + 1
-	for cells := m.docs[first].tab.cells + tabCells; end < n; end++ {
-		if cells += m.docs[end].tab.cells + tabCells; cells > room {
-			break
-		}
-	}
-	return first, end
-}
-
-// drawTabs draws the row of tabs.
+// drawTabs draws the row of tabs. One at the edge of the window is cut wherever that
+// is.
 func (m *model) drawTabs(v *draw.View) {
 	if !m.hasTabs() || m.h == 0 {
 		return
@@ -252,39 +349,38 @@ func (m *model) drawTabs(v *draw.View) {
 		m.drawTitle(v)
 		return
 	}
-	lead := m.tabLead()
-	l, places := lead.Lines[0], lead.Places
-	add := func(labels ...draw.Label) {
-		more, at := m.pen.Labels(labels...)
-		for _, p := range at.Move(l.Width(), 0) {
-			if n := len(places); n > 0 && places[n-1].Target == p.Target {
-				places[n-1].W += p.W // the parts of one tab
-			} else {
-				places = append(places, p)
-			}
+	g, ground := m.geometry(), m.theme.Page.Ground
+	lead, r := m.tabLead(), m.tabStrip()
+	places := lead.Places
+	var before, after []*document // those that are not seen whole
+	var labels []draw.Label
+	from, until := m.tabs.to, m.tabs.to+r.win
+	x := lead.Lines[0].Width() + r.arrow
+	skipped, start := 0, 0
+	for _, d := range m.docs {
+		end := start + d.tab.size()
+		if start < from {
+			before = append(before, d)
 		}
-		l = draw.Join(l, more)
-	}
-	first, end := m.seenTabs()
-	arrows := end-first < len(m.docs)
-	if arrows {
-		add(m.arrow(-1, m.docs[:first])...)
-	}
-	ground := m.theme.Page.Ground
-	from := l.Width()
-	for _, d := range m.docs[first:end] {
-		add(m.tabLabels(d)...)
-	}
-	if arrows {
-		// The other arrow stands at the end, however many tabs there are
-		wide := max(m.tabRoom()-2*arrowCells, 0)
-		l = m.pen.Fit(l, from+wide, ground)
-		for i, p := range places {
-			places[i].W = min(p.W, from+wide-p.X)
+		if end > until {
+			after = append(after, d)
 		}
-		add(m.arrow(1, m.docs[end:])...)
+		switch a, b := max(start, from), min(end, until); {
+		case a < b:
+			labels = append(labels, m.tabLabels(d)...)
+			places = append(places, draw.Place{X: x + a - from, W: b - a, H: 1, Target: tabPlace{d}})
+		case len(labels) == 0:
+			skipped = end + 1
+		}
+		start = end + 1
 	}
-	g := m.geometry()
+	seen, _ := m.pen.Labels(labels...)
+	left, at := m.pen.Labels(m.arrow(-1, r, before)...)
+	places = append(places, at.Move(x-r.arrow, 0)...)
+	right, at := m.pen.Labels(m.arrow(1, r, after)...)
+	places = append(places, at.Move(x+r.win, 0)...)
+
+	l := draw.Join(lead.Lines[0], left, m.pen.Cut(seen, from-skipped, until-skipped), right)
 	v.Lines[0] = draw.Join(draw.Blank(g.x, ground), m.pen.Fit(l, g.w, ground))
 	for _, p := range places.Move(g.x, 0) {
 		if p.W = min(p.W, m.w-p.X); p.W > 0 {
@@ -307,43 +403,43 @@ func (m *model) tabLabels(d *document) []draw.Label {
 	if d == m.shown {
 		fill = m.theme.TabActive
 	}
-	at := tabPlace{d}
-	mark := draw.Label{Text: text.Const("  "), Ground: fill.Ground, Target: at}
+	mark := draw.Label{Text: text.Const("  "), Ground: fill.Ground}
 	if marked {
 		mark.Text, mark.Ink = text.Const("● "), m.theme.Changed
 	}
 	return []draw.Label{
 		mark,
-		{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown, Strike: d.gone() && !marked, Target: at},
-		{Text: text.Const("  "), Ground: fill.Ground, Target: at},
+		{Text: d.tab.name, Ink: fill.Text, Ground: fill.Ground, Bold: d == m.shown, Strike: d.gone() && !marked},
+		{Text: text.Const("  "), Ground: fill.Ground},
 		{Text: text.Const(" "), Ground: page},
 	}
 }
 
-// arrow is what moves the row to one side, with a sign that there is more there,
-// or that some of that changed.
-func (m *model) arrow(by int, hidden []*document) []draw.Label {
+// arrow is what moves the row to one side, with how many tabs there are not seen
+// whole, and a mark when one of those changed. Where there are none, only its room
+// is left, so that nothing moves.
+func (m *model) arrow(by int, r strip, hidden []*document) []draw.Label {
 	page, at := m.theme.Page.Ground, arrowPlace{by}
-	head, sign, ink, tells := " ‹", "  ", m.theme.Faint, m.theme.Muted
-	if by > 0 {
-		head = "› "
+	if len(hidden) == 0 {
+		return []draw.Label{{Text: text.Const(" ").Repeat(r.arrow), Ground: page}}
 	}
-	if len(hidden) > 0 {
-		ink = m.theme.Accent
-		is := "…"
-		if slices.ContainsFunc(hidden, m.marked) {
-			is, tells = "●", m.theme.Changed
-		}
-		if sign = " " + is; by > 0 {
-			sign = is + " "
+	says, mark := m.theme.Muted, text.Const("  ")
+	if slices.ContainsFunc(hidden, m.marked) {
+		says, mark = m.theme.Changed, text.Const("● ")
+		if by > 0 {
+			mark = text.Const(" ●")
 		}
 	}
-	labels := []draw.Label{
-		{Text: text.Code(head), Ink: ink, Ground: page, Bold: len(hidden) > 0, Target: at},
-		{Text: text.Code(sign), Ink: tells, Ground: page, Target: at},
+	number := text.Int(len(hidden))
+	room := text.Const(" ").Repeat(r.arrow - arrowCells - len(number.String()))
+	head := draw.Label{Ink: m.theme.Accent, Ground: page, Bold: true, Target: at}
+	rest := draw.Label{Ink: says, Ground: page, Target: at}
+	if by < 0 {
+		head.Text = text.Const(" ‹")
+		rest.Text = text.Concat(text.Const(" "), number, room, mark)
+		return []draw.Label{head, rest}
 	}
-	if by > 0 {
-		slices.Reverse(labels)
-	}
-	return labels
+	head.Text = text.Const("› ")
+	rest.Text = text.Concat(mark, room, number, text.Const(" "))
+	return []draw.Label{rest, head}
 }

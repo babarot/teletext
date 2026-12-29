@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
@@ -128,43 +129,75 @@ func TestTabsShown(t *testing.T) {
 	})
 }
 
+// place is the column where the tab of a document starts, or would if the row went
+// on beyond the arrows.
+func (x *world) place(name string) int {
+	x.t.Helper()
+	for i, d := range x.m.docs {
+		if d.tab.name.String() == name {
+			return x.m.tabStart(i) - x.m.tabs.to
+		}
+	}
+	x.t.Fatalf("no tab %q", name)
+	return 0
+}
+
+// onRow turns the wheel over the row of tabs.
+func (x *world) onRow(n int, b tea.MouseButton, mod tea.KeyMod) {
+	for range n {
+		x.send(tea.MouseWheelMsg{X: 60, Y: 0, Button: b, Mod: mod})
+	}
+	x.settle()
+}
+
 // TestTabRowMoves has more tabs than the row has room for.
 func TestTabRowMoves(t *testing.T) {
 	t.Parallel()
 	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
 		row := x.tabRow
+		if l := row(); strings.Contains(l, "‹") || !strings.HasSuffix(l, " 6 ›  ") {
+			t.Errorf("at the start: %q", l)
+		}
 		x.keys("shift+tab") // around the end
 		if x.chosen() != "file-number-10.md" || slices.Contains(x.tabs(), "a.md") {
 			t.Errorf("the chosen one is not seen, or all are: %q", row())
 		}
 		x.has("Words of 10.")
-		if !strings.HasPrefix(row(), "  ‹ …") || !strings.HasSuffix(strings.TrimRight(row(), " "), "›") || strings.HasSuffix(strings.TrimRight(row(), " "), "… ›") {
-			t.Errorf("the arrows are not as they should be: %q", row())
+		if l := row(); !strings.HasPrefix(l, "  ‹ 7  ") || strings.Contains(l, "›") {
+			t.Errorf("at the end: %q", l)
 		}
-		was := x.tabs()
+		was := x.m.tabs.to
 		x.clickOn("‹")
-		if slices.Equal(x.tabs(), was) || x.chosen() == "file-number-10.md" {
+		if x.m.tabs.to >= was || x.chosen() == "file-number-10.md" {
 			t.Errorf("the arrow moved nothing: %q", row())
 		}
 		x.has("Words of 10.") // and only the row
-		at := func(b tea.MouseButton, mod tea.KeyMod) {
-			x.send(tea.MouseWheelMsg{X: 60, Y: 0, Button: b, Mod: mod})
-			x.settle()
-		}
-		for range 20 {
-			at(tea.MouseWheelUp, 0)
-		}
-		if x.tabs()[0] != "a.md" || strings.Contains(row()[:6], "…") {
+		x.onRow(100, tea.MouseWheelUp, 0)
+		if x.m.tabs.to != 0 || strings.Contains(row(), "‹") {
 			t.Errorf("the wheel does not get to the first: %q", row())
 		}
-		at(tea.MouseWheelDown, 0)
-		at(tea.MouseWheelDown, 0)
-		if x.tabs()[0] != "file-number-3.md" {
-			t.Errorf("two steps of the wheel are %q", row())
+		at := 0
+		for _, tt := range []struct {
+			b    tea.MouseButton
+			mod  tea.KeyMod
+			want int
+		}{
+			{tea.MouseWheelUp, 0, 0},
+			{tea.MouseWheelDown, 0, wheelCells},
+			{tea.MouseWheelDown, 0, wheelCells},
+			{tea.MouseWheelRight, 0, sideWheelCells},
+			{tea.MouseWheelDown, tea.ModShift, sideWheelCells},
+			{tea.MouseWheelLeft, 0, -sideWheelCells},
+			{tea.MouseWheelUp, 0, -wheelCells},
+		} {
+			at += tt.want
+			if x.onRow(1, tt.b, tt.mod); x.m.tabs.to != at {
+				t.Errorf("%v with %v goes to %d, want %d", tt.b, tt.mod, x.m.tabs.to, at)
+			}
 		}
-		was = x.tabs()
+		was = x.m.tabs.to
 		x.pass(aSecond) // it stays where it was moved to
-		if !slices.Equal(x.tabs(), was) {
+		if x.m.tabs.to != was {
 			t.Errorf("it went back: %q", row())
 		}
 		// Another tab, from what is chosen and not from what is seen
@@ -174,7 +207,7 @@ func TestTabRowMoves(t *testing.T) {
 			t.Errorf("the chosen one is not seen: %q", row())
 		}
 		for range 9 {
-			if x.keys("tab"); x.chosen() == "" {
+			if x.keys("tab"); !strings.HasPrefix(x.chosen(), "file-number-") {
 				t.Errorf("the chosen one is not seen: %q", row())
 			}
 		}
@@ -186,6 +219,141 @@ func TestTabRowMoves(t *testing.T) {
 		if len(x.tabs()) != 10 || strings.ContainsAny(row(), "‹›") {
 			t.Errorf("all fit: %q", row())
 		}
+		// Then nothing can move, and the text is not moved in its place
+		if x.onRow(3, tea.MouseWheelDown, 0); x.m.tabs.to != 0 || x.m.tabs.free {
+			t.Error("a row that all is seen of moved")
+		}
+	})
+	in(t, 100, 12, "    "+strings.Repeat("code ", 40)+"\n", all(ten(), with(t, "code.wrap", false)), func(x *world) {
+		if x.onRow(3, tea.MouseWheelRight, 0); x.m.doc().code != 0 || x.m.tabs.to != 3*sideWheelCells {
+			t.Errorf("over the tabs the code went to %d, and they to %d", x.m.doc().code, x.m.tabs.to)
+		}
+	})
+}
+
+// TestTabNeighbors has a part of the tabs beside the chosen one be seen.
+func TestTabNeighbors(t *testing.T) {
+	t.Parallel()
+	in(t, 110, 12, "Words of 1.\n", ten(), func(x *world) {
+		win := x.m.tabStrip().win
+		for i := range 30 {
+			if i < 14 {
+				x.keys("tab")
+			} else {
+				x.keys("shift+tab")
+			}
+			at := x.m.tabAt()
+			from, to := x.place(x.chosen()), x.place(x.chosen())+x.m.shown.tab.size()
+			if from < min(peekCells, x.m.tabStart(at)) || at < 9 && to > win-peekCells || to > win {
+				t.Errorf("tab %d is at %d to %d of %d: %q", at, from, to, win, x.tabRow())
+			}
+		}
+	})
+}
+
+// TestTabArrows goes to both ends by the arrows alone. No tab is passed without
+// being seen, also when some are longer than the room for them.
+func TestTabArrows(t *testing.T) {
+	t.Parallel()
+	pairs := []string{"/k/b.md", "", "/k/" + strings.Repeat("設定", 20) + ".md", "", "/k/" + strings.Repeat("x", 50), "", "/k/c.md", "", "/k/" + strings.Repeat("y", 27) + "日", "", "/k/d.md", "", "/k/e.md", ""}
+	for _, w := range []int{72, 73, 80, 100, 110} {
+		for _, view := range []string{"tabs", "sidebar"} {
+			in(t, w, 12, "words", all(beside(pairs...), with(t, "files.view", view)), func(x *world) {
+				r := x.m.tabStrip()
+				for _, by := range []int{1, -1} {
+					seen := x.m.tabs.to + r.win
+					for n := 0; ; n++ {
+						was := x.m.tabs.to
+						arrow := map[int]string{1: "›", -1: "‹"}[by]
+						if !strings.Contains(x.lines()[0], arrow) {
+							break
+						}
+						x.clickOn(arrow)
+						now := x.m.tabs.to
+						if now == was || n > 50 || now-was > r.win || was-now > r.win {
+							x.t.Fatalf("%d columns, %s: %q goes from %d to %d, with %d seen", w, view, arrow, was, now, r.win)
+						}
+						seen = max(seen, now+r.win)
+					}
+					if want := map[int]int{1: r.all - r.win, -1: 0}[by]; x.m.tabs.to != want {
+						x.t.Errorf("%d columns, %s: it ends at %d, want %d", w, view, x.m.tabs.to, want)
+					}
+				}
+				// Where the arrow was, nothing is to be pressed
+				if h := x.m.hit(x.m.geometry().x+x.m.tabLead().Lines[0].Width()+1, 0); h.Target != nil {
+					x.t.Errorf("%+v is there", h.Target)
+				}
+			})
+		}
+	}
+}
+
+// TestTabRowStays has the tabs change in every way, and the one that is read stay
+// where it was on the screen.
+func TestTabRowStays(t *testing.T) {
+	t.Parallel()
+	stays := func(name string, w int, change func(setup), first func(*world), then func(*world)) {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			in(t, w, 20, "Words of 1.\n", all(ten(), change), func(x *world) {
+				first(x)
+				is := x.m.shown.tab.name.String()
+				was := x.place(is)
+				if then(x); x.m.shown.tab.name.String() == is && x.place(is) != was {
+					x.t.Errorf("%s was at %d, and is at %d: %q", is, was, x.place(is), x.tabRow())
+				}
+			})
+		})
+	}
+	middle := func(x *world) { x.keys("tab", "tab", "tab", "tab", "tab") }
+	closes := func(at int) func(*world) {
+		return func(x *world) {
+			is := func(d *document) bool { return d == x.m.docs[at] }
+			x.m.tabs.given = slices.DeleteFunc(x.m.tabs.given, is)
+			x.m.docs = slices.Delete(x.m.docs, at, at+1)
+			x.m.nameTabs()
+			x.send(nil)
+		}
+	}
+	stays("one is closed before it", 110, plain, middle, closes(1))
+	stays("one is closed after it", 110, plain, middle, closes(8))
+	stays("sorted", 110, beside("/k/b.md", "", "/k/0.md", ""), middle, func(x *world) { x.keys("s") })
+	stays("narrow and back", 110, plain, middle, func(x *world) { x.resize(60, 20); x.resize(110, 20) })
+	stays("wider", 110, plain, middle, func(x *world) { x.resize(114, 20) })
+	stays("measured otherwise", 110, beside("/k/👩\u200d💻👩\u200d💻.md", ""), func(x *world) {
+		x.keys("shift+tab", "shift+tab", "shift+tab")
+	}, func(x *world) {
+		x.send(tea.ModeReportMsg{Mode: ansi.ModeUnicodeCore, Value: ansi.ModeSet})
+	})
+
+	// The row was moved, and what is chosen is out of sight: then it is the first
+	// of those that are seen
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		x.onRow(20, tea.MouseWheelDown, 0)
+		was := x.place("file-number-6.md")
+		if closes(1)(x); x.place("file-number-6.md") != was {
+			t.Errorf("the ones that are seen went from %d to %d", was, x.place("file-number-6.md"))
+		}
+	})
+	// A tab that is closed leaves its place to the next
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		middle(x)
+		was := x.place("file-number-6.md")
+		if x.keys("x"); x.chosen() != "file-number-7.md" || x.place("file-number-7.md") != was {
+			t.Errorf("%s is at %d, and the one before it was at %d", x.chosen(), x.place("file-number-7.md"), was)
+		}
+	})
+	// One that is moved goes along the row
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		x.keys("tab", "tab")
+		if x.keys("{"); x.m.tabs.to != 0 || x.place("file-number-3.md") != 9 {
+			t.Errorf("the row went to %d, with the tab at %d", x.m.tabs.to, x.place("file-number-3.md"))
+		}
+	})
+	// On a narrow screen they are sorted all the same
+	in(t, 60, 20, "Words of 1.\n", beside("/k/c.md", "", "/k/b.md", ""), func(x *world) {
+		x.keys("s", "tab")
+		x.has("‹ b.md ›", "2/3")
 	})
 }
 
@@ -193,19 +361,34 @@ func TestTabRowMoves(t *testing.T) {
 func TestTabRowWidths(t *testing.T) {
 	t.Parallel()
 	in(t, 1, 8, "words", all(ten(), beside("/k/"+strings.Repeat("設定", 9), "words")), func(x *world) {
+		check := func(w int) {
+			checkScreen(x)
+			for _, p := range x.m.screen().Places {
+				if p.X < 0 || p.Y < 0 || p.W < 1 || p.X+p.W > w || p.Y+p.H > 8 {
+					t.Fatalf("on %d columns %+v is a place", w, p)
+				}
+			}
+		}
 		for w := 1; w <= 330; w++ {
 			x.resize(w, 8)
 			for range 2 {
 				x.keys("shift+tab")
-				checkScreen(x)
-				for _, p := range x.m.screen().Places {
-					if p.X < 0 || p.Y < 0 || p.W < 1 || p.X+p.W > w || p.Y+p.H > 8 {
-						t.Fatalf("on %d columns %+v is a place", w, p)
-					}
-				}
+				check(w)
 				if w >= narrow && x.chosen() == "" {
 					t.Fatalf("on %d columns the chosen one is not seen: %q", w, x.lines()[0])
 				}
+			}
+		}
+		// And wherever the row stands
+		for _, w := range []int{72, 99, 140} {
+			x.resize(w, 8)
+			x.onRow(200, tea.MouseWheelLeft, 0)
+			for at := 0; at <= x.m.tabStrip().all-x.m.tabStrip().win; at++ {
+				x.m.tabs.asks, x.m.tabs.asked = at, true
+				if x.send(nil); x.m.tabs.to != at {
+					t.Fatalf("on %d columns it is at %d, want %d", w, x.m.tabs.to, at)
+				}
+				check(w)
 			}
 		}
 	})

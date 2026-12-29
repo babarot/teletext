@@ -69,19 +69,19 @@ func TestChangedInTheBack(t *testing.T) {
 		x.pass(time.Second)
 		x.disk.write("Others.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.tabRow(), "  ‹  ● a.md") {
+		if !strings.HasPrefix(x.tabRow(), "        ● a.md") {
 			t.Errorf("it is not marked: %q", x.lines()[0])
 		}
 		x.keys("shift+tab", "shift+tab")
 		x.disk.write("And others.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.tabRow(), "  ‹ ●") {
+		if !strings.HasPrefix(x.tabRow(), "  ‹ 7 ● ") {
 			t.Errorf("the arrow does not tell: %q", x.lines()[0])
 		}
 		x.keys("tab")
 		x.disks[9].write("The last.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasSuffix(strings.TrimRight(x.lines()[0], " "), "● ›") {
+		if !strings.HasSuffix(strings.TrimRight(x.lines()[0], " "), " ● 6 ›") {
 			t.Errorf("the arrow does not tell: %q", x.lines()[0])
 		}
 	})

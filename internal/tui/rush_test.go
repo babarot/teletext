@@ -33,7 +33,7 @@ func typed(name string) tea.Msg { return tea.KeyPressMsg(keyNamed(name)) }
 // stands is all that the wheel, the mouse and the keys move, and the screen.
 func (x *world) stands() string {
 	d := x.m.doc()
-	is := fmt.Sprintf("top %d, code %d, tab %d, tabs from %d, tree %+v", d.top, d.code, x.m.tabAt(), x.m.tabs.first, x.m.tree.list.Sight)
+	is := fmt.Sprintf("top %d, code %d, tab %d, tabs at %d, tree %+v", d.top, d.code, x.m.tabAt(), x.m.tabs.to, x.m.tree.list.Sight)
 	if x.m.over != nil {
 		is += fmt.Sprintf(", popup %d at %d %+v", x.m.over.kind, x.m.over.box.Choice.Row(), x.m.over.box.Choice.Sight)
 	}

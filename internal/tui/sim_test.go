@@ -189,7 +189,7 @@ var steps = []step{
 	{"move tab", 2, false, keyOf("{", "}")},
 	{"sort tabs", 1, false, keyOf("s")},
 	{"wheel on tabs", 3, false, func(s *sim) string {
-		b := []tea.MouseButton{tea.MouseWheelUp, tea.MouseWheelDown}[s.r.IntN(2)]
+		b := []tea.MouseButton{tea.MouseWheelUp, tea.MouseWheelDown, tea.MouseWheelLeft, tea.MouseWheelRight}[s.r.IntN(4)]
 		if !s.m.hasTabs() || s.m.w < narrow {
 			return "there are none"
 		}
@@ -720,15 +720,18 @@ var tabChecks = []struct {
 		if s.m.w < narrow {
 			return "" // it has the title
 		}
-		if s.m.tabs.free || !s.m.hasTabs() || s.m.geometry().w < 14 || s.m.terminal.waits {
+		r, at := s.m.tabStrip(), s.m.tabs.to
+		if at < 0 || at > r.all-r.win {
+			return fmt.Sprintf("the row is at %d, with %d of %d seen", at, r.win, r.all)
+		}
+		if s.m.tabs.free || !s.m.hasTabs() || s.m.terminal.waits {
 			return ""
 		}
-		for _, p := range s.m.screen().Places {
-			if p.Target == (tabPlace{s.m.shown}) {
-				return ""
-			}
+		start := s.m.tabStart(s.m.tabAt()) - at
+		if end := start + s.m.shown.tab.size(); start < 0 || end > r.win && start > 0 {
+			return fmt.Sprintf("it is at %d to %d of %d", start, end, r.win)
 		}
-		return "it is not"
+		return ""
 	}},
 	{"a release is told once, and only when it may be", func(s *sim) string {
 		is := s.m.news

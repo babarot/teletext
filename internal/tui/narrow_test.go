@@ -185,8 +185,8 @@ func TestSwipe(t *testing.T) {
 	t.Parallel()
 	in(t, 48, 30, story(60)+strings.Repeat("\n## More\n", 30), all(ten(), manyFiles(30)), func(x *world) {
 		for _, row := range []int{0, 10, 28} {
-			top, first := x.m.doc().top, x.m.tabs.first
-			if x.swipe(20, row); x.m.doc().top != top+wheelRows || x.m.tabs.first != first {
+			top, at := x.m.doc().top, x.m.tabs.to
+			if x.swipe(20, row); x.m.doc().top != top+wheelRows || x.m.tabs.to != at {
 				t.Errorf("from row %d it moves the text by %d", row, x.m.doc().top-top)
 			}
 		}

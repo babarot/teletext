@@ -1,16 +1,16 @@
-  ≡ Files 10    ‹    a.md     file-number-2.md     file-number-3.md     file-number-4.md                 … ›
+  ≡ Files 10            a.md     file-number-2.md     file-number-3.md     file-number-4.md     file-n   6 ›
 
      Words of 1.
 
 
 
-  ≡ Files 10    ‹    a.md     file-number-2.md     file-number-3.md     file-number-4.md                 … ›
+  ≡ Files 10    ‹ 1    a.md     file-number-2.md     file-number-3.md     file-number-4.md     file-nu   6 ›
 
      Words of 4.
 
 
 
-  ≡ Files 10    ‹ …  file-number-4.md     file-number-5.md     file-number-6.md     file-number-7.md     … ›
+  ≡ Files 10    ‹ 4   -4.md     file-number-5.md     file-number-6.md     file-number-7.md     file-nu   3 ›
 
      Words of 7.
 
