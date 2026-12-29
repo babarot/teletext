@@ -221,7 +221,16 @@ If a font is not found, teletext tells you and uses the default. Math itself use
 editor = "code -g {file}:{line}"
 ```
 
-The command is run by a shell. Inside a quoted script, such as `sh -c '…'`, use `"$TELETEXT_FILE"` and `"$TELETEXT_LINE"`, including the double quotes, instead of `{file}` and `{line}`. `teletext config edit` tries `$VISUAL` and `$EDITOR` before `open.editor`.
+The command is run by a shell. Inside a quoted script, such as `sh -c '…'`, use `"$TELETEXT_FILE"` and `"$TELETEXT_LINE"`, including the double quotes, instead of `{file}` and `{line}`:
+
+```toml
+[open]
+editor = '''sh -c 'cd "$(dirname "$TELETEXT_FILE")" && vi "$TELETEXT_FILE"''''
+```
+
+The name of a file can contain anything, even code. teletext reports the unsafe commands it recognizes, such as `sh -c {file}`, which would run the name itself, but it cannot find all of them: do not let a shell read the name a second time, as with `eval` or by passing it on to another shell.
+
+`teletext config edit` tries `$VISUAL` and `$EDITOR` before `open.editor`.
 
 `open.url` is the command to open web addresses. `{url}` is replaced by the address, which is added at the end if there is no `{url}`. This command is not run by a shell. The default is `open` on macOS and `xdg-open` on Linux. Inside Rex it is `rex open`, if that command is available, which opens the address on the machine you are using.
 
