@@ -87,6 +87,7 @@ func (k Keys) others(title string) section {
 			{keys: []string{"click"}, does: "Fold a section, pick a tab", unless: keymap.Open},
 			{keys: []string{"^click"}, does: "Open the link in a new tab", with: keymap.OpenInNewTab},
 			{keys: []string{"drag"}, does: "Select text, copied when you let go", with: keymap.Copy},
+			{keys: []string{"drag"}, does: "Move the tabs"},
 		},
 	}[title] {
 		if (o.with == "" || k.Does(o.with)) && (o.unless == "" || !k.Does(o.unless)) {

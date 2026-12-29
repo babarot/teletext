@@ -158,6 +158,12 @@ func TestRushIsTheSame(t *testing.T) {
 							add(slide(r.IntN(w), r.IntN(h)))
 						}
 						add(letGoAt(x, y))
+					case n < 14 && y%2 == 0: // the tabs
+						add(pressAt(x, 0))
+						for range r.IntN(8) {
+							add(slide(r.IntN(w), y%3))
+						}
+						add(letGoAt(r.IntN(w), 0))
 					case n < 14 && !text.calm:
 						add(tea.WindowSizeMsg{Width: w - r.IntN(20), Height: h - r.IntN(8)})
 						add(tea.WindowSizeMsg{Width: w, Height: h})

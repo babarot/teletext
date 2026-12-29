@@ -73,6 +73,7 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 		m.unpick()
 	}
 	m.dropBar()
+	m.tabs.grip = tabGrip{}
 	m.over = &over{k, popup.New(m.newPopup(k))}
 	switch k {
 	case filesPopup:

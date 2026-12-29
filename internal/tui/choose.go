@@ -89,7 +89,7 @@ func (m *model) bring(d *document, change func()) tea.Cmd {
 	change()
 	m.reveal()
 	// None of this is about the next one
-	m.press = press{}
+	m.press, m.tabs.grip = press{}, tabGrip{}
 	m.bar.grip, m.bar.left, m.bar.moved = draw.Grip{}, 0, false
 	m.bar.next.stop()
 	m.message.result = text.Line{}

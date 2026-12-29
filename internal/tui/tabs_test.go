@@ -234,6 +234,111 @@ func TestTabRowMoves(t *testing.T) {
 	})
 }
 
+// TestTabDrag has the mouse take the row along.
+func TestTabDrag(t *testing.T) {
+	t.Parallel()
+	in(t, 110, 20, story(60), ten(), func(x *world) {
+		row := func() int { return x.m.tabs.to }
+		start := x.m.tabLead().Lines[0].Width() + x.m.tabStrip().arrow
+		is := func(when string, to int) {
+			x.t.Helper()
+			if row() != to || x.chosen() == "" && row() < 5 || x.m.shown != x.m.docs[0] || x.m.doc().pick.On() || x.m.doc().top != 0 {
+				t.Errorf("%s: the row is at %d, want %d:\n%s", when, row(), to, x.screen())
+			}
+		}
+		x.send(pressAt(90, 0))
+		is("pressed", 0)
+		x.send(slide(89, 0))
+		is("one cell is none", 0)
+		x.send(slide(80, 0))
+		is("dragged", 10)
+		x.send(slide(60, 0))
+		is("dragged on", 30)
+		for y := range 20 { // over the text and the scrollbar it goes on
+			x.send(slide(60+y, y))
+			is("out of the row", 30-y)
+		}
+		x.send(slide(300, 5))
+		is("past the start", 0)
+		x.send(slide(85, 5)) // the mouse has to come back as far as it went too far
+		is("back", 5)
+		x.send(letGoAt(70, 5))
+		is("let go", 20)
+		x.send(slide(20, 0))
+		is("after that", 20)
+		if x.m.holds() {
+			t.Error("the button is held")
+		}
+		x.onRow(5, tea.MouseWheelUp, 0)
+
+		// The button that went up out of sight
+		x.send(pressAt(90, 0))
+		x.send(slide(80, 0))
+		x.send(tea.MouseMotionMsg{X: 70})
+		x.send(slide(60, 0))
+		is("the button is up", 10)
+		x.onRow(5, tea.MouseWheelUp, 0)
+
+		// Neither the button before the tabs nor an arrow takes the row along
+		for _, at := range []int{4, 106} {
+			x.send(pressAt(at, 0))
+			x.send(slide(50, 0))
+			x.send(letGoAt(50, 0))
+			is("from something else", 0)
+		}
+		// And what begins on the text or the bar does not move it
+		for _, at := range []int{30, 109} {
+			x.send(pressAt(at, 9))
+			x.send(slide(at-8, 0))
+			if row() != 0 || x.m.tabs.grip.held {
+				t.Errorf("from column %d the row went to %d", at, row())
+			}
+			x.send(letGoAt(at-8, 0))
+			x.keys("g")
+			x.click(1, 0)
+		}
+		// A press that the hand trembles in, and one from a tab to the next
+		x.click(0, 1)
+		at := start + x.place("file-number-3.md")
+		x.send(pressAt(at, 0))
+		x.send(slide(at-1, 0))
+		x.send(letGoAt(at-1, 0))
+		x.settle()
+		is("from one tab to another", 0)
+		x.send(pressAt(at, 0))
+		x.send(slide(at+1, 0))
+		x.send(letGoAt(at+1, 0))
+		x.settle()
+		if x.chosen() != "file-number-3.md" {
+			t.Errorf("%q is chosen", x.chosen())
+		}
+	})
+	// What is asked for from elsewhere waits until the button is up
+	in(t, 110, 20, "Words of 1.\n", all(ten(), calling("z.md", "# Z\n")), func(x *world) {
+		x.send(pressAt(90, 0))
+		x.send(slide(70, 0))
+		x.asks("/k/z.md", "")
+		x.pass(time.Second)
+		if x.m.shown != x.m.docs[0] || x.m.tabs.to != 20 {
+			t.Errorf("another document came while the row is dragged: %q", x.tabRow())
+		}
+		x.send(letGoAt(70, 0))
+		x.pass(time.Second)
+		if x.chosen() != "z.md" {
+			t.Errorf("it did not come after that: %q", x.tabRow())
+		}
+	})
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		x.send(pressAt(90, 0))
+		x.send(slide(70, 0))
+		x.keys("P") // a list takes the mouse
+		x.send(slide(60, 0))
+		if x.m.tabs.to != 20 || x.m.holds() {
+			t.Errorf("below the list the row went to %d", x.m.tabs.to)
+		}
+	})
+}
+
 // TestTabNeighbors has a part of the tabs beside the chosen one be seen.
 func TestTabNeighbors(t *testing.T) {
 	t.Parallel()

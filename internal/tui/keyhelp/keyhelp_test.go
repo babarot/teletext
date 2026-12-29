@@ -146,7 +146,7 @@ func TestMistakeWithoutRow(t *testing.T) {
 func TestFolds(t *testing.T) {
 	k := keys(t)
 	f := Folds{}
-	if got := line(t, k.Rows(f, look(t, 69)), "Mouse"); got != "▸ Mouse 5" {
+	if got := line(t, k.Rows(f, look(t, 69)), "Mouse"); got != "▸ Mouse 6" {
 		t.Errorf("it begins with %q", got)
 	}
 	if f.Turn(k); f.AnyShut(k) || line(t, k.Rows(f, look(t, 69)), "Mouse") != "▾ Mouse" {

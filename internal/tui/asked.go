@@ -65,7 +65,7 @@ func (m *model) engaged() bool {
 
 // holds reports whether a button of the mouse is held on something.
 func (m *model) holds() bool {
-	return m.press.down || m.selecting() || m.bar.grip.Held() || m.tree.held
+	return m.press.down || m.selecting() || m.bar.grip.Held() || m.tree.held || m.tabs.grip.held
 }
 
 // dropMouse has the button of the mouse be up, whatever it is held on.
@@ -74,6 +74,7 @@ func (m *model) dropMouse() {
 	m.endDrag()
 	m.dropBar()
 	m.tree.held = false
+	m.tabs.grip = tabGrip{}
 }
 
 // openAsked is called after everything, and opens what is asked for as soon as

@@ -94,7 +94,6 @@
     Paragraph 1.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │   s                   Switch the order of tabs                   │
     │                                                                  │
     │ ▾ Edit and settings                                              │
     │   e                   Open here in your editor                   │
@@ -107,7 +106,7 @@
     │ ▾ In a list                                                      │
     │   type                Filter                                     │
     │   ↓ ↑ ^n ^p           Next, previous row                         │
-    │   ⏎                   Open or run it                             ┃
+    │   ⏎                   Open or run it                             │
     │   ^O ^X               In Files: open all, close others           ┃
     │   ← →                 In Settings: change the value; in the      ┃
     │                       tree: fold                                 ┃
@@ -121,6 +120,7 @@
     │   click               Open a link, fold a section, pick a tab    ┃
     │   ^click              Open the link in a new tab                 ┃
     │   drag                Select text, copied when you let go        ┃
+    │   drag                Move the tabs                              ┃
     │ w what's new   z fold all   Esc close                            │
     ╰──────────────────────────────────────────────────────────────────╯
     Paragraph 17.

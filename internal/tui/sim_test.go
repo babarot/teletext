@@ -143,6 +143,11 @@ var steps = []step{
 		s.send(tea.MouseClickMsg{X: s.m.w - 1, Y: y, Button: tea.MouseLeft})
 		return fmt.Sprint(y)
 	}},
+	{"take the tabs", 4, true, func(s *sim) string {
+		x := s.r.IntN(s.m.w)
+		s.send(tea.MouseClickMsg{X: x, Button: tea.MouseLeft})
+		return fmt.Sprint(x)
+	}},
 	{"drag", 6, true, func(s *sim) string {
 		x, y := s.r.IntN(s.m.w), s.r.IntN(s.m.h+20)-10
 		s.send(tea.MouseMotionMsg{X: x, Y: y, Button: tea.MouseLeft})

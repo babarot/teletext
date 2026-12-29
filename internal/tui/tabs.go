@@ -34,6 +34,9 @@ const (
 	// peekCells is how much of the tabs beside the chosen one is seen, for one to
 	// know that they are there.
 	peekCells = 10
+	// dragCells is how far the mouse goes with the button down until that is no
+	// press any more. A finger on a trackpad seldom stays in one cell.
+	dragCells = 2
 )
 
 // tabs is the row of tabs, one for each document. When they do not all fit, a part
@@ -55,6 +58,15 @@ type tabs struct {
 	// moves it.
 	asks  int
 	asked bool
+	grip  tabGrip
+}
+
+// tabGrip is the left button held down on the row.
+type tabGrip struct {
+	held bool
+	went bool // far enough to move the row, and so it is no press
+	x    int  // where it went down
+	from int  // where the window was then
 }
 
 // tab is what a document is called on its tab.
@@ -64,10 +76,11 @@ type tab struct {
 	cells int
 }
 
-// tabPlace is a tab, arrowPlace what moves the row of them, and filesPlace the
-// button before them.
+// tabPlace is a tab, stripPlace what is between them, arrowPlace what moves the row
+// of them, and filesPlace the button before them.
 type (
 	filesPlace struct{}
+	stripPlace struct{}
 	tabPlace   struct{ of *document }
 	arrowPlace struct{ by int }
 )
@@ -103,11 +116,11 @@ func (m *model) placeRow() {
 		t.by = nil
 	}
 	if m.w < narrow { // it is as it was once there are tabs again
-		t.asked = false
+		t.asked, t.grip = false, tabGrip{}
 		return
 	}
-	r := m.tabStrip()
-	switch was := t.to; {
+	r, was := m.tabStrip(), t.to
+	switch {
 	case t.asked:
 		if t.to = r.within(t.asks); t.to != was {
 			t.free = true
@@ -115,7 +128,6 @@ func (m *model) placeRow() {
 	case at >= 0:
 		t.to = m.tabStart(at) + t.in
 	}
-	t.asked = false
 	shown := m.tabAt()
 	start := m.tabStart(shown)
 	end := start + m.shown.tab.size()
@@ -145,6 +157,10 @@ func (m *model) placeRow() {
 		start -= t.by.tab.cells + tabCells
 	}
 	t.in = t.to - start
+	if t.to != was && !t.asked {
+		t.grip = tabGrip{} // it would jump back under the mouse
+	}
+	t.asked = false
 }
 
 // size is the width of a tab, without what is between it and the next.
@@ -294,7 +310,30 @@ func (m *model) moveTab(by int) tea.Cmd {
 }
 
 // moveRow moves the row by some cells, and leaves the document on the screen.
-func (m *model) moveRow(by int) { m.tabs.asks, m.tabs.asked = m.tabs.to+by, true }
+func (m *model) moveRow(by int) {
+	m.tabs.asks, m.tabs.asked = m.tabs.to+by, true
+	m.tabs.grip = tabGrip{}
+}
+
+// gripRow is for a press on the row, unless that is on what does something else.
+func (m *model) gripRow(x int, on any) {
+	switch on.(type) {
+	case tabPlace, stripPlace:
+		m.tabs.grip = tabGrip{held: true, x: x, from: m.tabs.to}
+	}
+}
+
+// dragRow has the row follow the mouse, which is at column x now, also when it left
+// the row.
+func (m *model) dragRow(x int) {
+	grip := &m.tabs.grip
+	by := x - grip.x
+	if !grip.went && max(by, -by) < dragCells {
+		return
+	}
+	grip.went, m.press = true, press{}
+	m.tabs.asks, m.tabs.asked = grip.from-by, true
+}
 
 // pageRow moves the row to one side by what is seen of it: the first tab there that
 // is not seen whole comes to the other end. Of a tab longer than that, no part is
@@ -352,11 +391,11 @@ func (m *model) drawTabs(v *draw.View) {
 	}
 	g, ground := m.geometry(), m.theme.Page.Ground
 	lead, r := m.tabLead(), m.tabStrip()
-	places := lead.Places
+	x := lead.Lines[0].Width() + r.arrow
+	places := append(lead.Places, draw.Place{X: x, W: r.win, H: 1, Target: stripPlace{}})
 	var before, after []*document // those that are not seen whole
 	var labels []draw.Label
 	from, until := m.tabs.to, m.tabs.to+r.win
-	x := lead.Lines[0].Width() + r.arrow
 	skipped, start := 0, 0
 	for _, d := range m.docs {
 		end := start + d.tab.size()

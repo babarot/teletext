@@ -33,10 +33,7 @@ type press struct {
 func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
-		m.press = press{}
-		m.endDrag()
-		m.dropBar()
-		m.tree.held = false
+		m.dropMouse()
 		if msg.Button != tea.MouseLeft {
 			break
 		}
@@ -50,6 +47,7 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 			m.pressBar(hit.Y)
 			break
 		}
+		m.gripRow(msg.X, hit.Target)
 		m.beginDrag(msg.X, msg.Y, hit.Target)
 		m.press = press{down: true, x: msg.X, y: msg.Y, ctrl: msg.Mod.Contains(tea.ModCtrl), target: hit.Target}
 	case tea.MouseMotionMsg:
@@ -68,6 +66,14 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 			m.pressBar(msg.Y - m.geometry().above)
 			break
 		}
+		if m.tabs.grip.held {
+			if msg.Button == tea.MouseNone {
+				m.dropMouse()
+				break
+			}
+			m.dragRow(msg.X)
+			break
+		}
 		if msg.X != m.press.x || msg.Y != m.press.y {
 			m.press = press{}
 		}
@@ -79,6 +85,9 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 	case tea.MouseReleaseMsg:
 		m.dropBar()
 		m.tree.held = false
+		if m.tabs.grip.held {
+			return m.letGoRow(msg.X, msg.Y)
+		}
 		p := m.press
 		m.press = press{}
 		m.moveDrag(msg.X, msg.Y)
@@ -94,6 +103,19 @@ func (m *model) onMouse(msg tea.Msg) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+// letGoRow is for the button that is up again, after it was down on the row of tabs.
+// The mouse may have gone to the next cell, if that is of the same tab.
+func (m *model) letGoRow(x, y int) tea.Cmd {
+	m.dragRow(x)
+	went, p := m.tabs.grip.went, m.press
+	m.dropMouse()
+	if went || m.hit(x, y).Target != p.target {
+		return nil
+	}
+	m.unpick()
+	return m.pressed(p)
 }
 
 // pressed does what was pressed.

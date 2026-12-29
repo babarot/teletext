@@ -422,9 +422,13 @@ func TestAskedAtOnce(t *testing.T) {
 			x.send(tea.MouseClickMsg{X: x.m.geometry().x - 1, Y: 9, Button: tea.MouseLeft})
 		}, 60, false},
 		{"a selection that goes on", 100, choose, 90, true},
+		{"the row of tabs on a screen without one", 100, func(x *world) {
+			x.send(pressAt(x.m.geometry().x+4, 0))
+			x.send(slide(x.m.geometry().x+9, 0))
+		}, 60, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			in(t, tt.width, 20, far(), all(with(t, "files.view", "sidebar"), calling("b.md", "# B\n", "c.md", "# C\n")), func(x *world) {
+			in(t, tt.width, 20, far(), all(shown, with(t, "files.view", "sidebar"), calling("b.md", "# B\n", "c.md", "# C\n")), func(x *world) {
 				tt.begin(x)
 				x.asks("/k/b.md", "", "/k/c.md", "")
 				x.settle()
