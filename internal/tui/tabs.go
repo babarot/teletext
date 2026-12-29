@@ -486,6 +486,36 @@ func (m *model) drawTabs(v *draw.View) {
 	}
 }
 
+// drawUnderline draws the line below the tabs, in the row that is blank without it.
+// It is drawn before all that may stand there.
+func (m *model) drawUnderline(v *draw.View) {
+	is := m.settings.Tabs
+	if is.Underline == "none" || !m.hasTabs() || m.w < narrow || m.h < 2 {
+		return
+	}
+	g, page := m.geometry(), m.theme.Page.Ground
+	thin, thick := text.Const("▔"), text.Const("▔")
+	if is.UnderlineStyle == "detached" {
+		thin, thick = text.Const("─"), text.Const("━")
+	}
+	l := draw.Blank(g.w, page)
+	if is.Underline == "row" {
+		l = m.pen.Line(draw.Run{Text: thin.Repeat(g.w), Ink: m.theme.Faint, Ground: page})
+	}
+	r, off := m.tabStrip(), m.tabs.off
+	start := m.tabStart(m.tabAt()) - off
+	if from, to := max(start, 0), min(start+m.shown.tab.size(), r.win); from < to {
+		ink := m.theme.Accent
+		if is.Fill {
+			ink = m.theme.TabActive.Ground
+		}
+		on := m.pen.Line(draw.Run{Text: thick.Repeat(r.win), Ink: ink, Ground: page})
+		on = m.fadeEdges(on, off > 0, off < r.all-r.win)
+		l = m.pen.Over(l, m.tabLead().Lines[0].Width()+r.arrow+from, m.pen.Cut(on, from, to))
+	}
+	v.Lines[1] = m.pen.Over(v.Lines[1], g.x, l)
+}
+
 // edges are how much of the page is in the colors of the cells at an edge of the
 // window that more tabs are beyond, from the outermost inward.
 var edges = [...]float64{0.75, 0.55, 0.35, 0.18}
@@ -524,8 +554,12 @@ func (m *model) tabLabels(d *document) []draw.Label {
 	if d.err != nil && !marked {
 		fill.Text = m.theme.Error
 	}
-	if d == m.shown {
+	switch {
+	case d != m.shown:
+	case m.settings.Tabs.Fill:
 		fill = m.theme.TabActive
+	case d.err == nil:
+		fill.Text = m.theme.Accent
 	}
 	mark := draw.Label{Text: text.Const("  "), Ground: fill.Ground}
 	if marked {

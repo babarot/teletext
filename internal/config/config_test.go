@@ -80,6 +80,7 @@ func TestDefaults(t *testing.T) {
 		"table.frame=grid", "details.start=auto",
 		"images.size=normal", "images.remote=true",
 		"files.view=tabs", "files.open_in=new_tab", "tabs.show=always", "tabs.sort=none",
+		"tabs.underline=row", "tabs.underline_style=attached", "tabs.fill=true",
 		"release.check=true",
 		"fonts.latin=", "fonts.japanese=", "open.editor=", "open.url=", "search.migemo_dict=",
 	}
@@ -109,7 +110,8 @@ func TestValues(t *testing.T) {
 		"text.width":  "60 80 100 120 0", "text.align": "left center", "text.spacing": "compact normal relaxed", "text.headings": "underline band hashes plain",
 		"text.urls": "true false", "code.frame": "bar box fill none", "code.numbers": "true false", "code.wrap": "true false",
 		"table.frame": "grid lines none", "details.start": "auto open closed", "images.size": "small normal large", "images.remote": "true false",
-		"files.view": "tabs sidebar overlay", "files.open_in": "new_tab same_tab", "tabs.show": "always auto", "tabs.sort": "none name", "release.check": "true false",
+		"files.view": "tabs sidebar overlay", "files.open_in": "new_tab same_tab", "tabs.show": "always auto", "tabs.sort": "none name",
+		"tabs.underline": "none active row", "tabs.underline_style": "attached detached", "tabs.fill": "true false", "release.check": "true false",
 		"fonts.latin": "", "fonts.japanese": "", "open.editor": "", "open.url": "", "search.migemo_dict": "",
 	}
 	s := Default()

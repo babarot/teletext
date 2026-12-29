@@ -31,7 +31,8 @@ type panelPart struct {
 // has no place goes to the end, and a test asks for its place.
 func panelParts() []panelPart {
 	return []panelPart{
-		{"Files", []string{"files.view", "files.open_in", "tabs.sort", "tabs.show"}},
+		{"Files", []string{"files.view", "files.open_in"}},
+		{"Tabs", []string{"tabs.underline", "tabs.underline_style", "tabs.fill", "tabs.sort", "tabs.show"}},
 		{"Theme", []string{"theme.mode", "theme.dark", "theme.light"}},
 		{"Text", []string{"text.width", "text.align", "text.spacing", "text.headings", "text.urls", "front_matter", "details.start"}},
 		{"Blocks", []string{"code.frame", "code.numbers", "code.wrap", "table.frame", "images.size", "images.remote"}},

@@ -73,8 +73,13 @@ type Images struct {
 // Files is how several files are shown.
 type Files struct{ View, OpenIn string }
 
-// Tabs is the line of tabs.
-type Tabs struct{ Show, Sort string }
+// Tabs is the line of tabs. Underline is the line below it, and Fill whether the
+// chosen one has a ground of its own.
+type Tabs struct {
+	Show, Sort                string
+	Underline, UnderlineStyle string
+	Fill                      bool
+}
 
 // Release is what teletext does about its own releases.
 type Release struct{ Check bool }
@@ -100,7 +105,7 @@ func Default() Settings {
 		FrontMatter: "folded",
 		Images:      Images{Size: "normal", Remote: true},
 		Files:       Files{View: "tabs", OpenIn: "new_tab"},
-		Tabs:        Tabs{Show: "always", Sort: "none"},
+		Tabs:        Tabs{Show: "always", Sort: "none", Underline: "row", UnderlineStyle: "attached", Fill: true},
 		Scrollbar:   "auto",
 		EndSpace:    true,
 		Release:     Release{Check: true},
@@ -267,6 +272,15 @@ func All() []Setting {
 		{Name: "tabs.sort", Kind: Choice, Values: []string{"none", "name"},
 			Does:  "The order of the tabs at first: as the files were given, or by name.",
 			field: func(s *Settings) any { return &s.Tabs.Sort }},
+		{Name: "tabs.underline", Kind: Choice, Values: []string{"none", "active", "row"},
+			Does:  "The line below the tabs: none, only below the active one, or across the row.",
+			field: func(s *Settings) any { return &s.Tabs.Underline }},
+		{Name: "tabs.underline_style", Kind: Choice, Values: []string{"attached", "detached"},
+			Does:  "Where that line is: attached to the tabs, or detached, with a gap.",
+			field: func(s *Settings) any { return &s.Tabs.UnderlineStyle }},
+		{Name: "tabs.fill", Kind: Bool,
+			Does:  "Fill the active tab with a color. Without it, only its text is colored.",
+			field: func(s *Settings) any { return &s.Tabs.Fill }},
 
 		{Name: "release.check", Kind: Bool,
 			Does:  "Ask GitHub once a day whether there is a new version.",

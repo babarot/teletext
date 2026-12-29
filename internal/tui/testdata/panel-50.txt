@@ -21,24 +21,24 @@
 │  Files                                         ┃
 │   files.view                          ‹ tabs › ┃
 │   files.open_in                    ‹ new_tab › ┃
+│  Tabs                                          ┃
+│   tabs.underline                       ‹ row › ┃
+│   tabs.underline_style            ‹ attached › ┃
+│   tabs.fill                             ‹ on › ┃
 │   tabs.sort                           ‹ none › ┃
 │   tabs.show                         ‹ always › ┃
 │  Theme                                         ┃
 │   theme.mode                          ‹ auto › ┃
 │   theme.dark                      ‹ terminal › ┃
 │   theme.light                     ‹ terminal › ┃
-│  Text                                          ┃
-│   text.width                           ‹ 100 › ┃
-│   text.align                        ‹ center › ┃
-│   text.spacing                      ‹ normal › ┃
-│   text.headings                  ‹ underline › ┃
-│   text.urls                            ‹ off › ┃
+│  Text                                          │
+│   text.width                           ‹ 100 › │
+│   text.align                        ‹ center › │
+│   text.spacing                      ‹ normal › │
+│   text.headings                  ‹ underline › │
+│   text.urls                            ‹ off › │
 │   front_matter                      ‹ folded › │
 │   details.start                       ‹ auto › │
-│  Blocks                                        │
-│   code.frame                           ‹ bar › │
-│   code.numbers                         ‹ off › │
-│   code.wrap                             ‹ on › │
 │                                                │
 │ s save   r revert   p sample   e edit file     │
 ╰────────────────────────────────────────────────╯
@@ -65,24 +65,24 @@
 │  Files                                         ┃
 │   files.view                          ‹ tabs › ┃
 │   files.open_in                    ‹ new_tab › ┃
+│  Tabs                                          ┃
+│   tabs.underline                       ‹ row › ┃
+│   tabs.underline_style            ‹ attached › ┃
+│   tabs.fill                             ‹ on › ┃
 │   tabs.sort                           ‹ none › ┃
 │   tabs.show                         ‹ always › ┃
 │  Theme                                         ┃
 │   theme.mode                          ‹ auto › ┃
 │   theme.dark                      ‹ terminal › ┃
 │   theme.light                     ‹ terminal › ┃
-│  Text                                          ┃
-│ ● text.width                            ‹ 80 › ┃
-│   text.align                        ‹ center › ┃
-│   text.spacing                      ‹ normal › ┃
-│   text.headings                  ‹ underline › ┃
-│   text.urls                            ‹ off › ┃
+│  Text                                          │
+│ ● text.width                            ‹ 80 › │
+│   text.align                        ‹ center › │
+│   text.spacing                      ‹ normal › │
+│   text.headings                  ‹ underline › │
+│   text.urls                            ‹ off › │
 │   front_matter                      ‹ folded › │
 │   details.start                       ‹ auto › │
-│  Blocks                                        │
-│   code.frame                           ‹ bar › │
-│   code.numbers                         ‹ off › │
-│   code.wrap                             ‹ on › │
 │ 1 setting not saved                            │
 │ s save   r revert   p sample   e edit file     │
 ╰────────────────────────────────────────────────╯
@@ -115,18 +115,18 @@
 │  Files                                         ┃
 │   files.view                          ‹ tabs › ┃
 │   files.open_in                    ‹ new_tab › ┃
-│   tabs.sort                           ‹ none › ┃
-│   tabs.show                         ‹ always › ┃
-│  Theme                                         ┃
-│   theme.mode                          ‹ auto › ┃
+│  Tabs                                          ┃
+│   tabs.underline                       ‹ row › ┃
+│   tabs.underline_style            ‹ attached › │
+│   tabs.fill                             ‹ on › │
+│   tabs.sort                           ‹ none › │
+│   tabs.show                         ‹ always › │
+│  Theme                                         │
+│   theme.mode                          ‹ auto › │
 │   theme.dark                      ‹ terminal › │
 │   theme.light                     ‹ terminal › │
 │  Text                                          │
 │ ● text.width                            ‹ 80 › │
-│   text.align                        ‹ center › │
-│   text.spacing                      ‹ normal › │
-│   text.headings                  ‹ underline › │
-│   text.urls                            ‹ off › │
 │ 1 setting not saved                            │
 │ s save   r revert   p sample   e edit file     │
 ╰────────────────────────────────────────────────╯

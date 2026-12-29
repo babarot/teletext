@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"image/color"
+	"io/fs"
 	"reflect"
 	"slices"
 	"strings"
@@ -440,7 +441,7 @@ func TestTabGlide(t *testing.T) {
 		in(t, 110, 30, diagram+"words\n", all(ten(), drawsAll(drawn(300, 200), 0), func(s setup) { s.world.shows.Protocol = p }), func(x *world) {
 			x.pass(2 * time.Second)
 			sent, images, views, asked := x.wall.sent, x.view.Images, x.views, x.easel.asked
-			below := func() string { _, l, _ := strings.Cut(x.view.Content, "\n"); return l }
+			below := func() string { return strings.SplitN(x.view.Content, "\n", 3)[2] }
 			was := below()
 			x.clickOn("›")
 			for x.m.tabs.off != x.m.tabs.to {
@@ -781,7 +782,133 @@ func TestTabEdges(t *testing.T) {
 	})
 }
 
-// TestTabScreen has the row with more tabs than fit, with all of its colors.
+// lineBelow is where the line below the chosen tab is, and what the row of it is
+// made of.
+func (x *world) lineBelow(ink color.Color) (from, to int, row string) {
+	at := 0
+	from = -1
+	for _, r := range x.m.screen().Lines[1].Runs() {
+		w := x.m.pen.Width(r.Text)
+		if r.Ink == ink {
+			if from < 0 {
+				from = at
+			}
+			to = at + w
+		}
+		at += w
+		for _, c := range r.Text.String() {
+			if !strings.ContainsRune(row, c) {
+				row += string(c)
+			}
+		}
+	}
+	return from, to, row
+}
+
+// TestTabLook has each way to show which tab is chosen, by itself and with a file
+// that is gone.
+func TestTabLook(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"none", "active", "row"} {
+		for _, style := range []string{"attached", "detached"} {
+			for _, fill := range []bool{true, false} {
+				name := fmt.Sprintf("%s, %s, %v", line, style, fill)
+				change := all(beside("/k/b.md", "Others.\n"), with(t, "tabs.underline", line, "tabs.underline_style", style, "tabs.fill", fill))
+				in(t, 100, 20, "Words.\n", change, func(x *world) {
+					th, is := &x.m.theme, x.t.Errorf
+					ink := th.Accent
+					if fill {
+						ink = th.TabActive.Ground
+					}
+					look := func(when string, want draw.Style) {
+						x.t.Helper()
+						for _, r := range x.m.screen().Lines[0].Runs() {
+							if r.Text.String() == "a.md" && r.Style != want {
+								is("%s, %s: the tab is %+v, want %+v", name, when, r.Style, want)
+							}
+						}
+						from, to, row := x.lineBelow(ink)
+						thin, thick := "▔", "▔"
+						if style == "detached" {
+							thin, thick = "─", "━"
+						}
+						marks := map[string]string{"none": " ", "active": " " + thick, "row": thin + thick}[line]
+						if marks == "▔▔" {
+							marks = "▔"
+						}
+						if when == "read" && row != marks {
+							is("%s: the line is made of %q, want %q", name, row, marks)
+						}
+						if at := x.m.tabLead().Lines[0].Width(); line != "none" && (from != at || to != at+x.m.shown.tab.size()) || line == "none" && from >= 0 {
+							is("%s, %s: the line is at %d to %d, and the tab at %d", name, when, from, to, at)
+						}
+						if when == "gone" && line == "row" && (!strings.HasPrefix(x.lines()[1], thin) || !strings.Contains(x.lines()[1], " Deleted ")) {
+							is("%s: beside the label it is %q", name, x.lines()[1])
+						}
+						checkScreen(x)
+					}
+					page := th.Page.Ground
+					want := draw.Style{Ink: th.TabActive.Text, Ground: th.TabActive.Ground, Bold: true}
+					if !fill {
+						want = draw.Style{Ink: th.Accent, Ground: page, Bold: true}
+					}
+					look("read", want)
+					x.disk.lose(&fs.PathError{Op: "open", Path: "/k/a.md", Err: fs.ErrPermission})
+					x.pass(lostTime + aSecond)
+					if !fill {
+						want.Ink = th.Error
+					}
+					look("unreadable", want)
+					x.disk.lose(errGone)
+					x.pass(lostTime + 2*aSecond)
+					want.Strike = true
+					look("gone", want)
+				})
+			}
+		}
+	}
+}
+
+// TestTabLine has the line below the tab wherever the row is, and give way to
+// whatever else is there.
+func TestTabLine(t *testing.T) {
+	t.Parallel()
+	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
+		ink := x.m.theme.TabActive.Ground
+		start := x.m.tabLead().Lines[0].Width() + x.m.tabStrip().arrow
+		for range 9 {
+			x.glides("tab")
+			at := start + x.place(x.chosen())
+			if from, to, _ := x.lineBelow(ink); from != at || to != at+x.m.shown.tab.size() {
+				t.Errorf("the line is at %d to %d, and %s at %d", from, to, x.chosen(), at)
+			}
+		}
+		// Out of sight it is not there, and nothing marks an arrow instead
+		x.onRow(100, tea.MouseWheelUp, 0)
+		if from, _, _ := x.lineBelow(ink); from >= 0 {
+			t.Errorf("the tab is out of sight, and the line at %d", from)
+		}
+		if l := x.lines()[1]; l != strings.Repeat("▔", 110) {
+			t.Errorf("the row of it is %q", l)
+		}
+		x.resize(110, 1) // there is no second row
+		x.resize(71, 20)
+		if strings.Contains(x.screen(), "▔") {
+			t.Errorf("a title has a line:\n%s", x.screen())
+		}
+	})
+	in(t, 100, 20, "Words.\n", all(shown, notes(3), with(t, "files.view", "sidebar")), func(x *world) {
+		if l := []rune(x.lines()[1]); slices.Index(l, '▔') != x.m.geometry().x {
+			t.Errorf("beside the files the line is %q", string(l))
+		}
+	})
+	in(t, 100, 20, "Words.\n", nil, func(x *world) { // one file, and no row of tabs
+		x.hasNot("▔")
+	})
+}
+
+// TestTabScreen has the row with more tabs than fit, and each kind of line. Their
+// colors are in TestTabLook.
 func TestTabScreen(t *testing.T) {
 	t.Parallel()
 	in(t, 110, 6, "Words of 1.\n", ten(), func(x *world) {
@@ -789,6 +916,11 @@ func TestTabScreen(t *testing.T) {
 		for range 3 {
 			b.WriteString(x.screen())
 			x.glides("tab", "tab", "tab")
+		}
+		for _, change := range [][2]string{{"tabs.underline", "active"}, {"tabs.underline_style", "detached"}, {"tabs.underline", "row"}, {"tabs.underline", "none"}} {
+			trying(t, x.m.live, change[0], change[1])
+			x.m.apply()
+			b.WriteString(x.screen())
 		}
 		golden(t, "tabs", b.String())
 	})

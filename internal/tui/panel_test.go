@@ -195,6 +195,21 @@ func TestPanelMouse(t *testing.T) {
 	})
 }
 
+// TestPanelLowScreens goes to every setting where they do not all fit.
+func TestPanelLowScreens(t *testing.T) {
+	t.Parallel()
+	for _, size := range [][2]int{{150, 24}, {100, 14}, {72, 10}, {60, 24}, {48, 14}} {
+		in(t, size[0], size[1], "text\n", plain, func(x *world) {
+			for _, part := range panelParts() {
+				for _, name := range part.names {
+					x.goes(name)
+					x.told(name)
+				}
+			}
+		})
+	}
+}
+
 // TestPanelOddWidth has a width that is not among the values.
 func TestPanelOddWidth(t *testing.T) {
 	t.Parallel()
@@ -298,10 +313,13 @@ func TestEverySettingChangesTheScreen(t *testing.T) {
 				x.clickOn("≡ Files")
 			}
 		}},
-		"files.open_in": {src: "text\n", with: manyFiles(3), then: func(x *world) { x.keys("P", "down", "enter") }},
-		"tabs.show":     {src: "text\n"},
-		"tabs.sort":     {src: "text\n", with: all(shown, beside("/k/0.md", "other\n"))},
-		"release.check": {src: "text\n", panel: "nothing looks for releases yet"},
+		"files.open_in":        {src: "text\n", with: manyFiles(3), then: func(x *world) { x.keys("P", "down", "enter") }},
+		"tabs.show":            {src: "text\n"},
+		"tabs.sort":            {src: "text\n", with: all(shown, beside("/k/0.md", "other\n"))},
+		"tabs.underline":       {src: "text\n", with: shown},
+		"tabs.underline_style": {src: "text\n", with: shown},
+		"tabs.fill":            {src: "text\n", with: shown},
+		"release.check":        {src: "text\n", panel: "nothing looks for releases yet"},
 	}
 	// What is no choice of a few is not in the panel. It is tested where it is
 	// used.

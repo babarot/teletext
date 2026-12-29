@@ -852,6 +852,11 @@
       "additionalProperties": false,
       "description": "The line of tabs.",
       "properties": {
+        "fill": {
+          "default": true,
+          "description": "Fill the active tab with a color. Without it, only its text is colored.",
+          "type": "boolean"
+        },
         "show": {
           "default": "always",
           "description": "When to show the tabs: auto shows them when there are two or more.",
@@ -867,6 +872,25 @@
           "enum": [
             "none",
             "name"
+          ],
+          "type": "string"
+        },
+        "underline": {
+          "default": "row",
+          "description": "The line below the tabs: none, only below the active one, or across the row.",
+          "enum": [
+            "none",
+            "active",
+            "row"
+          ],
+          "type": "string"
+        },
+        "underline_style": {
+          "default": "attached",
+          "description": "Where that line is: attached to the tabs, or detached, with a gap.",
+          "enum": [
+            "attached",
+            "detached"
           ],
           "type": "string"
         }

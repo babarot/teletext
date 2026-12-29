@@ -106,7 +106,7 @@ func TestFreshStart(t *testing.T) {
 			t.Errorf("%v is not saved", c)
 		}
 		lines := x.lines()
-		if strings.TrimSpace(x.tabRow()) != "a.md" || strings.TrimSpace(lines[1]+lines[19]) != "" {
+		if strings.TrimSpace(x.tabRow()) != "a.md" || strings.Trim(lines[1]+lines[19], "▔ ") != "" {
 			t.Errorf("something is said:\n%s", x.screen())
 		}
 		x.has(strings.Repeat("─", 92))

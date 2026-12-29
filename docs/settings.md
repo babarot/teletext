@@ -85,6 +85,9 @@ wrap = false
 | `files.open_in` | `"new_tab"` | where to open files selected in the tree or a list: `new_tab` or `same_tab`. A file that has been deleted or cannot be read is not replaced. |
 | `tabs.show` | `"always"` | show the tabs `always`, or with `auto` only if there are two or more |
 | `tabs.sort` | `"none"` | initial tab order: `none` as given on the command line, or by `name` |
+| `tabs.underline` | `"row"` | the line below the tabs: `none`, only below the `active` one, or across the `row` |
+| `tabs.underline_style` | `"attached"` | where that line is: `attached` to the tabs, or `detached`, with a gap. Use the second if your font does not draw the first well |
+| `tabs.fill` | `true` | fill the active tab with a color. With `false`, only its text is colored |
 | `release.check` | `true` | check GitHub for a new version once a day. Release builds only, see [Network access](safety.md#network-access). |
 | `fonts.latin` | `""` | font for diagrams, see [Fonts](#fonts) |
 | `fonts.japanese` | `""` | font for Japanese text in diagrams and math |
@@ -186,7 +189,7 @@ Colors are written as `#` and six hex digits, in quotes. These colors can be set
 | `muted` | less important text, such as comments in code | from `base` |
 | `code` | inline code | from `base` |
 | `keyword` `string` `number` `function` | syntax highlighting | from `base` |
-| `tab_active` `tab_active_bg` | text and background of the active tab | the background color on the heading color |
+| `tab_active` `tab_active_bg` | text and background of the active tab, unless `tabs.fill` is `false` | the background color on the heading color |
 | `tab` `tab_bg` | text and background of the other tabs | the muted color, without a background |
 | `button` `button_bg` | text and background of the Files button | the text color on a mix of background and text |
 | `selected` `selected_bg` | text and background of the selected row in a list | the text color on a mix of background and text |

@@ -89,6 +89,7 @@ func (m *model) screen() draw.View {
 		return m.blank(nil)
 	}
 	v := m.blank(m.theme.Page.Ground)
+	m.drawUnderline(&v)
 	if m.doc().coming {
 		m.drawComing(&v)
 	} else {

@@ -21,7 +21,7 @@ func TestProgramSettings(t *testing.T) {
 	p.types(",")
 	p.wants("─ Settings ─", "config.toml has 1 mistake", "• line 2: odd: not a setting")
 	p.types("\x1b[<0;60;13M\x1b[<0;60;13m") // a row, which is chosen
-	p.types("g" + strings.Repeat("j", 10))
+	p.types("g" + strings.Repeat("j", 13))
 	p.types("l")
 	p.wants("1 setting not saved", "‹ plain ›")
 	p.types("s")
