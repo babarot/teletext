@@ -63,26 +63,28 @@ func TestChangedInTheBack(t *testing.T) {
 			x.has("File changed, reloaded (lines 1-4)")
 		})
 	}
-	// The arrow tells of one that is out of sight
+	// One that is out of sight is told when its tab is seen, and by nothing else
 	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
-		x.keys("tab")
+		row := func() string { return x.m.screen().Lines[0].String() }
+		x.glides("tab")
+		x.glides("shift+tab", "shift+tab")
 		x.pass(time.Second)
+		was := row()
 		x.disk.write("Others.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.tabRow(), "        ● a.md") {
+		if x.hasDots("the first", "a.md"); row() != was || !strings.HasPrefix(x.tabRow(), "  ‹ 7 ") {
+			t.Errorf("out of sight it changes the row: %q", x.lines()[0])
+		}
+		x.onRow(100, tea.MouseWheelUp, 0)
+		if !strings.HasPrefix(x.tabRow(), "       ● a.md") {
 			t.Errorf("it is not marked: %q", x.lines()[0])
 		}
-		x.keys("shift+tab", "shift+tab")
-		x.disk.write("And others.\n")
-		x.pass(2 * time.Second)
-		if !strings.HasPrefix(x.tabRow(), "  ‹ 7 ● ") {
-			t.Errorf("the arrow does not tell: %q", x.lines()[0])
-		}
-		x.keys("tab")
+		x.glides("tab")
+		was = row()
 		x.disks[9].write("The last.\n")
 		x.pass(2 * time.Second)
-		if !strings.HasSuffix(strings.TrimRight(x.lines()[0], " "), " ● 6 ›") {
-			t.Errorf("the arrow does not tell: %q", x.lines()[0])
+		if x.hasDots("the last", "file-number-10.md"); row() != was || !strings.HasSuffix(strings.TrimRight(x.lines()[0], " "), " 6 ›") {
+			t.Errorf("out of sight it changes the row: %q", x.lines()[0])
 		}
 	})
 }

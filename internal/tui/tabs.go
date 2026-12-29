@@ -23,7 +23,7 @@ const (
 	nameCells = 28
 	tabCells  = 5
 	// arrowCells is the width of each arrow without the number in it.
-	arrowCells = 5
+	arrowCells = 4
 	// leastTabs is what the button before the tabs has to leave for them.
 	leastTabs = 24
 )
@@ -449,17 +449,17 @@ func (m *model) drawTabs(v *draw.View) {
 	lead, r := m.tabLead(), m.tabStrip()
 	x := lead.Lines[0].Width() + r.arrow
 	places := append(lead.Places, draw.Place{X: x, W: r.win, H: 1, Target: stripPlace{}})
-	var before, after []*document // those that are not seen whole
+	before, after := 0, 0 // how many are not seen whole
 	var labels []draw.Label
 	from, until := m.tabs.off, m.tabs.off+r.win
 	skipped, start := 0, 0
 	for _, d := range m.docs {
 		end := start + d.tab.size()
 		if start < from {
-			before = append(before, d)
+			before++
 		}
 		if end > until {
-			after = append(after, d)
+			after++
 		}
 		switch a, b := max(start, from), min(end, until); {
 		case a < b:
@@ -574,30 +574,23 @@ func (m *model) tabLabels(d *document) []draw.Label {
 }
 
 // arrow is what moves the row to one side, with how many tabs there are not seen
-// whole, and a mark when one of those changed. Where there are none, only its room
-// is left, so that nothing moves.
-func (m *model) arrow(by int, r strip, hidden []*document) []draw.Label {
+// whole. That one of them changed is told by its tab alone. Where there are none,
+// only the room of the arrow is left, so that nothing moves.
+func (m *model) arrow(by int, r strip, hidden int) []draw.Label {
 	page, at := m.theme.Page.Ground, arrowPlace{by}
-	if len(hidden) == 0 {
+	if hidden == 0 {
 		return []draw.Label{{Text: text.Const(" ").Repeat(r.arrow), Ground: page}}
 	}
-	says, mark := m.theme.Muted, text.Const("  ")
-	if slices.ContainsFunc(hidden, m.marked) {
-		says, mark = m.theme.Changed, text.Const("● ")
-		if by > 0 {
-			mark = text.Const(" ●")
-		}
-	}
-	number := text.Int(len(hidden))
+	number := text.Int(hidden)
 	room := text.Const(" ").Repeat(r.arrow - arrowCells - len(number.String()))
 	head := draw.Label{Ink: m.theme.Accent, Ground: page, Bold: true, Target: at}
-	rest := draw.Label{Ink: says, Ground: page, Target: at}
+	rest := draw.Label{Ink: m.theme.Muted, Ground: page, Target: at}
 	if by < 0 {
 		head.Text = text.Const(" ‹")
-		rest.Text = text.Concat(text.Const(" "), number, room, mark)
+		rest.Text = text.Concat(text.Const(" "), number, room, text.Const(" "))
 		return []draw.Label{head, rest}
 	}
 	head.Text = text.Const("› ")
-	rest.Text = text.Concat(mark, room, number, text.Const(" "))
+	rest.Text = text.Concat(text.Const(" "), room, number, text.Const(" "))
 	return []draw.Label{rest, head}
 }
