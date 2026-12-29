@@ -156,20 +156,25 @@ func long(t testing.TB) *doc.Doc {
 	return d
 }
 
-// quickest is the shortest that do takes in some tries. The others tell what
-// else the computer did.
-func quickest(do func()) time.Duration {
+// quickest is the least of the processors that do takes in some tries. The others
+// tell what else went on, such as the collecting of garbage.
+func quickest(t *testing.T, do func()) time.Duration {
+	t.Helper()
 	least := time.Hour
 	for range 20 {
-		start := time.Now()
+		start := used(t)
 		do()
-		least = min(least, time.Since(start))
+		least = min(least, used(t)-start)
 	}
 	return least
 }
 
-// TestQuick folds and draws in a long document in less time than the screen
-// takes to show it.
+// TestQuick folds and draws in a long document. That is to be over before the
+// screen shows its next frame, in 16 milliseconds, which it is by far as long as it
+// does not go through all of the document. So it is held against the time to lay
+// out all of it, which is slower on a slow computer, and with the race detector and
+// coverage, just as the folding is. It takes some 400 times as long as to fold, and
+// more than 1,000 times as long as to draw a screen.
 func TestQuick(t *testing.T) {
 	t.Run("all", func(t *testing.T) { quick(t, long(t)) })
 	t.Run("in details", func(t *testing.T) {
@@ -178,7 +183,9 @@ func TestQuick(t *testing.T) {
 }
 
 func quick(t *testing.T, d *doc.Doc) {
+	start := used(t)
 	l := lay(t, d, Options{Width: 80})
+	all := used(t) - start
 	var details []*doc.Block
 	for b := range d.All() {
 		if b.Kind == doc.Details {
@@ -195,20 +202,20 @@ func quick(t *testing.T, d *doc.Doc) {
 		l.Pictures(0, 0, math.MaxInt)
 	}
 	// The first has all of the document in it in one of the tests.
-	first := quickest(func() { fold(details[0]) })
+	first := quickest(t, func() { fold(details[0]) })
 	i := 0
-	other := quickest(func() {
+	other := quickest(t, func() {
 		i += 7
 		fold(details[i%len(details)])
 	})
 	l.Reveal(doc.Place{Key: details[1].Key})
-	screen := quickest(func() { l.Rows(l.Len()/2, l.Len()/2+60) })
-	t.Logf("%d rows: folded and drawn in %v and %v, a screen in %v", l.Len(), first, other, screen)
-	if max(first, other) > 16*time.Millisecond {
-		t.Errorf("folding took %v and %v", first, other)
+	screen := quickest(t, func() { l.Rows(l.Len()/2, l.Len()/2+60) })
+	t.Logf("%d rows: laid out in %v, folded and drawn in %v and %v, a screen in %v", l.Len(), all, first, other, screen)
+	if max(first, other) > all/50 {
+		t.Errorf("folding took %v and %v, and to lay out everything %v", first, other, all)
 	}
-	if screen > 8*time.Millisecond {
-		t.Errorf("drawing took %v", screen)
+	if screen > all/100 {
+		t.Errorf("drawing took %v, and to lay out everything %v", screen, all)
 	}
 }
 
