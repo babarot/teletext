@@ -4,18 +4,18 @@
     words
 
     words
-                       ╭─ Outline ──────────────────────────────────────────╮
-    words              │  ›  Filter headings                                │
+
+    words              ╭─ Outline ──────────────────────────────────────────╮
+                       │  The start                                         │
+    words              │    Setting up                                      │
+                       │      By hand                                       │
+    words              │    設定する                                        │
+                       │      Deep in it                                    │
+    words              │  The end                                           │
                        │                                                    │
-    words              │  The start                                         │
-                       │    Setting up                                      │
-    words              │      By hand                                       │
-                       │    設定する                                        │
-    words              │      Deep in it                                    │
-                       │  The end                                           │
-    words              │                                                    │
-                       │  ⏎ go                                              │
-    words              ╰────────────────────────────────────────────────────╯
+    words              │  ⏎ go   / filter                                   │
+                       ╰────────────────────────────────────────────────────╯
+    words
 
     words
 

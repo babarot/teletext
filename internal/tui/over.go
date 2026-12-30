@@ -125,6 +125,13 @@ func (m *model) setLists() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// opener reports whether a key is one that opened the popup, and is to close it. On
+// a narrow screen keys are for the line, and those that move move here too.
+func (m *model) opener(opens keymap.Action, name string) bool {
+	action, _ := m.settings.Keys.Lookup(name)
+	return m.w >= narrow && action == opens && !popup.Moves(name)
+}
+
 // keyPopup gives a key to the popup.
 func (m *model) keyPopup(name, writes string) tea.Cmd {
 	return m.donePopup(m.over.box.Key(m.popupScreen(), name, writes))

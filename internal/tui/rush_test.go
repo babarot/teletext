@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -67,6 +68,7 @@ func alike(t *testing.T, w, h int, src string, change func(setup), all []moment)
 					x.pass(a.after)
 				}
 				x.send(a.msg)
+				synctest.Wait() // else what is read in the background may be done or not when the next one ends it
 				got = append(got, x.stands())
 			}
 			x.pass(5 * time.Second)
@@ -466,7 +468,7 @@ func TestRushOfKeys(t *testing.T) {
 	for name, msgs := range map[string][]tea.Msg{
 		"search":       names("/", "P", "a", "r", "a", "enter", "n", "n", "esc", "j"),
 		"paste":        then(names("j", "/", "P"), append([]tea.Msg{tea.PasteMsg{Content: "aragraph"}}, names("space", "3", "backspace", "4", "enter", "n")...)...),
-		"filter":       then(names("j", "P", "f", "i"), append([]tea.Msg{tea.PasteMsg{Content: "le"}}, names("down", "down", "enter", "j")...)...),
+		"filter":       then(names("j", "P", "j", "/", "f", "i"), append([]tea.Msg{tea.PasteMsg{Content: "le"}}, names("down", "down", "enter", "j")...)...),
 		"quit":         names("j", "j", "j", "q"),
 		"interrupt":    names("j", "j", "/", "a", "ctrl+c"),
 		"editor":       then(names("j", "j", "j", "j", "e", "j", "G"), turn(tea.MouseWheelDown, 5, 5), typed("e")),

@@ -703,3 +703,228 @@ func TestPressesWhatIsSeen(t *testing.T) {
 		}
 	}
 }
+
+// later is one whose line comes when it is asked for.
+type later struct{ *filter }
+
+func (later) Taken() []string { return []string{"ctrl+o", "P"} }
+
+func (l later) Key(name string, i int) (tea.Cmd, bool) {
+	if name == "P" {
+		l.did = append(l.did, "closes")
+		return nil, true
+	}
+	return l.filter.Key(name, i)
+}
+
+func (l later) Typed(s string) {
+	l.filter.Typed(s)
+	l.names = nil
+	for _, n := range many(30) {
+		if strings.Contains(n, s) {
+			l.names = append(l.names, n)
+		}
+	}
+}
+
+func newLater() later { return later{&filter{list: &list{names: many(30), need: 30}}} }
+
+// TestFiltererKeys has letters be keys until the line is asked for, and then be
+// written.
+func TestFiltererKeys(t *testing.T) {
+	type press struct{ name, writes string }
+	is := func(k string) press { // as a terminal tells of it
+		if len([]rune(k)) == 1 {
+			return press{k, k}
+		}
+		return press{name: k}
+	}
+	for _, tt := range []struct {
+		key string
+		// Where row 5 is chosen: the row that is then, what is written and whether
+		// the line is there. A row of -1 has it be closed.
+		row   int
+		text  string
+		there bool
+		// And the same with a line, where nothing is written.
+		openRow   int
+		openText  string
+		openThere bool
+	}{
+		{"j", 6, "", false, 0, "j", true},
+		{"k", 4, "", false, 0, "k", true},
+		{"down", 6, "", false, 6, "", true},
+		{"up", 4, "", false, 4, "", true},
+		{"tab", 6, "", false, 6, "", true},
+		{"shift+tab", 4, "", false, 4, "", true},
+		{"ctrl+n", 6, "", false, 6, "", true},
+		{"ctrl+p", 4, "", false, 4, "", true},
+		{"pgdown", 15, "", false, 15, "", true},
+		{"pgup", 0, "", false, 0, "", true},
+		{"b", 0, "", false, 0, "b", true},
+		{"g", 0, "", false, 0, "g", true},
+		{"G", 29, "", false, 0, "G", true},
+		{"home", 0, "", false, 5, "", true},
+		{"/", 5, "", true, 0, "/", true},
+		{"q", -1, "", false, 0, "q", true},
+		{"esc", -1, "", false, 5, "", false},
+		{"enter", 5, "", false, 5, "", true},
+		{"P", 5, "", false, 0, "P", true},
+		{"ctrl+o", 5, "", false, 5, "", true},
+		{"backspace", 5, "", false, 5, "", true},
+		{"x", 5, "", false, 0, "x", true},
+	} {
+		for _, open := range []bool{false, true} {
+			l := newLater()
+			b, s := New(l), screen(t, 80, 24)
+			b.Keep(s)
+			b.Choice.Choose("name 5")
+			row, text, there := tt.row, tt.text, tt.there
+			if open {
+				b.Write()
+				row, text, there = tt.openRow, tt.openText, tt.openThere
+			}
+			b.Keep(s)
+			p := is(tt.key)
+			_, closes := b.Key(s, p.name, p.writes)
+			b.Keep(s)
+			if closes != (row < 0) {
+				t.Errorf("%s, with the line %v: it closes: %v", tt.key, open, closes)
+			}
+			if text != "" && len(l.names) == 0 {
+				row = -1 // nothing has such a letter
+			}
+			if got := b.Choice.Row(); row >= 0 && got != row {
+				t.Errorf("%s, with the line %v: row %d is chosen, not %d", tt.key, open, got, row)
+			}
+			if b.field.Text() != text || b.Writes(s) != there {
+				t.Errorf("%s, with the line %v: it has %q, and is there: %v", tt.key, open, b.field.Text(), b.Writes(s))
+			}
+		}
+	}
+}
+
+// TestFiltererLine has the line take the place of the hints, and nothing move.
+func TestFiltererLine(t *testing.T) {
+	l := newLater()
+	b, s := New(l), screen(t, 80, 24)
+	before := strings.Split(seen(drawn(b, s)), "\n")
+	b.Key(s, "/", "/")
+	after := strings.Split(seen(drawn(b, s)), "\n")
+	r := b.Rect(s)
+	for y, was := range before {
+		if at := y == r.Y+r.H-2; (after[y] != was) != at {
+			t.Errorf("row %d was\n%s\nand is\n%s", y, was, after[y])
+		}
+	}
+	if got, want := strings.TrimSpace(before[r.Y+r.H-2]), "│  ⏎ open   / filter   ^O open all       │"; got != want {
+		t.Errorf("the hints are\n%s\nwant\n%s", got, want)
+	}
+	if x, y, ok := b.Cursor(s); !ok || y != r.Y+r.H-2 || x != r.X+2+inputLead {
+		t.Errorf("the cursor is at %d, %d, %v", x, y, ok)
+	}
+	b.Insert("name 1")
+	// There is room for one of the two hints beside what is written
+	if got, want := strings.TrimSpace(strings.Split(seen(drawn(b, s)), "\n")[r.Y+r.H-2]), "│  / name 1                3/9   ⏎ open  │"; got != want {
+		t.Errorf("the line is\n%s\nwant\n%s", got, want)
+	}
+	b.Insert(" is none")
+	if got := seen(drawn(b, s)); !strings.Contains(got, "No matches") {
+		t.Errorf("nothing tells that there are none:\n%s", got)
+	}
+	if b.Key(s, "enter", ""); len(l.did) > 0 || !b.Writes(s) {
+		t.Errorf("without a match enter does %v, and the line is there: %v", l.did, b.Writes(s))
+	}
+}
+
+// TestFiltererEscape leaves the choice at what it is when the line goes.
+func TestFiltererEscape(t *testing.T) {
+	l := newLater()
+	b, s := New(l), screen(t, 80, 24)
+	b.Keep(s)
+	b.Key(s, "/", "/")
+	b.Insert("9")
+	b.Keep(s)
+	b.Key(s, "down", "")
+	b.Keep(s)
+	if _, closes := b.Key(s, "esc", ""); closes {
+		t.Error("esc closes it while the line is there")
+	}
+	got := seen(drawn(b, s))
+	if b.Choice.Row() != 19 || b.field.Text() != "" || b.Writes(s) || !strings.Contains(got, "name 19 more") {
+		t.Errorf("row %d is chosen, and %q is written:\n%s", b.Choice.Row(), b.field.Text(), got)
+	}
+	b.Insert("none") // as a paste does, which has the line come
+	b.Keep(s)
+	b.Key(s, "esc", "")
+	if b.Keep(s); b.Choice.Row() != 0 {
+		t.Errorf("after nothing was found row %d is chosen", b.Choice.Row())
+	}
+	if _, closes := b.Key(s, "esc", ""); !closes {
+		t.Error("esc does not close it")
+	}
+}
+
+// TestFiltererTurns goes from a narrow screen to a wide one: what is written is
+// seen there, and its line stays until esc.
+func TestFiltererTurns(t *testing.T) {
+	slim, wide := screen(t, 50, 30), screen(t, 80, 30)
+	for _, leaves := range []string{"esc", "enter"} {
+		for _, keys := range [][]string{{"backspace"}, {"ctrl+u"}, {"left", "delete"}, {"home", "ctrl+k"}} {
+			b := New(newLater())
+			b.Keep(slim)
+			b.Key(slim, "9", "9")
+			b.Key(slim, leaves, "")
+			b.Keep(slim)
+			was := seen(drawn(b, slim))
+			if b.Keep(wide); !b.Writes(wide) {
+				t.Fatalf("after %s what is written is not seen", leaves)
+			}
+			if b.Keep(slim); seen(drawn(b, slim)) != was {
+				t.Errorf("after %s the narrow screen is another", leaves)
+			}
+			b.Keep(wide)
+			for _, k := range keys {
+				b.Key(wide, k, "")
+			}
+			if b.field.Text() != "" || !b.Writes(wide) {
+				t.Errorf("after %s and %v %q is written, and the line is there: %v", leaves, keys, b.field.Text(), b.Writes(wide))
+			}
+		}
+	}
+}
+
+// TestFiltererPress presses the hint, which needs no key.
+func TestFiltererPress(t *testing.T) {
+	bind := func(name string, keys ...string) keymap.Binding { return keymap.Binding{Name: name, Keys: keys} }
+	for _, tt := range []struct {
+		want string
+		keys []keymap.Binding
+	}{
+		{"open   / filter   ^O", nil},
+		{"open   filter   ^O", []keymap.Binding{bind("search")}},
+		{"open   filter   ^O", []keymap.Binding{bind("search", "down"), bind("down", "f5")}},
+		{"open   ^f filter   ^O", []keymap.Binding{bind("search", "P", "ctrl+f"), bind("file_list", "f6")}},
+	} {
+		want, keys := tt.want, tt.keys
+		m, problems := keymap.Bind(keys)
+		if len(problems) > 0 {
+			t.Fatal(problems)
+		}
+		b, s := New(newLater()), screen(t, 80, 24)
+		s.Keys = m
+		v := drawn(b, s)
+		if !strings.Contains(seen(v), want) {
+			t.Errorf("%v: no %q:\n%s", keys, want, seen(v))
+		}
+		for _, p := range v.Places {
+			if a, _ := p.Target.(At); a.part == input {
+				b.Press(s, a, p.X)
+				break
+			}
+		}
+		if !b.Writes(s) {
+			t.Errorf("%v: a press on the hint does nothing", keys)
+		}
+	}
+}

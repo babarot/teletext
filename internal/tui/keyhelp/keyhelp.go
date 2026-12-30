@@ -47,7 +47,8 @@ type section struct {
 type item struct {
 	keys     []string // as they are shown
 	does     string
-	changed  bool // the keys are not the default ones
+	same     string // what it is told as on a screen of the other form, or empty
+	changed  bool   // the keys are not the default ones
 	mistakes []text.Line
 }
 
@@ -56,7 +57,21 @@ type item struct {
 type other struct {
 	keys         []string
 	does         string
+	same         string // as in item
 	with, unless keymap.Action
+}
+
+// filterKeys are those that ask for the line of a list. On a narrow screen it is
+// there from the start.
+func (k Keys) filterKeys() []string {
+	if k.Narrow {
+		return nil
+	}
+	var out []string
+	for _, key := range k.Map.KeysOf(keymap.Search) {
+		out = append(out, keymap.Show(key))
+	}
+	return out
 }
 
 func (k Keys) others(title string) section {
@@ -72,7 +87,8 @@ func (k Keys) others(title string) section {
 			{keys: []string{"Deleted"}, does: "What happened to the file"},
 		},
 		inList: {
-			{keys: []string{"type"}, does: "Filter"},
+			{keys: k.filterKeys(), does: "Filter, in Files and Outline"},
+			{keys: []string{"type"}, does: map[bool]string{true: "Filter", false: "Filter the commands"}[k.Narrow], same: "Filter"},
 			{keys: []string{"↓", "↑", "^n", "^p"}, does: "Next, previous row"},
 			{keys: []string{"⏎"}, does: "Open or run it"},
 			{keys: []string{"^O", "^X"}, does: "In Files: open all, close others"},
@@ -90,8 +106,8 @@ func (k Keys) others(title string) section {
 			{keys: []string{"drag"}, does: "Move the tabs"},
 		},
 	}[title] {
-		if (o.with == "" || k.Does(o.with)) && (o.unless == "" || !k.Does(o.unless)) {
-			s.items = append(s.items, item{keys: o.keys, does: o.does})
+		if len(o.keys) > 0 && (o.with == "" || k.Does(o.with)) && (o.unless == "" || !k.Does(o.unless)) {
+			s.items = append(s.items, item{keys: o.keys, does: o.does, same: o.same})
 		}
 	}
 	return s

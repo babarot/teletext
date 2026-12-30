@@ -48,7 +48,7 @@ func TestOutline(t *testing.T) {
 		if x.m.over != nil || x.top() != "設定する" {
 			t.Errorf("%q is the first row", x.top())
 		}
-		x.keys("o")
+		x.keys("o", "/")
 		x.types("deep")
 		x.has("Deep in it")
 		x.hasNot("By hand", "The end")
@@ -56,10 +56,10 @@ func TestOutline(t *testing.T) {
 		if x.top() != "│ Deep in it" { // which was folded away
 			t.Errorf("%q is the first row", x.top())
 		}
-		x.keys("o")
+		x.keys("o", "/")
 		x.types("nothing")
 		x.has("No matches")
-		x.keys("enter", "esc")
+		x.keys("enter", "esc", "esc")
 		if x.top() != "│ Deep in it" {
 			t.Errorf("%q is the first row", x.top())
 		}
@@ -75,12 +75,32 @@ func TestOutlineByRomaji(t *testing.T) {
 	t.Parallel()
 	dict, _ := dictionaries(map[string]string{"/dict": kana})
 	in(t, 100, 24, far(), all(dict, with(t, "scrollbar", "never")), func(x *world) {
-		x.keys("o")
+		x.keys("o", "/")
 		x.types("settei")
 		x.pass(time.Second)
 		x.keys("enter")
 		if x.top() != "設定する" {
 			t.Errorf("%q is the first row", x.top())
+		}
+	})
+}
+
+// TestOutlineKeys goes through the headings with the keys of the text.
+func TestOutlineKeys(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 40, far(), with(t, "scrollbar", "never"), func(x *world) {
+		x.keys("o", "j", "j", "k")
+		x.has("⏎ go   / filter")
+		x.keys("enter")
+		if x.top() != "Setting up" {
+			t.Errorf("%q is the first row", x.top())
+		}
+		if x.keys("o", "o"); x.kind() != -1 {
+			t.Error("the key that opened it does not close it")
+		}
+		x.keys("o", "/", "o")
+		if x.kind() != outlinePopup {
+			t.Error("a letter closes it")
 		}
 	})
 }

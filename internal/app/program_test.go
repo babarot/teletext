@@ -535,12 +535,12 @@ func TestProgramFiles(t *testing.T) {
 	p.types("\x1b[200~be\nsi\x1b[201~")
 	p.wants("be si", "No matches")
 	p.types("\x7f\x7f\x7f")
-	p.wants("1/3", "› be ")
+	p.wants("1/3", "/ be ")
 	p.until("the cursor is where one writes", func() bool {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		at := p.emu.CursorPosition()
-		return at.X == 8 && at.Y == 4
+		return at.X == 8 && strings.Contains(strings.Split(p.emu.String(), "\n")[at.Y], "│  / be ")
 	})
 	p.types("s\r")
 	p.wants("b.md", "≡ Files 2")
@@ -565,7 +565,7 @@ func TestProgramFiles(t *testing.T) {
 		}
 		wrote <- err
 	}()
-	p.types("swap\r")
+	p.types("/swap\r")
 	p.wants("it is not a regular file")
 	select {
 	case err := <-wrote:

@@ -85,7 +85,7 @@ Or read from standard input:
 gh pr view 12 --json body -q .body | teletext
 ```
 
-You can also open files from inside teletext. `P` finds Markdown files in the same directory by name or first heading, and `f` opens a file tree of the directory you started in.
+You can also open files from inside teletext. `P` lists the Markdown files in the same directory, where `/` filters them by name or first heading, and `f` opens a file tree of the directory you started in.
 
 See [docs/usage.md](docs/usage.md) for the full guide.
 
@@ -99,7 +99,7 @@ See [docs/usage.md](docs/usage.md) for the full guide.
 | `]` `[` | next and previous heading |
 | `tab` `shift+tab` | next and previous tab |
 | `x` | close the tab, unless it is the only one |
-| `P` `f` | find a file by name; open the file tree |
+| `P` `f` | list the files; open the file tree |
 | `o` | outline (list of headings) |
 | `/` | search, then `n` and `p` for the next and previous match |
 | `n` `p` | select the next and previous link or `<details>` |

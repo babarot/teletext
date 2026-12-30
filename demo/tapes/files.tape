@@ -4,6 +4,8 @@ Show
 Sleep 1s
 Type "P"
 Sleep 1.5s
+Type "/"
+Sleep 500ms
 Type "har"
 Sleep 1s
 Enter

@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/babarot/teletext/internal/tui/keymap"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestKeyList(t *testing.T) {
@@ -163,4 +166,85 @@ func TestKeyListStays(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestLettersAreNoKeys has what an input method writes be no key, though it can
+// have the name of one, and has a single character stay the key that it is.
+func TestLettersAreNoKeys(t *testing.T) {
+	t.Parallel()
+	writes := func(x *world, s string) {
+		x.send(tea.KeyPressMsg{Code: tea.KeyExtended, Text: s})
+		x.settle()
+	}
+	names := []string{"ctrl+c", "enter", "esc", "ctrl+x", "ctrl+o", "tab", "down", "space", "日本"}
+	in(t, 100, 30, story(60), all(beside("/k/b.md", "# Beside\n"), kelp()), func(x *world) {
+		x.keys("j")
+		text := x.screen()
+		for _, name := range names {
+			if writes(x, name); x.quit || x.screen() != text {
+				t.Fatalf("%q does something in the text:\n%s", name, x.screen())
+			}
+		}
+		x.keys("P")
+		x.pass(time.Second)
+		list := x.screen()
+		for _, name := range names {
+			if writes(x, name); x.quit || x.screen() != list {
+				t.Fatalf("%q does something in the list:\n%s", name, x.screen())
+			}
+		}
+		x.isOpen("[a.md] b.md")
+		x.keys("/")
+		for _, name := range names {
+			if writes(x, name); x.quit || x.kind() != filesPopup {
+				t.Fatalf("%q does something in the line", name)
+			}
+			x.has("/ " + name)
+			x.keys("ctrl+u")
+		}
+		x.keys("esc", "esc", "/")
+		for _, name := range names {
+			if writes(x, name); x.quit || x.m.search == nil {
+				t.Fatalf("%q does something in the search", name)
+			}
+			x.has("/ " + name)
+			x.keys("ctrl+u")
+		}
+	})
+	// One character is one key, however many code points it has and whatever else
+	// the terminal tells of it
+	for name, tt := range map[string]struct {
+		key    tea.Key
+		writes string
+	}{
+		"a letter":                       {tea.Key{Code: 'j', Text: "j"}, "j"},
+		"with all that a terminal tells": {tea.Key{Code: 'j', ShiftedCode: 'J', BaseCode: 'j', Text: "j"}, "j"},
+		"a capital":                      {tea.Key{Code: 'g', ShiftedCode: 'G', Mod: tea.ModShift, Text: "G"}, "G"},
+		"space":                          {tea.Key{Code: tea.KeySpace, Text: " "}, " "},
+		"a wide letter":                  {tea.Key{Code: '日', Text: "日"}, "日"},
+		"with an accent":                 {tea.Key{Code: 'e', Text: "e\u0301"}, "e\u0301"},
+		"an emoji of several":            {tea.Key{Code: tea.KeyExtended, Text: "👩‍💻"}, "👩‍💻"},
+		"a flag":                         {tea.Key{Code: tea.KeyExtended, Text: "🇯🇵"}, "🇯🇵"},
+	} {
+		in(t, 100, 30, story(60), nil, func(x *world) {
+			for _, width := range []ansi.Method{ansi.WcWidth, ansi.GraphemeWidth} {
+				x.m.pen.Widths = width
+				if got := x.m.keyName(tea.KeyPressMsg(tt.key)); got != tea.KeyPressMsg(tt.key).String() {
+					t.Errorf("%s is the key %q", name, got)
+				}
+			}
+			top := x.m.doc().top
+			x.send(tea.KeyPressMsg(tt.key))
+			x.settle()
+			if moves := x.m.doc().top != top; moves != strings.Contains("jG ", tt.writes) {
+				t.Errorf("%s moves the text: %v", name, moves)
+			}
+			x.keys("/")
+			x.send(tea.KeyPressMsg(tt.key))
+			x.settle()
+			if got := x.m.search.field.Text(); got != tt.writes {
+				t.Errorf("%s writes %q", name, got)
+			}
+		})
+	}
 }

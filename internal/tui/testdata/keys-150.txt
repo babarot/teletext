@@ -94,17 +94,17 @@
                          Paragraph 1.
 
                          Paragraph 2  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
-                                      │                                                                        │
-                         Paragraph 3  │  ▾ Edit and settings                                                   │
-                                      │    e                   Open here in your editor                        │
-                         Paragraph 4  │    ,                   Settings                                        │
-                                      │    < >                 Narrower, wider text                            │
-                         Paragraph 5  │    :                   Find a command by name                          │
-                                      │    ?                   Keys                                            │
-                         Paragraph 6  │    q ^c                Quit                                            │
-                                      │                                                                        │
-                         Paragraph 7  │  ▾ In a list                                                           │
-                                      │    type                Filter                                          │
+                                      │  ▾ Edit and settings                                                   │
+                         Paragraph 3  │    e                   Open here in your editor                        │
+                                      │    ,                   Settings                                        │
+                         Paragraph 4  │    < >                 Narrower, wider text                            │
+                                      │    :                   Find a command by name                          │
+                         Paragraph 5  │    ?                   Keys                                            │
+                                      │    q ^c                Quit                                            │
+                         Paragraph 6  │                                                                        │
+                                      │  ▾ In a list                                                           │
+                         Paragraph 7  │    /                   Filter, in Files and Outline                    │
+                                      │    type                Filter the commands                             │
                          Paragraph 8  │    ↓ ↑ ^n ^p           Next, previous row                              │
                                       │    ⏎                   Open or run it                                  │
                          Paragraph 9  │    ^O ^X               In Files: open all, close others                │

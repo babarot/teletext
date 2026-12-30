@@ -437,6 +437,9 @@ func TestPopups(t *testing.T) {
 							t.Errorf("its words are not English:\n%s", x.screen())
 						}
 						if _, ok := x.m.over.box.Popup().(popup.Writer); ok {
+							if !x.m.writing() {
+								x.keys("/")
+							}
 							for _, s := range []string{"1", "2", "nothing"} {
 								x.types(s)
 								if is := x.m.over.box.Rect(x.m.popupScreen()); is != r {
@@ -533,7 +536,7 @@ func TestListNames(t *testing.T) {
 	t.Parallel()
 	name := "odd\x1b[31m\u202e\n.md"
 	in(t, 100, 24, "# The start\n", all(among(name, "# Title \x1b]0;x\x07 \u009b2J\n", "dir\x1b[2J/a.md", ""), with(t, "files.view", "sidebar")), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(time.Second)
 		x.types("odd")
 		for _, s := range []string{x.styles(), x.m.View().Content} {

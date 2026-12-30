@@ -83,6 +83,7 @@ func TestNamesStay(t *testing.T) {
 			t.Errorf("the names are %d wide", names)
 		}
 		f.names++ // only another measure takes it back
+		x.keys("/")
 		x.types("short")
 		if x.has("1/4"); column() != at+1 || f.names != names+1 {
 			t.Errorf("a letter moves the column from %d to %d, or has all be measured", at, column())
@@ -100,6 +101,99 @@ func TestNamesStay(t *testing.T) {
 		}
 		x.has("how-the-form-of-the-log-is-cha…")
 	})
+}
+
+// TestFindFile has the key to find a file have the line be there at once, and the
+// key to list them only when it is asked for.
+func TestFindFile(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp()), func(x *world) {
+		x.keys("P")
+		x.pass(time.Second)
+		if x.m.View().Cursor != nil || x.m.writing() {
+			t.Error("the line is there at once")
+		}
+		x.has("⏎ open   / filter   ^O open all 6")
+		x.keys("j", "/")
+		x.types("set")
+		x.has("/ set", "2/8", "^O open these 2")
+		x.keys("P")
+		if x.kind() != filesPopup {
+			t.Error("a letter closes it")
+		}
+		x.keys("backspace", "esc")
+		x.has("/ filter")
+		if x.keys("P"); x.kind() != -1 {
+			t.Error("the key that opened it does not close it")
+		}
+		x.keys("ctrl+p")
+		if x.m.View().Cursor == nil {
+			t.Error("there is no line to write in")
+		}
+		x.types("settle")
+		x.keys("enter")
+		x.isOpen("a.md [settle.md] b.md")
+	})
+	// On a narrow screen both are the same, and no keyboard comes
+	for _, key := range []string{"P", "ctrl+p"} {
+		in(t, 48, 30, "# The start\n", kelp(), func(x *world) {
+			if x.keys(key); x.kind() != filesPopup || x.m.View().Cursor != nil {
+				t.Errorf("%s opens %d, with a cursor: %v", key, x.kind(), x.m.View().Cursor != nil)
+			}
+		})
+	}
+	// The question whether to open so many has its own keys
+	in(t, 100, 40, "# The start\n", manyFiles(23), func(x *world) {
+		x.keys("P")
+		x.pass(time.Second)
+		x.keys("ctrl+o", "j", "/")
+		x.has("Open 23 files?")
+		x.hasNot("filter")
+		if x.keys("P"); x.kind() != filesPopup || x.m.View().Cursor != nil {
+			t.Error("the question is left")
+		}
+	})
+}
+
+// TestListKeysOfFile has the lists be used by other keys, and by the fixed ones in
+// any case.
+func TestListKeysOfFile(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name, src string
+		keys      []string
+		row       int // that is chosen then
+		writes    bool
+	}{
+		{"another key for down", "down = [\"n\"]\nnext_link = []", []string{"n", "n", "j"}, 2, false},
+		{"the arrows in any case", "down = [\"n\"]\nnext_link = []", []string{"down"}, 1, false},
+		{"changed places", "search = [\":\"]\ncommands = [\"/\"]", []string{":"}, 0, true},
+		{"which does nothing here", "search = [\":\"]\ncommands = [\"/\"]", []string{"/"}, 0, false},
+		{"no key to filter", "search = []", []string{"/"}, 0, false},
+		{"but one to find", "search = []", []string{"esc", "ctrl+p"}, 0, true},
+		{"a key of the list", "search = [\"ctrl+x\"]", []string{"ctrl+x"}, 0, false},
+		{"a key that moves", "search = [\"down\"]\ndown = [\"j\"]", []string{"down"}, 1, false},
+	} {
+		in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
+			x.sets("[keys]\n" + tt.src + "\n")
+			x.keys("P")
+			x.pass(time.Second)
+			x.keys(tt.keys...)
+			if x.m.over == nil || x.m.over.box.Choice.Row() < 0 {
+				t.Fatalf("%s: it is gone", tt.name)
+			}
+			n := 0
+			f := x.m.over.box.Popup().(*fileList) //nolint:errcheck // it was just opened
+			for i := range x.m.over.box.Choice.Row() {
+				if !f.Head(i) {
+					n++
+				}
+			}
+			if n != tt.row || x.m.writing() != tt.writes {
+				t.Errorf("%s: row %d is chosen, and the line is there: %v", tt.name, n, x.m.writing())
+			}
+		})
+	}
 }
 
 // TestWideList has the frame depend on the screen alone, and the rows tell what
@@ -136,18 +230,18 @@ func TestWideList(t *testing.T) {
 func TestFilter(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Settings of b\n"), kelp()), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(time.Second)
 		x.types("set")
 		golden(t, "filter", x.screen())
 		x.keys("enter") // the first, which is open
 		x.isOpen("a.md [b.md]")
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types("sttl")
 		x.has("settle.md", "1/8")
 		x.keys("enter")
 		x.isOpen("a.md b.md [settle.md]")
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types("nothing like it")
 		x.has("No matches", "0/8")
 		x.keys("enter")
@@ -215,11 +309,11 @@ func TestWriting(t *testing.T) {
 		if x.m.View().Cursor != nil {
 			t.Error("there is a cursor in a document")
 		}
-		x.keys("P")
+		x.keys("ctrl+p")
 		cursor := func(col int) {
 			t.Helper()
 			c := x.m.View().Cursor
-			if c == nil || c.X != col || !strings.Contains(x.lines()[c.Y], "›") {
+			if c == nil || c.X != col || !strings.Contains(x.lines()[c.Y], "│  / ") {
 				t.Errorf("the cursor is at %+v, want column %d", c, col)
 			}
 		}
@@ -237,8 +331,16 @@ func TestWriting(t *testing.T) {
 			t.Error("the paste gets to the terminal")
 		}
 		x.keys("esc")
+		x.send(tea.PasteMsg{Content: "sett"}) // which has the line come again
+		x.settle()
+		x.has("/ sett")
+		cursor(10)
+		x.keys("esc", "esc")
 		x.send(tea.PasteMsg{Content: "q"}) // for nobody
 		x.settle()
+		if x.kind() != -1 {
+			t.Error("the list stays")
+		}
 	})
 }
 
@@ -266,7 +368,7 @@ func TestOpenAll(t *testing.T) {
 		})
 	}
 	in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(time.Second)
 		x.types("set")
 		x.clickOn("open these 2")
@@ -339,7 +441,7 @@ func TestOpenMany(t *testing.T) {
 func TestSameTab(t *testing.T) {
 	t.Parallel()
 	open := func(x *world, name string) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types(name)
 		x.keys("enter")
 	}
@@ -354,7 +456,7 @@ func TestSameTab(t *testing.T) {
 			t.Error("the one before is still looked at")
 		}
 		// What was read last is not to be lost, also while nobody knows
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types("settle")
 		x.m.doc().unsure = true
 		x.keys("enter")
@@ -419,7 +521,7 @@ func TestSameTabUnsure(t *testing.T) {
 func TestOpenSorted(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp(), with(t, "tabs.sort", "name")), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types("notes")
 		x.keys("enter")
 		x.isOpen("a.md b.md [notes.md]")
@@ -475,7 +577,7 @@ func TestOpenAllKey(t *testing.T) {
 		// Whoever goes away meanwhile wants none of it
 		x.folder.put("more.md", "")
 		for _, away := range []func(){
-			func() { x.keys("esc") }, func() { x.types("n") }, func() { x.keys("esc", "f") }, func() { x.click(90, 25) },
+			func() { x.keys("esc") }, func() { x.keys("/", "n") }, func() { x.keys("esc", "f") }, func() { x.click(90, 25) },
 		} {
 			x.keys("A")
 			away()
@@ -556,12 +658,12 @@ func TestListWaits(t *testing.T) {
 		x.keys("esc")
 		x.folder.hang(true)
 		for range 20 {
-			x.keys("P")
+			x.keys("ctrl+p")
 			x.pass(time.Second)
 			x.types("17")
 			x.has("file-17.md", "File 117") // as it was
 			x.send(tea.FocusMsg{})
-			x.keys("esc", "j")
+			x.keys("esc", "esc", "j")
 		}
 		if x.folder.most > 2*readers {
 			t.Errorf("%d are read at once", x.folder.most)

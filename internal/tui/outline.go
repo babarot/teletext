@@ -8,6 +8,7 @@ import (
 	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/keymap"
 	"github.com/babarot/teletext/internal/tui/popup"
 )
 
@@ -53,6 +54,16 @@ func (o *outline) Hints() []popup.Hint {
 
 func (o *outline) Input() (hint, count text.Line, ok bool) {
 	return text.Const("Filter headings"), text.Line{}, true
+}
+
+func (o *outline) Taken() []string { return o.m.settings.Keys.Bound(keymap.Outline) }
+
+func (o *outline) Key(name string, _ int) (tea.Cmd, bool) {
+	if !o.m.opener(keymap.Outline, name) {
+		return nil, false
+	}
+	o.m.closePopup()
+	return nil, true
 }
 
 func (o *outline) Typed(s string) {

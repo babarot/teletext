@@ -11,6 +11,7 @@ import (
 	"github.com/babarot/teletext/internal/files"
 	"github.com/babarot/teletext/internal/text"
 	"github.com/babarot/teletext/internal/tui/draw"
+	"github.com/babarot/teletext/internal/tui/keymap"
 	"github.com/babarot/teletext/internal/tui/popup"
 	"github.com/babarot/teletext/internal/tui/theme"
 )
@@ -223,9 +224,17 @@ func (f *fileList) Back() bool {
 	return true
 }
 
+// Taken has the keys of Key.
+func (f *fileList) Taken() []string {
+	return append([]string{"ctrl+o", "ctrl+x"}, f.m.settings.Keys.Bound(keymap.FileList)...)
+}
+
 func (f *fileList) Key(name string, _ int) (tea.Cmd, bool) {
 	switch {
 	case f.ask != nil:
+	case f.m.opener(keymap.FileList, name):
+		f.m.closePopup()
+		return nil, true
 	case name == "ctrl+o":
 		return f.openAll(), true
 	case name == "ctrl+x":
@@ -288,6 +297,16 @@ func (f *fileList) openAll() tea.Cmd {
 func (f *fileList) closeMany() tea.Cmd {
 	f.m.over.box.Choice.First()
 	return f.m.closeMany()
+}
+
+// findFile opens the list with the line to write in. On a narrow screen a press on
+// that has the keyboard come.
+func (m *model) findFile() tea.Cmd {
+	cmd := m.openPopup(filesPopup)
+	if m.w >= narrow {
+		m.over.box.Write()
+	}
+	return cmd
 }
 
 // openAllBeside opens the list and all that is in it, once that is known.

@@ -94,7 +94,6 @@
     Paragraph 1.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │                                                                  │
     │  ▾ Edit and settings                                             │
     │    e                   Open here in your editor                  │
     │    ,                   Settings                                  │
@@ -104,7 +103,8 @@
     │    q ^c                Quit                                      │
     │                                                                  │
     │  ▾ In a list                                                     │
-    │    type                Filter                                    │
+    │    /                   Filter, in Files and Outline              │
+    │    type                Filter the commands                       │
     │    ↓ ↑ ^n ^p           Next, previous row                        │
     │    ⏎                   Open or run it                            │
     │    ^O ^X               In Files: open all, close others          │

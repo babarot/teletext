@@ -14,6 +14,8 @@ Escape
 Sleep 700ms
 Type "o"
 Sleep 1.5s
+Type "/"
+Sleep 500ms
 Type@150ms "water"
 Sleep 900ms
 Enter

@@ -1,6 +1,7 @@
 package keyhelp
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/babarot/teletext/internal/text"
@@ -126,7 +127,7 @@ func (k Keys) Rows(f Folds, look Look) []Row {
 				name = muted
 			}
 			left, right := wrap(text.Code(strings.Join(it.keys, " ")), at-markCells-1), wrap(text.Code(it.does), look.W-at)
-			line := 0
+			line, id := 0, cmp.Or(it.same, it.does)
 			for line < max(len(left), len(right)) {
 				runs := []draw.Run{mark}
 				cells := markCells
@@ -137,13 +138,13 @@ func (k Keys) Rows(f Folds, look Look) []Row {
 				if line < len(right) {
 					runs = append(runs, blank(at-cells), draw.Run{Text: right[line], Style: plain})
 				}
-				add(ID{s.title, it.does, line}, "", runs...)
+				add(ID{s.title, id, line}, "", runs...)
 				mark = blank(markCells)
 				line++
 			}
 			for _, m := range it.mistakes {
 				for _, l := range wrap(fromConfig(m), look.W-at) {
-					add(ID{s.title, it.does, line}, "", blank(at), draw.Run{Text: l, Style: changed})
+					add(ID{s.title, id, line}, "", blank(at), draw.Run{Text: l, Style: changed})
 					line++
 				}
 			}

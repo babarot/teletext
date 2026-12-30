@@ -40,7 +40,7 @@ func TestFilterByRomaji(t *testing.T) {
 	t.Parallel()
 	dict, opened := dictionaries(map[string]string{"/dict": kana})
 	in(t, 100, 30, "# The start\n", all(kelp(), dict), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(5 * time.Second)
 		if len(*opened) > 0 {
 			t.Error("the dictionary is read before anything is looked for")
@@ -51,7 +51,7 @@ func TestFilterByRomaji(t *testing.T) {
 		x.has("設定.md", "1/7")
 		x.keys("enter")
 		x.isOpen("a.md [設定.md]")
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types("kanji")
 		if len(*opened) != 1 {
 			t.Errorf("it is read again: %q", *opened)
@@ -62,7 +62,7 @@ func TestFilterByRomaji(t *testing.T) {
 func TestFilterWithoutDictionary(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(time.Second)
 		x.types("settei")
 		x.pass(time.Second)
@@ -77,7 +77,7 @@ func TestNoDictionary(t *testing.T) {
 	t.Parallel()
 	dict, opened := dictionaries(nil)
 	in(t, 100, 30, "# The start\n", all(kelp(), dict), func(x *world) {
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(time.Second)
 		x.types("se")
 		x.pass(time.Second)
@@ -87,7 +87,7 @@ func TestNoDictionary(t *testing.T) {
 		x.has("Romaji search is off: no such")
 		x.keys("esc")
 		x.hasNot("Romaji")
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.types("set")
 		x.pass(time.Second)
 		x.hasNot("Romaji")
@@ -106,7 +106,7 @@ func TestDictionaryChanges(t *testing.T) {
 		s.options.Live = config.NewLive(config.Default())
 	}), func(x *world) {
 		x.sets("search.migemo_dict = '/gone'\n")
-		x.keys("P")
+		x.keys("ctrl+p")
 		x.pass(time.Second)
 		x.types("settei")
 		x.sets("search.migemo_dict = '/dict'\n") // while the one before is read

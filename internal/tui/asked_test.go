@@ -246,7 +246,7 @@ func TestAskedHeadingOnTheWay(t *testing.T) {
 func TestAskedHeadingFirst(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 20, far(), all(plainBar(t), calling()), func(x *world) {
-		x.keys("]", "o")
+		x.keys("]", "o", "/")
 		x.types("end")
 		x.keys("enter")
 		x.disk.write("New.\n\n" + far())

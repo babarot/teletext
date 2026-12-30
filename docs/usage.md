@@ -121,7 +121,7 @@ If the tabs do not fit, `‹` and `›` tell how many are not fully seen on each
 
 ### File finder
 
-Press `P` or click `≡ Files` to list the open files, followed by the other Markdown files (`.md` and `.markdown`) in the directory of the current file. Type part of a name or of a first heading, then press `enter` to open the file.
+Press `P` or click `≡ Files` to list the open files, followed by the other Markdown files (`.md` and `.markdown`) in the directory of the current file. Move with `j` and `k` or the arrow keys, and press `enter` to open a file. Press `/` to filter the list by part of a name or of a first heading, and `esc` to show all files again. `ctrl+p` opens the list ready for typing.
 
 - `ctrl+o` opens all listed files that are not open yet. It asks first if there are more than 20.
 - `ctrl+x` closes those files again, or otherwise all files but the current one.
@@ -151,7 +151,7 @@ Files open in a new tab next to the current one. With `files.open_in = "same_tab
 
 `/` jumps to matches as you type. Press `enter` to finish typing, then `n` and `p` for the next and previous match, and `esc` to end the search. Text inside folded `<details>` is searched too.
 
-`o` lists the headings. Type to filter them, and press `enter` to jump to one.
+`o` lists the headings. Move with `j` and `k`, or press `/` to filter them, and press `enter` to jump to one.
 
 ### Japanese search by romaji
 

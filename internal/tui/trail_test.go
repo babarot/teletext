@@ -87,7 +87,7 @@ func TestBackInDocument(t *testing.T) {
 				}
 			}
 		}
-		x.keys("o")
+		x.keys("o", "/")
 		x.types("deep")
 		x.keys("enter")
 		back("the outline")
@@ -525,7 +525,7 @@ func TestBackToShut(t *testing.T) {
 		x.to("Paragraph 25.")
 		x.keys("C")
 		was := x.screen()
-		x.keys("o")
+		x.keys("o", "/")
 		x.types("two")
 		x.keys("enter")
 		x.travels("H", "a.md*", "▸ more")

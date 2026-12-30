@@ -15,7 +15,6 @@ import (
 	"github.com/babarot/teletext/internal/tui/draw"
 	"github.com/babarot/teletext/internal/tui/keyhelp"
 	"github.com/babarot/teletext/internal/tui/keymap"
-	"github.com/babarot/teletext/internal/tui/popup"
 	"github.com/babarot/teletext/internal/tui/theme"
 )
 
@@ -316,24 +315,33 @@ func (m *model) writing() bool {
 	if m.over == nil {
 		return m.search != nil && m.search.typing
 	}
-	w, ok := m.over.box.Popup().(popup.Writer)
-	if ok {
-		_, _, ok = w.Input()
+	return m.over.box.Writes(m.popupScreen())
+}
+
+// keyName is a key by its name. Several characters at once are what an input
+// method wrote, and never a key, though they can be spelled as the name of one.
+func (m *model) keyName(k tea.KeyPressMsg) string {
+	if k.Text != "" {
+		l := text.Code(k.Text)
+		if size, _ := m.pen.Next(l, 0); size < len(l.String()) {
+			return ""
+		}
 	}
-	return ok
+	return k.String()
 }
 
 func (m *model) onKey(msg tea.KeyPressMsg) tea.Cmd {
-	m.message.unwarn(m.writing() && msg.String() != "enter" && msg.String() != "esc")
-	action, ok := m.settings.Keys.Lookup(msg.String())
+	name := m.keyName(msg)
+	m.message.unwarn(m.writing() && name != "enter" && name != "esc")
+	action, ok := m.settings.Keys.Lookup(name)
 	switch {
 	case action == keymap.Interrupt:
 	case m.over != nil:
-		return m.keyPopup(msg.String(), msg.Text)
+		return m.keyPopup(name, msg.Text)
 	case m.search != nil && m.search.typing:
-		return m.keySearch(msg.String(), msg.Text)
+		return m.keySearch(name, msg.Text)
 	case m.tree.focus:
-		if cmd, done := m.keyTree(action, msg.String()); done {
+		if cmd, done := m.keyTree(action, name); done {
 			return cmd
 		}
 	}

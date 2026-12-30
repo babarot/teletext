@@ -157,7 +157,7 @@ func TestAcrossBy(t *testing.T) {
 		}},
 		{name: "tab", names: "a.md b.md*", do: func(x *world) { x.keys("tab") }, stays: true},
 		{name: "the list", names: "a.md b.md*", do: func(x *world) {
-			x.keys("P")
+			x.keys("ctrl+p")
 			x.types("b.md")
 			x.keys("enter")
 		}, stays: true},
@@ -201,7 +201,7 @@ func TestAcrossBy(t *testing.T) {
 func TestAcrossAsked(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 20, far(), all(plainBar(t), linking("b.md", "# B\n", "c.md", "# C\n", "d.md", "# D\n"), calls), func(x *world) {
-		x.keys("o")
+		x.keys("o", "/")
 		x.types("hand")
 		x.keys("enter", "H")
 		x.travels("", "a.md*", "The start")

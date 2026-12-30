@@ -30,6 +30,9 @@ const (
 	// inputLead is the cells before what is written, and handleCells the width of
 	// the part of the edge of a sheet that shows it can be pressed.
 	inputLead, handleCells = 3, 5
+	// leastField is what a line below the rows keeps of its row, however many hints
+	// there are beside it.
+	leastField = 16
 )
 
 // Popup is a screen that is shown in a popup.
@@ -77,6 +80,15 @@ type (
 		Input() (hint, count text.Line, ok bool)
 		// Typed is called when what is written is another text.
 		Typed(s string)
+	}
+	// Filterer is a Writer whose line is not there on a wide screen until it is
+	// asked for, so that letters are keys to go through its rows. The line takes
+	// the place of the hints then.
+	Filterer interface {
+		Writer
+		// Taken are the keys that it has for something else, whatever they are
+		// elsewhere.
+		Taken() []string
 	}
 	// Keyed has keys of its own.
 	Keyed interface {
@@ -129,7 +141,8 @@ type Box struct {
 	field  *field.Field // nil when nothing can be written
 	Choice Choice
 	// full tells that a sheet is as high as it can be, and writing that its
-	// line was pressed. Until then no keyboard is to come up over it.
+	// line was pressed. Until then no keyboard is to come up over it. On a wide
+	// screen writing tells that a Filterer was asked for its line.
 	full, writing bool
 }
 
@@ -157,11 +170,31 @@ func (b *Box) input() (hint, count text.Line, ok bool) {
 	return hint, count, false
 }
 
-// writes reports whether what is typed goes into the line, and is seen there.
-func (b *Box) writes(s Screen) bool {
-	_, _, ok := b.input()
-	return ok && (b.writing || !s.narrow())
+// later reports whether the line comes only when it is asked for, and below the
+// rows.
+func (b *Box) later(s Screen) bool {
+	_, ok := b.of.(Filterer)
+	return ok && !s.narrow()
 }
+
+// Writes reports whether what is typed goes into the line. What was written on a
+// narrow screen has it be there on a wide one.
+func (b *Box) Writes(s Screen) bool {
+	_, _, ok := b.input()
+	return ok && (!b.later(s) || b.writing || b.field.Text() != "")
+}
+
+// seen reports whether the line is there with a cursor in it.
+func (b *Box) seen(s Screen) bool { return b.Writes(s) && (b.writing || !s.narrow()) }
+
+// above reports whether there is a line above the rows.
+func (b *Box) above(s Screen) bool {
+	_, _, ok := b.input()
+	return ok && !b.later(s)
+}
+
+// Write has the line of a Filterer be there.
+func (b *Box) Write() { b.writing = true }
 
 // Rect is where it is on the screen.
 func (b *Box) Rect(s Screen) Rect {
@@ -185,13 +218,13 @@ func (b *Box) rowWidth(s Screen, r Rect) int { return max(r.W-frameRows-2*b.air(
 // around is how many rows it has besides those of the list.
 func (b *Box) around(s Screen) int {
 	a := b.air(s)
-	return b.fixed() + 2*a.ends + a.hints + b.hintRows(s)
+	return b.fixed(s) + 2*a.ends + a.hints + b.hintRows(s)
 }
 
-// fixed is how many of them do not depend on the screen.
-func (b *Box) fixed() int {
+// fixed is how many of them are there without the hints and the blank ones.
+func (b *Box) fixed(s Screen) int {
 	n := frameRows
-	if _, _, ok := b.input(); ok {
+	if b.above(s) {
 		n += inputRows
 	}
 	if _, ok := b.of.(Noter); ok {
@@ -207,7 +240,7 @@ func (b *Box) hintRows(s Screen) int {
 		return 1
 	}
 	r := place(s, Middle, 0, 0, b.full || b.writing)
-	return min(max(len(b.flow(s, r.W-frameRows)), 1), max((r.H-b.fixed())/2, 1))
+	return min(max(len(b.flow(s, r.W-frameRows)), 1), max((r.H-b.fixed(s))/2, 1))
 }
 
 // high is how many rows of the screen a row of the list takes.
@@ -230,6 +263,11 @@ func (b *Box) Keep(s Screen) {
 	r := b.Rect(s)
 	b.Choice.Keep(b.of, b.room(s, r))
 	if b.field != nil {
+		if b.later(s) {
+			cells, _, _ := b.below(s, b.rowWidth(s, r))
+			b.field.Set(s.Pen, cells)
+			return
+		}
 		_, count, _ := b.input()
 		b.field.Set(s.Pen, b.rowWidth(s, r)-inputLead-s.Pen.Width(count)-2)
 	}
@@ -258,7 +296,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 		places = append(places, draw.Place{X: 1, Y: 1 + len(inside), W: in, H: h, Target: a})
 	}
 	blank(a.ends)
-	_, _, writes := b.input()
+	writes := b.above(s)
 	if writes {
 		press(1, At{part: input})
 		add(b.drawInput(s, wide), ground)
@@ -289,7 +327,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 			add(draw.Line{}, l.Fill.Ground)
 		}
 	}
-	if writes && b.of.Len() == 0 && room > 0 {
+	if _, _, ok := b.input(); ok && b.of.Len() == 0 && room > 0 {
 		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
 	}
 	rest := r.H - frameRows - b.hintRows(s) - a.ends - a.hints
@@ -387,12 +425,100 @@ func before(first bool) text.Line {
 	return text.Const("   ")
 }
 
+// does is what stands after the key.
+func (h Hint) does() text.Line {
+	if h.Does.String() == "" {
+		return h.Does
+	}
+	return text.Concat(text.Const(" "), h.Does)
+}
+
+func (h Hint) cells(pen draw.Pen) int { return pen.Width(h.Says) + pen.Width(h.does()) }
+
+// filters is the hint for the line of a Filterer. It has no key to press, since
+// there may be none.
+type filters struct{}
+
+// hints are those of the screen, and after the first the one for the line.
+func (b *Box) hints(s Screen) []Hint {
+	hints := b.of.Hints()
+	if _, _, ok := b.input(); !ok || !b.later(s) || b.Writes(s) {
+		return hints
+	}
+	h := Hint{Says: text.Const("filter"), As: filters{}}
+	if key := b.filterKey(s); key != "" {
+		h.Says, h.Does = text.Name(keymap.Show(key)), text.Const("filter")
+	}
+	return slices.Insert(slices.Clone(hints), min(1, len(hints)), h)
+}
+
+// filterKey is a key that asks for the line, or nothing: one of a search that is
+// nothing else here.
+func (b *Box) filterKey(s Screen) string {
+	f, ok := b.of.(Filterer)
+	if !ok {
+		return ""
+	}
+	taken := f.Taken()
+	for _, key := range s.Keys.Bound(keymap.Search) {
+		if !Moves(key) && !slices.Contains(taken, key) {
+			return key
+		}
+	}
+	return ""
+}
+
+// below is how a row of w cells below the list is shared by the line and what is
+// beside it: how wide the line is, how much was found, and the hints. Those at the
+// right go first where there is no room, and then the count.
+func (b *Box) below(s Screen, w int) (cells int, count text.Line, hints []Hint) {
+	_, count, _ = b.input()
+	hints = b.of.Hints()
+	room := func() int {
+		n := w - inputLead - 1
+		if is := s.Pen.Width(count); is > 0 {
+			n -= is + 1
+		}
+		for _, h := range hints {
+			n -= s.Pen.Width(before(false)) + h.cells(s.Pen)
+		}
+		return n
+	}
+	for room() < leastField && len(hints) > 0 {
+		hints = hints[:len(hints)-1]
+	}
+	if room() < leastField {
+		count = text.Line{}
+	}
+	return max(room(), 0), count, hints
+}
+
+// drawBelow draws the line in the place of the hints, with those that there is
+// room for.
+func (b *Box) drawBelow(s Screen, w int) (draw.Line, draw.Places) {
+	t := s.Theme
+	style := func(ink color.Color) draw.Style { return draw.Style{Ink: ink, Ground: t.Popup.Ground} }
+	cells, count, hints := b.below(s, w)
+	hint, _, _ := b.input()
+	l := s.Pen.Line(draw.Run{Text: text.Const(" / "), Style: style(t.Accent)}, draw.Run{Text: text.Concat(text.Const(" "), hint), Style: style(t.Muted)})
+	if b.field.Text() != "" {
+		l = draw.Join(s.Pen.Line(l.Runs()[0]), b.field.View(style(t.Popup.Text)))
+	}
+	l = s.Pen.Fit(l, inputLead+cells, t.Popup.Ground)
+	places := draw.Places{{W: l.Width(), H: 1, Target: At{part: input}}}
+	if s.Pen.Width(count) > 0 {
+		l = draw.Join(l, s.Pen.Line(draw.Run{Text: text.Concat(text.Const(" "), count), Style: style(t.Muted)}))
+	}
+	right, at := s.Pen.Labels(b.labels(s, hints, false)...)
+	return draw.Join(l, right), append(places, at.Move(l.Width(), 0)...)
+}
+
 // flow has as many of the hints on each row as there is room for.
 func (b *Box) flow(s Screen, w int) [][]Hint {
 	var rows [][]Hint
 	used := w
-	for _, h := range b.of.Hints() {
-		is := s.Pen.Width(h.Says) + 1 + s.Pen.Width(h.Does)
+	for _, h := range b.hints(s) {
+		is := h.cells(s.Pen)
 		if used += s.Pen.Width(before(false)) + is; used >= w {
 			rows, used = append(rows, nil), s.Pen.Width(before(true))+is
 		}
@@ -403,12 +529,9 @@ func (b *Box) flow(s Screen, w int) [][]Hint {
 
 // drawHints draws the hints, in the rows that there are for them.
 func (b *Box) drawHints(s Screen, w int) ([]draw.Line, draw.Places) {
-	t := s.Theme
-	style := draw.Style{Ink: t.Popup.Text, Ground: t.Popup.Ground, Bold: true}
-	muted := draw.Style{Ink: t.Muted, Ground: t.Popup.Ground}
-	var chosen any
-	if i := b.Choice.Row(); i >= 0 && i < b.of.Len() {
-		chosen = b.of.ID(i)
+	if b.later(s) && b.Writes(s) {
+		l, at := b.drawBelow(s, w)
+		return []draw.Line{l}, at
 	}
 	lines := make([]draw.Line, b.hintRows(s))
 	var places draw.Places
@@ -416,15 +539,7 @@ func (b *Box) drawHints(s Screen, w int) ([]draw.Line, draw.Places) {
 		if y == len(lines) {
 			break
 		}
-		var labels []draw.Label
-		for i, h := range hints {
-			at := At{part: hint, of: h.Key, as: h.As, row: chosen}
-			labels = append(labels,
-				draw.Label{Text: before(i == 0), Style: muted},
-				draw.Label{Text: h.Says, Style: style, Target: at},
-				draw.Label{Text: text.Concat(text.Const(" "), h.Does), Style: muted, Target: at})
-		}
-		l, at := s.Pen.Labels(labels...)
+		l, at := s.Pen.Labels(b.labels(s, hints, true)...)
 		lines[y] = l
 		for _, p := range at.Move(0, y) {
 			if p.W = min(p.W, w-p.X); p.W > 0 {
@@ -433,6 +548,31 @@ func (b *Box) drawHints(s Screen, w int) ([]draw.Line, draw.Places) {
 		}
 	}
 	return lines, places
+}
+
+// labels are some hints in a row, of which the first may be at the start of it.
+func (b *Box) labels(s Screen, hints []Hint, start bool) []draw.Label {
+	t := s.Theme
+	style := draw.Style{Ink: t.Popup.Text, Ground: t.Popup.Ground, Bold: true}
+	muted := draw.Style{Ink: t.Muted, Ground: t.Popup.Ground}
+	var chosen any
+	if i := b.Choice.Row(); i >= 0 && i < b.of.Len() {
+		chosen = b.of.ID(i)
+	}
+	var labels []draw.Label
+	for i, h := range hints {
+		at := At{part: hint, of: h.Key, as: h.As, row: chosen}
+		if h.As == any(filters{}) {
+			at = At{part: input}
+		}
+		labels = append(labels,
+			draw.Label{Text: before(start && i == 0), Style: muted},
+			draw.Label{Text: h.Says, Style: style, Target: at})
+		if does := h.does(); does.String() != "" {
+			labels = append(labels, draw.Label{Text: does, Style: muted, Target: at})
+		}
+	}
+	return labels
 }
 
 // drawHandle draws what the upper edge of a sheet has to be pressed, and gives
@@ -454,11 +594,15 @@ func (b *Box) drawHandle(s Screen, r Rect, edge draw.Style, l *draw.Line) draw.P
 // Cursor is where the terminal's cursor is to be, when something can be written.
 func (b *Box) Cursor(s Screen) (x, y int, ok bool) {
 	r := b.Rect(s)
-	if !b.writes(s) || r.H < 3 || r.W < inputLead+3 {
+	if !b.seen(s) || r.H < 3 || r.W < inputLead+3 {
 		return 0, 0, false
 	}
 	a := b.air(s)
-	return min(r.X+1+a.side+inputLead+b.field.Cursor(), r.X+r.W-2), min(r.Y+1+a.ends, r.Y+r.H-1), true
+	x, y = min(r.X+1+a.side+inputLead+b.field.Cursor(), r.X+r.W-2), min(r.Y+1+a.ends, r.Y+r.H-1)
+	if b.later(s) {
+		y = r.Y + r.H - 2 - a.ends
+	}
+	return x, y, true
 }
 
 // Insert writes what was typed or pasted.
@@ -492,7 +636,7 @@ func Moves(name string) bool {
 // Key does what a key does, by its name and by what it writes. It reports whether
 // the popup is to be closed.
 func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
-	_, _, canWrite := b.input()
+	canWrite := b.Writes(s)
 	at := b.Choice.Row()
 	switch {
 	case canWrite && writes != "": // what an input method writes can be the name of a key
@@ -500,8 +644,12 @@ func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
 		return nil, false
 	case name == "esc":
 		return nil, !b.back(s)
+	case name == "":
+		return nil, false // letters, and nowhere to write them
 	case name == "enter":
-		b.writing = false
+		if s.narrow() {
+			b.writing = false
+		}
 		if at >= 0 && b.room(s, b.Rect(s)) > 0 { // nobody means a row that is not seen
 			cmd = b.of.Enter(at)
 		}
@@ -532,10 +680,18 @@ func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
 		return nil, false
 	}
 	if canWrite {
+		if b.later(s) {
+			b.writing = true // the line stays when the last letter goes
+		}
 		b.edit(func() { b.field.Key(name) })
 		return nil, false
 	}
-	switch action, _ := s.Keys.Lookup(name); action {
+	action, _ := s.Keys.Lookup(name)
+	switch action {
+	case keymap.Search:
+		if _, _, ok := b.input(); ok && b.later(s) {
+			b.writing = true
+		}
 	case keymap.Down:
 		b.Choice.Move(b.of, 1)
 	case keymap.Up:
@@ -564,7 +720,27 @@ func (b *Box) back(s Screen) bool {
 		b.writing = false
 		return true
 	}
+	if b.later(s) && b.Writes(s) {
+		b.unwrite()
+		return true
+	}
 	return false
+}
+
+// unwrite puts the line away with all that is written, and leaves the choice at
+// what it is.
+func (b *Box) unwrite() {
+	b.writing = false
+	if b.field.Text() == "" {
+		return
+	}
+	b.field = field.New(inputLimit)
+	b.of.(Writer).Typed("") //nolint:errcheck // it has a field because it is one
+	if b.Choice.Row() < 0 {
+		b.Choice.First()
+		return
+	}
+	b.Choice.Sight.Choose()
 }
 
 // Press does what is pressed at column x of the screen.

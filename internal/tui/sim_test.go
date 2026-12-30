@@ -360,7 +360,7 @@ var steps = []step{
 		s.easel.letGo()
 		return ""
 	}},
-	{"lists", 4, false, keyOf("P", "f")},
+	{"lists", 4, false, keyOf("P", "ctrl+p", "f")},
 	{"outline", 3, false, keyOf("o")},
 	{"in a list", 14, false, func(s *sim) string {
 		if s.m.over == nil && !s.m.tree.focus {
@@ -369,6 +369,9 @@ var steps = []step{
 		s.mayGo()
 		if s.m.over != nil && s.m.over.kind == commandsPopup {
 			return keyOf("down", "up", "backspace", "esc")(s)
+		}
+		if !s.m.writing() && s.r.IntN(3) == 0 {
+			return keyOf("/", "j", "k", "backspace")(s)
 		}
 		return keyOf("down", "down", "up", "enter", "enter", "left", "right", "right", "backspace", "esc", "ctrl+o", "ctrl+x")(s)
 	}},
@@ -398,6 +401,9 @@ var steps = []step{
 		if s.r.IntN(4) == 0 {
 			s.send(tea.PasteMsg{Content: "n\x1b[2J"})
 			return "paste"
+		}
+		if !s.m.writing() {
+			s.keyNow("/") // else they are keys, or nothing
 		}
 		return keyOf("n", "e", "m", "1", ".")(s)
 	}},
