@@ -1,0 +1,329 @@
+== Files
+	a40
+╭─ Files ────────━━━━━───────────── × ─╮	b2c1d5c1b8c5b13c3b2
+│ ›  Filter by name or heading   28/28 │	b1e3f26c2f7b1
+├──────────────────────────────────────┤	b40
+│ • k/a.md             The start       ┃	b1g1h2i6g13j9g7f1
+│                                      ┃	b1g38f1
+│ ⏎ open   ^O open all                 │	b1c1d1f5c3d2f9c17b1
+╰──────────────────────────────────────╯	b40
+== Files, written
+	a40
+╭─ Files ────────━━━━━───────────── × ─╮	b2c1d5c1b8c5b13c3b2
+│ › e                            27/28 │	b1e3c28f7b1
+├──────────────────────────────────────┤	b40
+│─ Open 4 ─────────────  Close others ─┃	b3f7b13c1k14b1f1
+│                                      ┃	b1c38f1
+│ ● changed.md         Changed         │	b1g1l2g5m1g13j7g9b1
+│                                      │	b1g38b1
+│ ⏎ open   ^O open these               │	b1c1d1f5c3d2f11c15b1
+│ ^X close others                      │	b1c1d2f13c22b1
+╰──────────────────────────────────────╯	b40
+== Files, put away
+	a40
+╭─ Files ────────━━━━━───────────── × ─╮	b2c1d5c1b8c5b13c3b2
+│ ›  Filter by name or heading   28/28 │	b1e3f26c2f7b1
+├──────────────────────────────────────┤	b40
+│ • k/a.md             The start       ┃	b1g1h2i6g13j9g7f1
+│                                      ┃	b1g38f1
+│ ⏎ open   ^O open all                 │	b1c1d1f5c3d2f9c17b1
+╰──────────────────────────────────────╯	b40
+== Files, in full
+	a40
+╭─ Files ────────━━━━━───────────── × ─╮	b2c1d5c1b8c5b13c3b2
+│ ›  Filter by name or heading   28/28 │	b1e3f26c2f7b1
+├──────────────────────────────────────┤	b40
+│─ Open 5 ─────────────  Close others ─┃	b3f7b13c1k14b1f1
+│                                      ┃	b1c38f1
+│ • k/a.md             The start       │	b1g1h2i6g13j9g7b1
+│                                      │	b1g38b1
+│ ⏎ open   ^O open all                 │	b1c1d1f5c3d2f9c17b1
+│ ^X close others                      │	b1c1d2f13c22b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729
+f 808080 on 252729
+g none on 3b3d3f
+h 000080 on 3b3d3f
+i none on 3b3d3f bold
+j 808080 on 3b3d3f
+k none on 383a3b bold
+l 808000 on 3b3d3f
+m 000080 on 3b3d3f bold underline
+
+== k/
+	a40
+╭─ k/ ───────────━━━━━───────────── × ─╮	b2c1d2c1b11c5b13c3b2
+│ • a.md                               ┃	b1e1f2g4e31h1
+│                                      ┃	b1e38h1
+│ ● changed.md                         │	b1c1i2c35b1
+│                                      │	b1c38b1
+│ ⏎ open   h l fold unfold   P by name │	b1c1d1h5c3d3h12c3d1h8c1b1
+╰──────────────────────────────────────╯	b40
+== k/, in full
+	a40
+╭─ k/ ───────────━━━━━───────────── × ─╮	b2c1d2c1b11c5b13c3b2
+│ ● changed.md                         │	b1c1i2c35b1
+│                                      ┃	b1c38h1
+│   file-1.md                          ┃	b1e3j9e26h1
+│                                      ┃	b1e38h1
+│   ⋯ 22 more                          │	b1c1h11c26b1
+│                                      │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ open   h l fold unfold   P by name │	b1c1d1h5c3d3h12c3d1h8c1b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f
+f 000080 on 3b3d3f
+g 000080 on 3b3d3f bold
+h 808080 on 252729
+i 808000 on 252729
+j 808080 on 3b3d3f
+
+== Settings
+	a40
+╭─ Settings ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
+│  Files                               ┃	b1e7c31f1
+│   files.view                ‹ tabs › ┃	b1g3h10g15i3g4i3f1
+│ 1 setting not saved                  │	b1j20c18b1
+│ s save   r revert   p sample         │	b1c1d1f5c3d1f7c3d1f7c9b1
+│ e edit file                          │	b1c1d1f10c26b1
+╰──────────────────────────────────────╯	b40
+== Settings, in full
+	a40
+╭─ Settings ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
+│  Tabs                                │	b1e6c32b1
+│   tabs.underline             ‹ row › ┃	b1g3h14g12i3g3i3f1
+│   tabs.underline_style  ‹ attached › ┃	b1c24f3c8f4
+│   tabs.fill                   ‹ on › │	b1c30f3c2f3b1
+│   tabs.sort                 ‹ none › │	b1c28f3c4f3b1
+│ 1 setting not saved                  │	b1j20c18b1
+│ s save   r revert   p sample         │	b1c1d1f5c3d1f7c3d1f7c9b1
+│ e edit file                          │	b1c1d1f10c26b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 808080 on 252729 bold
+f 808080 on 252729
+g none on 3b3d3f
+h 000080 on 3b3d3f bold
+i 000080 on 3b3d3f
+j 808000 on 252729
+
+== Outline
+	a40
+╭─ Outline ──────━━━━━───────────── × ─╮	b2c1d7c1b6c5b13c3b2
+│ ›  Filter headings                   │	b1e3f16c19b1
+├──────────────────────────────────────┤	b40
+│ The start                            ┃	b1g1h9g28f1
+│                                      ┃	b1g38f1
+│ ⏎ go                                 │	b1c1d1f3c33b1
+╰──────────────────────────────────────╯	b40
+== Outline, written
+	a40
+╭─ Outline ──────━━━━━───────────── × ─╮	b2c1d7c1b6c5b13c3b2
+│ › e                                  │	b1e3c35b1
+├──────────────────────────────────────┤	b40
+│ The start                            ┃	b1g1h2i1h6g28f1
+│                                      ┃	b1g38f1
+│   見出し of a part that is long enou…│	b1c33j1c4b1
+│                                      │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ go                                 │	b1c1d1f3c33b1
+╰──────────────────────────────────────╯	b40
+== Outline, put away
+	a40
+╭─ Outline ──────━━━━━───────────── × ─╮	b2c1d7c1b6c5b13c3b2
+│ ›  Filter headings                   │	b1e3f16c19b1
+├──────────────────────────────────────┤	b40
+│ The start                            ┃	b1g1h9g28f1
+│                                      ┃	b1g38f1
+│ ⏎ go                                 │	b1c1d1f3c33b1
+╰──────────────────────────────────────╯	b40
+== Outline, in full
+	a40
+╭─ Outline ──────━━━━━───────────── × ─╮	b2c1d7c1b6c5b13c3b2
+│ ›  Filter headings                   │	b1e3f16c19b1
+├──────────────────────────────────────┤	b40
+│ The start                            ┃	b1g1h9g28f1
+│                                      ┃	b1g38f1
+│   見出し of a part that is long enou…│	b1c38b1
+│                                      │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ go                                 │	b1c1d1f3c33b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729
+f 808080 on 252729
+g none on 3b3d3f
+h 000080 on 3b3d3f bold
+i 000080 on 3b3d3f bold underline
+j 000080 on 252729 bold underline
+
+== Commands
+	a40
+╭─ Commands ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
+│ ›  Type to find a command            │	b1e3f23c12b1
+├──────────────────────────────────────┤	b40
+│ Down one line                    j ↓ ┃	b1g1h13g20i4f1
+│                                      ┃	b1g38f1
+│ ⏎ run                                │	b1c1d1f4c32b1
+╰──────────────────────────────────────╯	b40
+== Commands, written
+	a40
+╭─ Commands ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
+│ › e                                  │	b1e3c35b1
+├──────────────────────────────────────┤	b40
+│ Down one line                    j ↓ ┃	b1g1h7j1h5g20i4f1
+│                                      ┃	b1g38f1
+│ Up one line                      k ↑ │	b1c6k1c27f4b1
+│                                      │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ run                                │	b1c1d1f4c32b1
+╰──────────────────────────────────────╯	b40
+== Commands, put away
+	a40
+╭─ Commands ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
+│ ›  Type to find a command            │	b1e3f23c12b1
+├──────────────────────────────────────┤	b40
+│ Down one line                    j ↓ ┃	b1g1h13g20i4f1
+│                                      ┃	b1g38f1
+│ ⏎ run                                │	b1c1d1f4c32b1
+╰──────────────────────────────────────╯	b40
+== Commands, in full
+	a40
+╭─ Commands ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
+│ ›  Type to find a command            │	b1e3f23c12b1
+├──────────────────────────────────────┤	b40
+│ Down one line                    j ↓ ┃	b1g1h13g20i4f1
+│                                      ┃	b1g38f1
+│ Up one line                      k ↑ │	b1c34f4b1
+│                                      │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ run                                │	b1c1d1f4c32b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729
+f 808080 on 252729
+g none on 3b3d3f
+h none on 3b3d3f bold
+i 808080 on 3b3d3f
+j 000080 on 3b3d3f bold underline
+k 000080 on 252729 bold underline
+
+== What's new
+	a40
+╭─ What's new ───━━━━━───────────── × ─╮	b2c1d10c1b3c5b13c3b2
+│ v0.2.0  2027-01-28  installed        ┃	b1c1e6c2f10c2f9c8f1
+│   New Features                       ┃	b1c3d12c23f1
+│   • Add bookmarks #12                │	b1f5c14f3c16b1
+│   • Search Japanese text by typing   │	b1f5c33b1
+│ o open on GitHub   Esc close         │	b1c1d1f15c3d3f6c9b1
+╰──────────────────────────────────────╯	b40
+== What's new, in full
+	a40
+╭─ What's new ───━━━━━───────────── × ─╮	b2c1d10c1b3c5b13c3b2
+│   • Add bookmarks #12                │	b1f5c14f3c16b1
+│   • Search Japanese text by typing   ┃	b1f5c33f1
+│     romaji #15                       ┃	b1c12f3c23f1
+│   Bug fixes                          │	b1c3d9c26b1
+│   • Fix the colors after the system  │	b1f5c33b1
+│     turns dark #17                   │	b1c16f3c19b1
+│                                      │	b1c38b1
+│ o open on GitHub   Esc close         │	b1c1d1f15c3d3f6c9b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729 bold
+f 808080 on 252729
+
+== Bookmarks
+	a40
+╭─ Bookmarks ────━━━━━───────────── × ─╮	b2c1d9c1b4c5b13c3b2
+│ a.md                  見出し of a pa…┃	b1e23f15g1
+│                                      ┃	b1e38g1
+│ a.md                  見出し of a pa…│	b1c23g15b1
+│                                      │	b1c38b1
+│ ⏎ go   x remove                      │	b1c1d1g3c3d1g7c22b1
+╰──────────────────────────────────────╯	b40
+== Bookmarks, in full
+	a40
+╭─ Bookmarks ────━━━━━───────────── × ─╮	b2c1d9c1b4c5b13c3b2
+│ a.md                  見出し of a pa…│	b1c23g15b1
+│                                      ┃	b1c38g1
+│ a.md                  Deeper         ┃	b1e23f6e9g1
+│                                      │	b1e38b1
+│ a.md                  Deeper         │	b1c23g6c9b1
+│                                      │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ go   x remove                      │	b1c1d1g3c3d1g7c22b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f
+f 808080 on 3b3d3f
+g 808080 on 252729
+
+== Keys
+	a40
+╭─ Keys ─────────━━━━━───────────── × ─╮	b2c1d4c1b9c5b13c3b2
+│ teletext v0.2.0                      ┃	b1c38e1
+│                                      ┃	b1c38e1
+│ ▾ Touch                              │	b1e3f5c30b1
+│ w what's new   z unfold all          │	b1c1d1e11c3d1e11c10b1
+│ Esc close                            │	b1c1d3e6c28b1
+╰──────────────────────────────────────╯	b40
+== Keys, in full
+	a40
+╭─ Keys ─────────━━━━━───────────── × ─╮	b2c1d4c1b9c5b13c3b2
+│ ▾ Touch                              │	b1e3f5c30b1
+│   swipe             Scroll           ┃	b1c3f5c30e1
+│   press             Open a link, or  ┃	b1c3f5c30e1
+│                     fold a section   │	b1c38b1
+│   ‹ ›               Previous, next   │	b1c3f3c32b1
+│                     tab              │	b1c38b1
+│ w what's new   z unfold all          │	b1c1d1e11c3d1e11c10b1
+│ Esc close                            │	b1c1d3e6c28b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 808080 on 252729
+f 000080 on 252729 bold
+
+== the question
+	a40
+╭─ Open 23 files? ───────────────── × ─╮	b2c1d14c1b17c3b2
+│  Open 23 files                       │	b1e15f23b1
+│                                      │	b1f38b1
+│  Cancel                              │	b1c38b1
+│                                      │	b1c38b1
+│ ⏎ choose   Esc back                  │	b1c1d1g7c3d3g5c18b1
+╰──────────────────────────────────────╯	b40
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f bold
+f none on 3b3d3f
+g 808080 on 252729
+

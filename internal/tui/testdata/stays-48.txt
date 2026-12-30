@@ -1,0 +1,811 @@
+== Files
+	a48
+╭─ Files ────────────━━━━━───────────────── × ─╮	b2c1d5c1b12c5b17c3b2
+│ ›  Filter by name or heading           28/28 │	b1e3f26c10f7b1
+├──────────────────────────────────────────────┤	b48
+│─ Open 5 ─────────────────────  Close others ─┃	b3f7b21c1g14b1f1
+│                                              ┃	b1c46f1
+│ • k/a.md             The start               │	b1h1i2j6h13k9h15b1
+│                                              │	b1h46b1
+│ ● changed.md         Changed                 │	b1c1l2c19f7c17b1
+│                                              │	b1c46b1
+│   gone.md            Gone                    │	b1c3m7c12f4c20b1
+│                                              │	b1c46b1
+│   shut.md            Shut                    │	b1c3n7c12f4c20b1
+│                                              │	b1c46b1
+│   more/a.md          Another of the name     │	b1c22f19c5b1
+│                                              │	b1c46b1
+│ ⏎ open   ^O open all   ^X close others       │	b1c1d1f5c3d2f9c3d2f13c7b1
+╰──────────────────────────────────────────────╯	b48
+== Files, two down
+	a48
+╭─ Files ────────────━━━━━───────────────── × ─╮	b2c1d5c1b12c5b17c3b2
+│ ›  Filter by name or heading           28/28 │	b1e3f26c10f7b1
+├──────────────────────────────────────────────┤	b48
+│─ Open 5 ─────────────────────  Close others ─┃	b3f7b21c1g14b1f1
+│                                              ┃	b1c46f1
+│ • k/a.md             The start               │	b1c1e2d6c13f9c15b1
+│                                              │	b1c46b1
+│ ● changed.md         Changed                 │	b1c1l2c19f7c17b1
+│                                              │	b1c46b1
+│   gone.md            Gone                    │	b1h3o7h12k4h20b1
+│                                              │	b1h46b1
+│   shut.md            Shut                    │	b1c3n7c12f4c20b1
+│                                              │	b1c46b1
+│   more/a.md          Another of the name     │	b1c22f19c5b1
+│                                              │	b1c46b1
+│ ⏎ open   ^O open all   ^X close others       │	b1c1d1f5c3d2f9c3d2f13c7b1
+╰──────────────────────────────────────────────╯	b48
+== Files, written
+	a48
+╭─ Files ────────────━━━━━───────────────── × ─╮	b2c1d5c1b12c5b17c3b2
+│ › e                                    27/28 │	b1e3c36f7b1
+├──────────────────────────────────────────────┤	b48
+│─ Open 4 ─────────────────────  Close others ─┃	b3f7b21c1g14b1f1
+│                                              ┃	b1c46f1
+│ ● changed.md         Changed                 ┃	b1h1p2h5q1h13k7h17f1
+│                                              ┃	b1h46f1
+│   gone.md            Gone                    ┃	b1c3m3r1m3c12f4c20f1
+│                                              ┃	b1c46f1
+│ • k/a.md             The start               ┃	b1c1e2d6c13f2s1f6c15f1
+│                                              ┃	b1c46f1
+│   more/a.md          Another of the name     │	b1c22f5s1f13c5b1
+│                                              │	b1c46b1
+│─ Not open  k/ ──────────────  Open these 23 ─│	b3f13b14c1g15b2
+│                                              │	b1c46b1
+│   file-1.md          File 1                  │	b1c3f3s1f5c10t6c18b1
+│                                              │	b1c46b1
+│   file-2.md          File 2                  │	b1c3f3s1f5c10t6c18b1
+│                                              │	b1c46b1
+│   file-3.md          File 3                  │	b1c3f3s1f5c10t6c18b1
+│                                              │	b1c46b1
+│   file-4.md          File 4                  │	b1c3f3s1f5c10t6c18b1
+│                                              │	b1c46b1
+│   file-5.md          File 5                  │	b1c3f3s1f5c10t6c18b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   ^O open these   ^X close others     │	b1c1d1f5c3d2f11c3d2f13c5b1
+╰──────────────────────────────────────────────╯	b48
+== Files, put away
+	a48
+╭─ Files ────────────━━━━━───────────────── × ─╮	b2c1d5c1b12c5b17c3b2
+│ ›  Filter by name or heading           28/28 │	b1e3f26c10f7b1
+├──────────────────────────────────────────────┤	b48
+│─ Open 5 ─────────────────────  Close others ─┃	b3f7b21c1g14b1f1
+│                                              ┃	b1c46f1
+│ • k/a.md             The start               │	b1h1i2j6h13k9h15b1
+│                                              │	b1h46b1
+│ ● changed.md         Changed                 │	b1c1l2c19f7c17b1
+│                                              │	b1c46b1
+│   gone.md            Gone                    │	b1c3m7c12f4c20b1
+│                                              │	b1c46b1
+│   shut.md            Shut                    │	b1c3n7c12f4c20b1
+│                                              │	b1c46b1
+│   more/a.md          Another of the name     │	b1c22f19c5b1
+│                                              │	b1c46b1
+│ ⏎ open   ^O open all   ^X close others       │	b1c1d1f5c3d2f9c3d2f13c7b1
+╰──────────────────────────────────────────────╯	b48
+== Files, in full
+	a48
+╭─ Files ────────────━━━━━───────────────── × ─╮	b2c1d5c1b12c5b17c3b2
+│ ›  Filter by name or heading           28/28 │	b1e3f26c10f7b1
+├──────────────────────────────────────────────┤	b48
+│─ Open 5 ─────────────────────  Close others ─┃	b3f7b21c1g14b1f1
+│                                              ┃	b1c46f1
+│ • k/a.md             The start               ┃	b1h1i2j6h13k9h15f1
+│                                              ┃	b1h46f1
+│ ● changed.md         Changed                 ┃	b1c1l2c19f7c17f1
+│                                              ┃	b1c46f1
+│   gone.md            Gone                    ┃	b1c3m7c12f4c20f1
+│                                              ┃	b1c46f1
+│   shut.md            Shut                    │	b1c3n7c12f4c20b1
+│                                              │	b1c46b1
+│   more/a.md          Another of the name     │	b1c22f19c5b1
+│                                              │	b1c46b1
+│─ Not open  k/ ────────────────  Open all 23 ─│	b3f13b16c1g13b2
+│                                              │	b1c46b1
+│   file-1.md          File 1                  │	b1c3f9c10t6c18b1
+│                                              │	b1c46b1
+│   file-2.md          File 2                  │	b1c3f9c10t6c18b1
+│                                              │	b1c46b1
+│   file-3.md          File 3                  │	b1c3f9c10t6c18b1
+│                                              │	b1c46b1
+│   file-4.md          File 4                  │	b1c3f9c10t6c18b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   ^O open all   ^X close others       │	b1c1d1f5c3d2f9c3d2f13c7b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729
+f 808080 on 252729
+g none on 383a3b bold
+h none on 3b3d3f
+i 000080 on 3b3d3f
+j none on 3b3d3f bold
+k 808080 on 3b3d3f
+l 808000 on 252729
+m 800000 on 252729 strike
+n 800000 on 252729
+o 800000 on 3b3d3f strike
+p 808000 on 3b3d3f
+q 000080 on 3b3d3f bold underline
+r 000080 on 252729 bold underline strike
+s 000080 on 252729 bold underline
+t 686b6b on 252729
+
+== k/
+	a48
+╭─ k/ ───────────────━━━━━───────────────── × ─╮	b2c1d2c1b15c5b17c3b2
+│ • a.md                                       │	b1e1f2g4e39b1
+│                                              │	b1e46b1
+│ ● changed.md                                 │	b1c1h2c43b1
+│                                              │	b1c46b1
+│   file-1.md                                  │	b1c3i9c34b1
+│                                              │	b1c46b1
+│   ⋯ 22 more                                  │	b1c1i11c34b1
+│                                              │	b1c46b1
+│ • gone.md                                    │	b1c1j2k7c36b1
+│                                              │	b1c46b1
+│ • shut.md                                    │	b1c1j2l7c36b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   h l fold unfold   P by name         │	b1c1d1i5c3d3i12c3d1i8c9b1
+╰──────────────────────────────────────────────╯	b48
+== k/, two down
+	a48
+╭─ k/ ───────────────━━━━━───────────────── × ─╮	b2c1d2c1b15c5b17c3b2
+│ • a.md                                       │	b1c1j2m4c39b1
+│                                              │	b1c46b1
+│ ● changed.md                                 │	b1c1h2c43b1
+│                                              │	b1c46b1
+│   file-1.md                                  │	b1e3n9e34b1
+│                                              │	b1e46b1
+│   ⋯ 22 more                                  │	b1c1i11c34b1
+│                                              │	b1c46b1
+│ • gone.md                                    │	b1c1j2k7c36b1
+│                                              │	b1c46b1
+│ • shut.md                                    │	b1c1j2l7c36b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   h l fold unfold   P by name         │	b1c1d1i5c3d3i12c3d1i8c9b1
+╰──────────────────────────────────────────────╯	b48
+== k/, in full
+	a48
+╭─ k/ ───────────────━━━━━───────────────── × ─╮	b2c1d2c1b15c5b17c3b2
+│ • a.md                                       │	b1c1j2m4c39b1
+│                                              │	b1c46b1
+│ ● changed.md                                 │	b1c1h2c43b1
+│                                              │	b1c46b1
+│   file-1.md                                  │	b1e3n9e34b1
+│                                              │	b1e46b1
+│   ⋯ 22 more                                  │	b1c1i11c34b1
+│                                              │	b1c46b1
+│ • gone.md                                    │	b1c1j2k7c36b1
+│                                              │	b1c46b1
+│ • shut.md                                    │	b1c1j2l7c36b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   h l fold unfold   P by name         │	b1c1d1i5c3d3i12c3d1i8c9b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f
+f 000080 on 3b3d3f
+g 000080 on 3b3d3f bold
+h 808000 on 252729
+i 808080 on 252729
+j 000080 on 252729
+k 800000 on 252729 strike
+l 800000 on 252729
+m 000080 on 252729 bold
+n 808080 on 3b3d3f
+
+== Settings
+	a48
+╭─ Settings ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│  Files                                       ┃	b1e7c39f1
+│   files.view                        ‹ tabs › ┃	b1g3h10g23i3g4i3f1
+│   files.open_in                  ‹ new_tab › ┃	b1c33f3c7f4
+│  Tabs                                        ┃	b1e6c40f1
+│   tabs.underline                     ‹ row › ┃	b1c37f3c3f4
+│   tabs.underline_style          ‹ attached › │	b1c32f3c8f3b1
+│   tabs.fill                           ‹ on › │	b1c38f3c2f3b1
+│   tabs.sort                         ‹ none › │	b1c36f3c4f3b1
+│ ● tabs.show                         ‹ auto › │	b1j3c33f3c4f3b1
+│  Theme                                       │	b1e7c39b1
+│   theme.mode                        ‹ auto › │	b1c36f3c4f3b1
+│   theme.dark                    ‹ terminal › │	b1c32f3c8f3b1
+│   theme.light                   ‹ terminal › │	b1c32f3c8f3b1
+│ 1 setting not saved                          │	b1j20c26b1
+│ s save   r revert   p sample   e edit file   │	b1c1d1f5c3d1f7c3d1f7c3d1f10c3b1
+╰──────────────────────────────────────────────╯	b48
+== Settings, two down
+	a48
+╭─ Settings ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│  Files                                       ┃	b1e7c39f1
+│   files.view                        ‹ tabs › ┃	b1c36f3c4f4
+│   files.open_in                  ‹ new_tab › ┃	b1c33f3c7f4
+│  Tabs                                        ┃	b1e6c40f1
+│   tabs.underline                     ‹ row › ┃	b1g3h14g20i3g3i3f1
+│   tabs.underline_style          ‹ attached › │	b1c32f3c8f3b1
+│   tabs.fill                           ‹ on › │	b1c38f3c2f3b1
+│   tabs.sort                         ‹ none › │	b1c36f3c4f3b1
+│ ● tabs.show                         ‹ auto › │	b1j3c33f3c4f3b1
+│  Theme                                       │	b1e7c39b1
+│   theme.mode                        ‹ auto › │	b1c36f3c4f3b1
+│   theme.dark                    ‹ terminal › │	b1c32f3c8f3b1
+│   theme.light                   ‹ terminal › │	b1c32f3c8f3b1
+│ 1 setting not saved                          │	b1j20c26b1
+│ s save   r revert   p sample   e edit file   │	b1c1d1f5c3d1f7c3d1f7c3d1f10c3b1
+╰──────────────────────────────────────────────╯	b48
+== Settings, in full
+	a48
+╭─ Settings ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│  Files                                       ┃	b1e7c39f1
+│   files.view                        ‹ tabs › ┃	b1c36f3c4f4
+│   files.open_in                  ‹ new_tab › ┃	b1c33f3c7f4
+│  Tabs                                        ┃	b1e6c40f1
+│   tabs.underline                     ‹ row › ┃	b1g3h14g20i3g3i3f1
+│   tabs.underline_style          ‹ attached › ┃	b1c32f3c8f4
+│   tabs.fill                           ‹ on › ┃	b1c38f3c2f4
+│   tabs.sort                         ‹ none › ┃	b1c36f3c4f4
+│ ● tabs.show                         ‹ auto › ┃	b1j3c33f3c4f4
+│  Theme                                       ┃	b1e7c39f1
+│   theme.mode                        ‹ auto › ┃	b1c36f3c4f4
+│   theme.dark                    ‹ terminal › ┃	b1c32f3c8f4
+│   theme.light                   ‹ terminal › ┃	b1c32f3c8f4
+│  Text                                        ┃	b1e6c40f1
+│   text.width                         ‹ 100 › ┃	b1c37f3c3f4
+│   text.align                      ‹ center › ┃	b1c34f3c6f4
+│   text.spacing                    ‹ normal › ┃	b1c34f3c6f4
+│   text.headings                ‹ underline › │	b1c31f3c9f3b1
+│   text.urls                          ‹ off › │	b1c37f3c3f3b1
+│   front_matter                    ‹ folded › │	b1c34f3c6f3b1
+│   details.start                     ‹ auto › │	b1c36f3c4f3b1
+│  Blocks                                      │	b1e8c38b1
+│   code.frame                         ‹ bar › │	b1c37f3c3f3b1
+│   code.numbers                       ‹ off › │	b1c37f3c3f3b1
+│ 1 setting not saved                          │	b1j20c26b1
+│ s save   r revert   p sample   e edit file   │	b1c1d1f5c3d1f7c3d1f7c3d1f10c3b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 808080 on 252729 bold
+f 808080 on 252729
+g none on 3b3d3f
+h 000080 on 3b3d3f bold
+i 000080 on 3b3d3f
+j 808000 on 252729
+
+== Outline
+	a48
+╭─ Outline ──────────━━━━━───────────────── × ─╮	b2c1d7c1b10c5b17c3b2
+│ ›  Filter headings                           │	b1e3f16c27b1
+├──────────────────────────────────────────────┤	b48
+│ The start                                    ┃	b1g1h9g36f1
+│                                              ┃	b1g46f1
+│   見出し of a part that is long enough to be…┃	b1c46f1
+│                                              ┃	b1c46f1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ go                                         │	b1c1d1f3c41b1
+╰──────────────────────────────────────────────╯	b48
+== Outline, two down
+	a48
+╭─ Outline ──────────━━━━━───────────────── × ─╮	b2c1d7c1b10c5b17c3b2
+│ ›  Filter headings                           │	b1e3f16c27b1
+├──────────────────────────────────────────────┤	b48
+│ The start                                    ┃	b1c1i9c36f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…┃	b1c46f1
+│                                              ┃	b1c46f1
+│     Deeper                                   │	b1g46b1
+│                                              │	b1g46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ go                                         │	b1c1d1f3c41b1
+╰──────────────────────────────────────────────╯	b48
+== Outline, written
+	a48
+╭─ Outline ──────────━━━━━───────────────── × ─╮	b2c1d7c1b10c5b17c3b2
+│ › e                                          │	b1e3c43b1
+├──────────────────────────────────────────────┤	b48
+│ The start                                    ┃	b1g1h2j1h6g36f1
+│                                              ┃	b1g46f1
+│   見出し of a part that is long enough to be…┃	b1c33k1c12f1
+│                                              ┃	b1c46f1
+│     Deeper                                   ┃	b1c6k1c39f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…┃	b1c33k1c12f1
+│                                              ┃	b1c46f1
+│     Deeper                                   ┃	b1c6k1c39f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…┃	b1c33k1c12f1
+│                                              ┃	b1c46f1
+│     Deeper                                   ┃	b1c6k1c39f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…│	b1c33k1c12b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c6k1c39b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c33k1c12b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c6k1c39b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ go                                         │	b1c1d1f3c41b1
+╰──────────────────────────────────────────────╯	b48
+== Outline, put away
+	a48
+╭─ Outline ──────────━━━━━───────────────── × ─╮	b2c1d7c1b10c5b17c3b2
+│ ›  Filter headings                           │	b1e3f16c27b1
+├──────────────────────────────────────────────┤	b48
+│ The start                                    ┃	b1g1h9g36f1
+│                                              ┃	b1g46f1
+│   見出し of a part that is long enough to be…┃	b1c46f1
+│                                              ┃	b1c46f1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ go                                         │	b1c1d1f3c41b1
+╰──────────────────────────────────────────────╯	b48
+== Outline, in full
+	a48
+╭─ Outline ──────────━━━━━───────────────── × ─╮	b2c1d7c1b10c5b17c3b2
+│ ›  Filter headings                           │	b1e3f16c27b1
+├──────────────────────────────────────────────┤	b48
+│ The start                                    ┃	b1g1h9g36f1
+│                                              ┃	b1g46f1
+│   見出し of a part that is long enough to be…┃	b1c46f1
+│                                              ┃	b1c46f1
+│     Deeper                                   ┃	b1c46f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…┃	b1c46f1
+│                                              ┃	b1c46f1
+│     Deeper                                   ┃	b1c46f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…┃	b1c46f1
+│                                              ┃	b1c46f1
+│     Deeper                                   ┃	b1c46f1
+│                                              ┃	b1c46f1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│   見出し of a part that is long enough to be…│	b1c46b1
+│                                              │	b1c46b1
+│     Deeper                                   │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ go                                         │	b1c1d1f3c41b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729
+f 808080 on 252729
+g none on 3b3d3f
+h 000080 on 3b3d3f bold
+i 000080 on 252729 bold
+j 000080 on 3b3d3f bold underline
+k 000080 on 252729 bold underline
+
+== Commands
+	a48
+╭─ Commands ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│ ›  Type to find a command                    │	b1e3f23c20b1
+├──────────────────────────────────────────────┤	b48
+│ Down one line                            j ↓ ┃	b1g1h13g28i4f1
+│                                              ┃	b1g46f1
+│ Up one line                              k ↑ │	b1c42f4b1
+│                                              │	b1c46b1
+│ Down one page                     Space PgDn │	b1c35f11b1
+│                                              │	b1c46b1
+│ Up one page                           b PgUp │	b1c39f7b1
+│                                              │	b1c46b1
+│ Scroll code left                         h ← │	b1c42f4b1
+│                                              │	b1c46b1
+│ Scroll code right                        l → │	b1c42f4b1
+│                                              │	b1c46b1
+│ ⏎ run                                        │	b1c1d1f4c40b1
+╰──────────────────────────────────────────────╯	b48
+== Commands, two down
+	a48
+╭─ Commands ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│ ›  Type to find a command                    │	b1e3f23c20b1
+├──────────────────────────────────────────────┤	b48
+│ Down one line                            j ↓ ┃	b1c42f5
+│                                              ┃	b1c46f1
+│ Up one line                              k ↑ │	b1c42f4b1
+│                                              │	b1c46b1
+│ Down one page                     Space PgDn │	b1g1h13g21i11b1
+│                                              │	b1g46b1
+│ Up one page                           b PgUp │	b1c39f7b1
+│                                              │	b1c46b1
+│ Scroll code left                         h ← │	b1c42f4b1
+│                                              │	b1c46b1
+│ Scroll code right                        l → │	b1c42f4b1
+│                                              │	b1c46b1
+│ ⏎ run                                        │	b1c1d1f4c40b1
+╰──────────────────────────────────────────────╯	b48
+== Commands, written
+	a48
+╭─ Commands ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│ › e                                          │	b1e3c43b1
+├──────────────────────────────────────────────┤	b48
+│ Down one line                            j ↓ ┃	b1g1h7j1h5g28i4f1
+│                                              ┃	b1g46f1
+│ Up one line                              k ↑ ┃	b1c6k1c35f5
+│                                              ┃	b1c46f1
+│ Down one page                     Space PgDn ┃	b1c8k1c26f12
+│                                              ┃	b1c46f1
+│ Up one page                           b PgUp ┃	b1c6k1c32f8
+│                                              │	b1c46b1
+│ Scroll code left                         h ← │	b1c11k1c30f4b1
+│                                              │	b1c46b1
+│ Scroll code right                        l → │	b1c11k1c30f4b1
+│                                              │	b1c46b1
+│ Go to the top                         g Home │	b1c9k1c29f7b1
+│                                              │	b1c46b1
+│ Go to the end                          G End │	b1c9k1c30f6b1
+│                                              │	b1c46b1
+│ Next heading                               ] │	b1c2k1c41f2b1
+│                                              │	b1c46b1
+│ Previous heading                           [ │	b1c3k1c40f2b1
+│                                              │	b1c46b1
+│ Find a file by name                     P ^p │	b1c11k1c29f5b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ run                                        │	b1c1d1f4c40b1
+╰──────────────────────────────────────────────╯	b48
+== Commands, put away
+	a48
+╭─ Commands ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│ ›  Type to find a command                    │	b1e3f23c20b1
+├──────────────────────────────────────────────┤	b48
+│ Down one line                            j ↓ ┃	b1g1h13g28i4f1
+│                                              ┃	b1g46f1
+│ Up one line                              k ↑ │	b1c42f4b1
+│                                              │	b1c46b1
+│ Down one page                     Space PgDn │	b1c35f11b1
+│                                              │	b1c46b1
+│ Up one page                           b PgUp │	b1c39f7b1
+│                                              │	b1c46b1
+│ Scroll code left                         h ← │	b1c42f4b1
+│                                              │	b1c46b1
+│ Scroll code right                        l → │	b1c42f4b1
+│                                              │	b1c46b1
+│ ⏎ run                                        │	b1c1d1f4c40b1
+╰──────────────────────────────────────────────╯	b48
+== Commands, in full
+	a48
+╭─ Commands ─────────━━━━━───────────────── × ─╮	b2c1d8c1b9c5b17c3b2
+│ ›  Type to find a command                    │	b1e3f23c20b1
+├──────────────────────────────────────────────┤	b48
+│ Down one line                            j ↓ ┃	b1g1h13g28i4f1
+│                                              ┃	b1g46f1
+│ Up one line                              k ↑ ┃	b1c42f5
+│                                              ┃	b1c46f1
+│ Down one page                     Space PgDn ┃	b1c35f12
+│                                              ┃	b1c46f1
+│ Up one page                           b PgUp │	b1c39f7b1
+│                                              │	b1c46b1
+│ Scroll code left                         h ← │	b1c42f4b1
+│                                              │	b1c46b1
+│ Scroll code right                        l → │	b1c42f4b1
+│                                              │	b1c46b1
+│ Go to the top                         g Home │	b1c39f7b1
+│                                              │	b1c46b1
+│ Go to the end                          G End │	b1c40f6b1
+│                                              │	b1c46b1
+│ Next heading                               ] │	b1c44f2b1
+│                                              │	b1c46b1
+│ Previous heading                           [ │	b1c44f2b1
+│                                              │	b1c46b1
+│ Find a file by name                     P ^p │	b1c41f5b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ run                                        │	b1c1d1f4c40b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729
+f 808080 on 252729
+g none on 3b3d3f
+h none on 3b3d3f bold
+i 808080 on 3b3d3f
+j 000080 on 3b3d3f bold underline
+k 000080 on 252729 bold underline
+
+== What's new
+	a48
+╭─ What's new ───────━━━━━───────────────── × ─╮	b2c1d10c1b7c5b17c3b2
+│ v0.2.0  2027-01-28  installed                ┃	b1c1e6c2f10c2f9c16f1
+│   New Features                               ┃	b1c3d12c31f1
+│   • Add bookmarks #12                        ┃	b1f5c14f3c24f1
+│   • Search Japanese text by typing romaji    ┃	b1f5c41f1
+│     #15                                      ┃	b1c5f3c38f1
+│   Bug fixes                                  ┃	b1c3d9c34f1
+│   • Fix the colors after the system turns    ┃	b1f5c41f1
+│     dark #17                                 ┃	b1c10f3c33f1
+│                                              ┃	b1c46f1
+│ v0.1.0  2027-01-10                           │	b1c1e6c2f10c27b1
+│   The first release of teletext: read        │	b1c46b1
+│   Markdown in the terminal, with its         │	b1c46b1
+│   diagrams, math and images drawn in place.  │	b1c46b1
+│   Reading                                    │	b1c3d7c36b1
+│ o open on GitHub   Esc close                 │	b1c1d1f15c3d3f6c17b1
+╰──────────────────────────────────────────────╯	b48
+== What's new, two down
+	a48
+╭─ What's new ───────━━━━━───────────────── × ─╮	b2c1d10c1b7c5b17c3b2
+│   • Add bookmarks #12                        │	b1f5c14f3c24b1
+│   • Search Japanese text by typing romaji    ┃	b1f5c41f1
+│     #15                                      ┃	b1c5f3c38f1
+│   Bug fixes                                  ┃	b1c3d9c34f1
+│   • Fix the colors after the system turns    ┃	b1f5c41f1
+│     dark #17                                 ┃	b1c10f3c33f1
+│                                              ┃	b1c46f1
+│ v0.1.0  2027-01-10                           ┃	b1c1e6c2f10c27f1
+│   The first release of teletext: read        ┃	b1c46f1
+│   Markdown in the terminal, with its         ┃	b1c46f1
+│   diagrams, math and images drawn in place.  │	b1c46b1
+│   Reading                                    │	b1c3d7c36b1
+│   • GitHub's Markdown, with alerts, details  │	b1f5c41b1
+│     and tables                               │	b1c46b1
+│ o open on GitHub   Esc close                 │	b1c1d1f15c3d3f6c17b1
+╰──────────────────────────────────────────────╯	b48
+== What's new, in full
+	a48
+╭─ What's new ───────━━━━━───────────────── × ─╮	b2c1d10c1b7c5b17c3b2
+│ v0.2.0  2027-01-28  installed                │	b1c1e6c2f10c2f9c16b1
+│   New Features                               │	b1c3d12c31b1
+│   • Add bookmarks #12                        │	b1f5c14f3c24b1
+│   • Search Japanese text by typing romaji    │	b1f5c41b1
+│     #15                                      │	b1c5f3c38b1
+│   Bug fixes                                  │	b1c3d9c34b1
+│   • Fix the colors after the system turns    │	b1f5c41b1
+│     dark #17                                 │	b1c10f3c33b1
+│                                              │	b1c46b1
+│ v0.1.0  2027-01-10                           │	b1c1e6c2f10c27b1
+│   The first release of teletext: read        │	b1c46b1
+│   Markdown in the terminal, with its         │	b1c46b1
+│   diagrams, math and images drawn in place.  │	b1c46b1
+│   Reading                                    │	b1c3d7c36b1
+│   • GitHub's Markdown, with alerts, details  │	b1f5c41b1
+│     and tables                               │	b1c46b1
+│   • Files that are read again when they      │	b1f5c41b1
+│     change, at the place you were reading    │	b1c46b1
+│   Files                                      │	b1c3d5c38b1
+│   • One tab per file, a tree, and a list to  │	b1f5c41b1
+│     filter by name or heading                │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ o open on GitHub   Esc close                 │	b1c1d1f15c3d3f6c17b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 000080 on 252729 bold
+f 808080 on 252729
+
+== Bookmarks
+	a48
+╭─ Bookmarks ────────━━━━━───────────────── × ─╮	b2c1d9c1b8c5b17c3b2
+│ a.md                  見出し of a part that …┃	b1e23f23g1
+│                                              ┃	b1e46g1
+│ a.md                  見出し of a part that …┃	b1c23g24
+│                                              ┃	b1c46g1
+│ a.md                  Deeper                 ┃	b1c23g6c17g1
+│                                              ┃	b1c46g1
+│ a.md                  Deeper                 ┃	b1c23g6c17g1
+│                                              ┃	b1c46g1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  Deeper                 │	b1c23g6c17b1
+│                                              │	b1c46b1
+│ ⏎ go   x remove                              │	b1c1d1g3c3d1g7c30b1
+╰──────────────────────────────────────────────╯	b48
+== Bookmarks, two down
+	a48
+╭─ Bookmarks ────────━━━━━───────────────── × ─╮	b2c1d9c1b8c5b17c3b2
+│ a.md                  見出し of a part that …┃	b1c23g24
+│                                              ┃	b1c46g1
+│ a.md                  見出し of a part that …┃	b1c23g24
+│                                              ┃	b1c46g1
+│ a.md                  Deeper                 ┃	b1e23f6e17g1
+│                                              ┃	b1e46g1
+│ a.md                  Deeper                 ┃	b1c23g6c17g1
+│                                              ┃	b1c46g1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  Deeper                 │	b1c23g6c17b1
+│                                              │	b1c46b1
+│ ⏎ go   x remove                              │	b1c1d1g3c3d1g7c30b1
+╰──────────────────────────────────────────────╯	b48
+== Bookmarks, in full
+	a48
+╭─ Bookmarks ────────━━━━━───────────────── × ─╮	b2c1d9c1b8c5b17c3b2
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  Deeper                 │	b1e23f6e17b1
+│                                              │	b1e46b1
+│ a.md                  Deeper                 │	b1c23g6c17b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  Deeper                 │	b1c23g6c17b1
+│                                              │	b1c46b1
+│ a.md                  Deeper                 │	b1c23g6c17b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  見出し of a part that …│	b1c23g23b1
+│                                              │	b1c46b1
+│ a.md                  The start              │	b1c23g9c14b1
+│                                              │	b1c46b1
+│ a.md                  The start              │	b1c23g9c14b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ go   x remove                              │	b1c1d1g3c3d1g7c30b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f
+f 808080 on 3b3d3f
+g 808080 on 252729
+
+== Keys
+	a48
+╭─ Keys ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2
+│ teletext v0.2.0                              ┃	b1c46e1
+│                                              ┃	b1c46e1
+│ ▾ Touch                                      ┃	b1e3f5c38e1
+│   swipe             Scroll                   ┃	b1c3f5c38e1
+│   press             Open a link, or fold a   ┃	b1c3f5c38e1
+│                     section                  ┃	b1c46e1
+│   ‹ ›               Previous, next tab       ┃	b1c3f3c40e1
+│   ≡ Files           Open or switch files     ┃	b1c3f7c36e1
+│   ⋯                 Every command, by name   ┃	b1c3f1c42e1
+│   Deleted           What happened to the     ┃	b1c3f7c36e1
+│                     file                     ┃	b1c46e1
+│                                              ┃	b1c46e1
+│ ▸ Move 5                                     │	b1e3f4e2c37b1
+│ ▸ Read 8                                     │	b1e3f4e2c37b1
+│ w what's new   z unfold all   Esc close      │	b1c1d1e11c3d1e11c3d3e6c6b1
+╰──────────────────────────────────────────────╯	b48
+== Keys, two down
+	a48
+╭─ Keys ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2
+│ ▾ Touch                                      │	b1e3f5c38b1
+│   swipe             Scroll                   ┃	b1c3f5c38e1
+│   press             Open a link, or fold a   ┃	b1c3f5c38e1
+│                     section                  ┃	b1c46e1
+│   ‹ ›               Previous, next tab       ┃	b1c3f3c40e1
+│   ≡ Files           Open or switch files     ┃	b1c3f7c36e1
+│   ⋯                 Every command, by name   ┃	b1c3f1c42e1
+│   Deleted           What happened to the     ┃	b1c3f7c36e1
+│                     file                     ┃	b1c46e1
+│                                              ┃	b1c46e1
+│ ▸ Move 5                                     ┃	b1e3f4e2c37e1
+│ ▸ Read 8                                     ┃	b1e3f4e2c37e1
+│ ▸ Files 6                                    ┃	b1e3f5e2c36e1
+│ ▸ Edit and settings 6                        │	b1e3f17e2c24b1
+│ w what's new   z unfold all   Esc close      │	b1c1d1e11c3d1e11c3d3e6c6b1
+╰──────────────────────────────────────────────╯	b48
+== Keys, in full
+	a48
+╭─ Keys ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2
+│ teletext v0.2.0                              │	b1c46b1
+│                                              │	b1c46b1
+│ ▾ Touch                                      │	b1e3f5c38b1
+│   swipe             Scroll                   │	b1c3f5c38b1
+│   press             Open a link, or fold a   │	b1c3f5c38b1
+│                     section                  │	b1c46b1
+│   ‹ ›               Previous, next tab       │	b1c3f3c40b1
+│   ≡ Files           Open or switch files     │	b1c3f7c36b1
+│   ⋯                 Every command, by name   │	b1c3f1c42b1
+│   Deleted           What happened to the     │	b1c3f7c36b1
+│                     file                     │	b1c46b1
+│                                              │	b1c46b1
+│ ▸ Move 5                                     │	b1e3f4e2c37b1
+│ ▸ Read 8                                     │	b1e3f4e2c37b1
+│ ▸ Files 6                                    │	b1e3f5e2c36b1
+│ ▸ Edit and settings 6                        │	b1e3f17e2c24b1
+│ ▸ In a list 7                                │	b1e3f9e2c32b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ w what's new   z unfold all   Esc close      │	b1c1d1e11c3d1e11c3d3e6c6b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e 808080 on 252729
+f 000080 on 252729 bold
+
+== the question
+	a48
+╭─ Open 23 files? ───━━━━━───────────────── × ─╮	b2c1d14c1b3c5b17c3b2
+│  Open 23 files                               │	b1e15f31b1
+│                                              │	b1f46b1
+│  Cancel                                      │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ choose   Esc back                          │	b1c1d1g7c3d3g5c26b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f bold
+f none on 3b3d3f
+g 808080 on 252729
+

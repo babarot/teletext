@@ -1,8 +1,10 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/babarot/teletext/internal/doc"
 	"github.com/babarot/teletext/internal/text"
+	"github.com/babarot/teletext/internal/tui/draw"
 	"github.com/babarot/teletext/internal/tui/keymap"
 	"github.com/babarot/teletext/internal/tui/popup"
 )
@@ -500,4 +503,114 @@ func besideButtons(x *world) string {
 		return "there is no way to the commands"
 	}
 	return ""
+}
+
+// TestSheetsStay has every popup of a narrow screen as it is drawn, with its
+// colors. What is changed for a wide one is to leave them as they are.
+func TestSheetsStay(t *testing.T) {
+	t.Parallel()
+	files := all(manyFiles(23), beside("/k/changed.md", "# Changed\n", "/k/gone.md", "# Gone\n", "/k/shut.md", "# Shut\n", "/k/more/a.md", "# Another of the name\n"))
+	src := "# The start\n\nText.\n\n" + strings.Repeat("## 見出し of a part that is long enough to be cut\n\nText.\n\n### Deeper\n\nText.\n\n", 8)
+	for _, size := range [][2]int{{71, 30}, {48, 30}, {40, 12}} {
+		in(t, size[0], size[1], src, files, func(x *world) {
+			x.keys("tab", "tab", "tab", "tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab")
+			x.disks[1].write("# Changed again\n")
+			x.disks[2].lose(errGone)
+			x.disks[3].lose(errors.New("permission denied"))
+			x.pass(time.Minute)
+			var b strings.Builder
+			var styles map[draw.Style]string
+			show := func(state string) {
+				fmt.Fprintf(&b, "== %s\n", state)
+				from := max(x.m.over.box.Rect(x.m.popupScreen()).Y-1, 0)
+				for _, l := range x.m.screen().Lines[from:] {
+					b.WriteString(strings.TrimRight(l.Plain(), " ") + "\t" + styleCodes(x.m.pen, l, styles) + "\n")
+				}
+			}
+			legend := func() { // so that another color is seen here too
+				var out []string
+				for s, code := range styles {
+					says := code + " " + hexOf(s.Ink) + " on " + hexOf(s.Ground)
+					for _, is := range []struct {
+						on   bool
+						name string
+					}{{s.Bold, " bold"}, {s.Italic, " italic"}, {s.Underline, " underline"}, {s.Strike, " strike"}} {
+						if is.on {
+							says += is.name
+						}
+					}
+					out = append(out, says)
+				}
+				slices.Sort(out)
+				b.WriteString(strings.Join(out, "\n") + "\n\n")
+			}
+			for k := range popupKinds {
+				x.popup(k)
+				styles = map[draw.Style]string{} // each has its own, so that one leaves the others alone
+				name := x.m.over.box.Popup().Title().String()
+				show(name)
+				if size[0] != 48 && size[1] > 12 {
+					legend()
+					continue
+				}
+				x.keys("down", "down")
+				if size[1] > 12 {
+					show(name + ", two down")
+				}
+				if x.m.writing() {
+					x.types("e")
+					show(name + ", written")
+					x.keys("esc", "down", "backspace")
+					show(name + ", put away")
+				}
+				x.click(size[0]/2, x.m.over.box.Rect(x.m.popupScreen()).Y)
+				show(name + ", in full")
+				legend()
+			}
+			styles = map[draw.Style]string{}
+			x.popup(filesPopup)
+			x.keys("ctrl+o")
+			show("the question")
+			legend()
+			golden(t, fmt.Sprint("stays-", size[0]), b.String())
+		})
+	}
+}
+
+func hexOf(c color.Color) string {
+	if c == nil {
+		return "none"
+	}
+	r, g, b, _ := c.RGBA()
+	return fmt.Sprintf("%02x%02x%02x", r>>8, g>>8, b>>8)
+}
+
+// styleCodes are the styles of a line, each a letter with how many cells it goes
+// on for. What cannot be seen of a blank does not count.
+func styleCodes(pen draw.Pen, l draw.Line, styles map[draw.Style]string) string {
+	var b strings.Builder
+	last, cells := "", 0
+	end := func() {
+		if cells > 0 {
+			fmt.Fprintf(&b, "%s%d", last, cells)
+		}
+	}
+	for _, r := range l.Runs() {
+		s := r.Style
+		if strings.TrimSpace(r.Text.String()) == "" {
+			s.Ink, s.Bold, s.Italic = nil, false, false
+		}
+		code, ok := styles[s]
+		if !ok {
+			code = string(rune('a' + len(styles)))
+			styles[s] = code
+		}
+		if code != last {
+			end()
+			last, cells = code, 0
+		}
+		cells += pen.Width(r.Text)
+	}
+	end()
+	return b.String()
 }
