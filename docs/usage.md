@@ -121,20 +121,24 @@ If the tabs do not fit, `‹` and `›` tell how many are not fully seen on each
 
 ### File finder
 
-Press `P` or click `≡ Files` to list the open files, followed by the other Markdown files (`.md` and `.markdown`) in the directory of the current file. Move with `j` and `k` or the arrow keys, and press `enter` to open a file. Press `/` to filter the list by part of a name or of a first heading, and `esc` to show all files again. `ctrl+p` opens the list ready for typing.
+Press `P` or click `Files` to list the open files, followed by the other Markdown files (`.md` and `.markdown`) in the directory of the current file. Move with `j` and `k` or the arrow keys, and press `enter` to open a file. Press `/` to filter the list by part of a name or of a first heading, and `esc` to show all files again. `ctrl+p` opens the list ready for typing.
 
 - `ctrl+o` opens all listed files that are not open yet. It asks first if there are more than 20.
 - `ctrl+x` closes those files again, or otherwise all files but the current one.
 
-Files and directories starting with a dot are hidden, both here and in the tree, except for files that are already open. With `files.view = "overlay"`, `≡ Files` opens the tree instead.
+Files and directories starting with a dot are hidden, both here and in the tree, except for files that are already open. With `files.view = "overlay"`, `Files` opens the tree instead.
 
 ### File tree
 
 Press `f` to show the directory teletext was started in as a tree. `l` and `h` expand and collapse a directory, and `enter` opens a file. Open files are marked with `•`.
 
-With `files.view = "sidebar"`, the tree stays on the left if the terminal has at least 72 columns. `f` then moves the focus between the text and the tree, and you can drag the edge to resize it. `P find` above the tree opens the file finder, in place of `≡ Files`.
+With `files.view = "sidebar"`, the tree stays on the left if the terminal has at least 72 columns. `f` then moves the focus between the text and the tree, and you can drag the edge to resize it. `P find` above the tree opens the file finder, in place of the `Files` button.
 
 Files open in a new tab next to the current one. With `files.open_in = "same_tab"`, they replace the current file, and `H` goes back to it. A file that has been deleted or cannot be read is not replaced, and neither is standard input: the new file then opens in a new tab.
+
+### Menu
+
+Click `≡` at the top left to open the settings, the outline, the search, the bookmarks, all commands, the list of keys or the release notes, or to quit. The menu shows the key of each, which also works while it is open. When a new version is out, its first row is `Update available`. The buttons are part of the row of tabs, so they are hidden along with it by `tabs.show`. On a [narrow screen](#narrow-screens), `⋯` takes their place.
 
 ## Search and outline
 
@@ -215,7 +219,7 @@ Press `e` to open your editor at the current line, or at the selected link or `<
 
 ## What's new
 
-Press `?` and then `w`, or click the version at the top of that list, to read the release notes. `o` opens the releases page in the browser.
+Press `?` and then `w`, click the version at the top of that list, or choose `What's new` in the [menu](#menu) to read the release notes. `o` opens the releases page in the browser.
 
 ## Narrow screens
 

@@ -619,7 +619,7 @@ func TestMarksInLists(t *testing.T) {
 				x.disks[3].lose(errClosed)
 				x.pass(5 * time.Second)
 				if x.m.side() == 0 {
-					x.clickOn("≡ Files")
+					x.clickOn("Files 4")
 				}
 				x.pass(time.Second)
 				find := func(name string) (row int, line string) {

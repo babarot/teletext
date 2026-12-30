@@ -707,6 +707,83 @@ e none on 3b3d3f
 f 808080 on 3b3d3f
 g 808080 on 252729
 
+== Menu
+	a48
+╭─ Menu ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2
+│ What's new                            v0.2.0 ┃	b1e11f28g7h1
+│                                              ┃	b1f46h1
+│ Settings                                   , ┃	b1c44h3
+│                                              ┃	b1c46h1
+│                                              ┃	b1c46h1
+│                                              ┃	b1c46h1
+│ Outline                                    o ┃	b1c44h3
+│                                              ┃	b1c46h1
+│ Search                                     / ┃	b1c44h3
+│                                              │	b1c46b1
+│ Bookmarks                                  ' │	b1c44h2b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   Esc close                           │	b1c1d1h5c3d3h6c27b1
+╰──────────────────────────────────────────────╯	b48
+== Menu, two down
+	a48
+╭─ Menu ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2
+│ What's new                            v0.2.0 ┃	b1c39h8
+│                                              ┃	b1c46h1
+│ Settings                                   , ┃	b1c44h3
+│                                              ┃	b1c46h1
+│                                              ┃	b1c46h1
+│                                              ┃	b1c46h1
+│ Outline                                    o ┃	b1e8f36g2h1
+│                                              ┃	b1f46h1
+│ Search                                     / ┃	b1c44h3
+│                                              │	b1c46b1
+│ Bookmarks                                  ' │	b1c44h2b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   Esc close                           │	b1c1d1h5c3d3h6c27b1
+╰──────────────────────────────────────────────╯	b48
+== Menu, in full
+	a48
+╭─ Menu ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2
+│ What's new                            v0.2.0 │	b1c39h7b1
+│                                              │	b1c46b1
+│ Settings                                   , │	b1c44h2b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ Outline                                    o │	b1e8f36g2b1
+│                                              │	b1f46b1
+│ Search                                     / │	b1c44h2b1
+│                                              │	b1c46b1
+│ Bookmarks                                  ' │	b1c44h2b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ All commands                               : │	b1c44h2b1
+│                                              │	b1c46b1
+│ Keys                                       ? │	b1c44h2b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ Quit                                       q │	b1c44h2b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│                                              │	b1c46b1
+│ ⏎ open   Esc close                           │	b1c1d1h5c3d3h6c27b1
+╰──────────────────────────────────────────────╯	b48
+a none on none
+b 585a5b on 252729
+c none on 252729
+d none on 252729 bold
+e none on 3b3d3f bold
+f none on 3b3d3f
+g 808080 on 3b3d3f
+h 808080 on 252729
+
 == Keys
 	a48
 ╭─ Keys ─────────────━━━━━───────────────── × ─╮	b2c1d4c1b13c5b17c3b2

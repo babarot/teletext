@@ -309,8 +309,8 @@ func TestEverySettingChangesTheScreen(t *testing.T) {
 		"images.size":   {src: diagram},
 		"images.remote": {src: "![one](https://example.com/a.png)\n"},
 		"files.view": {src: "text\n", with: manyFiles(3), then: func(x *world) {
-			if strings.Contains(x.screen(), "≡ Files") { // there is no button beside the column
-				x.clickOn("≡ Files")
+			if strings.Contains(x.screen(), " Files 1 ") { // there is no button beside the column
+				x.clickOn(" Files 1 ")
 			}
 		}},
 		"files.open_in":        {src: "text\n", with: manyFiles(3), then: func(x *world) { x.keys("P", "down", "enter") }},

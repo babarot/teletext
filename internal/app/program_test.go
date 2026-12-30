@@ -540,10 +540,10 @@ func TestProgramFiles(t *testing.T) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		at := p.emu.CursorPosition()
-		return at.X == 8 && strings.Contains(strings.Split(p.emu.String(), "\n")[at.Y], "│  / be ")
+		return at.X == 12 && strings.Contains(strings.Split(p.emu.String(), "\n")[at.Y], "│  / be ")
 	})
 	p.types("s\r")
-	p.wants("b.md", "≡ Files 2")
+	p.wants("b.md", "≡   Files 2")
 	p.until("the list is gone", func() bool { return !strings.Contains(p.screen(), "Not open") })
 	p.wants("Beside")
 
@@ -586,7 +586,7 @@ func TestProgramFiles(t *testing.T) {
 	p.types("kkkkkkl")
 	p.wants("c.md")
 	p.types("j\r")
-	p.wants("Below", "≡ Files 4")
+	p.wants("Below", "≡   Files 4")
 	p.types("q")
 	p.ends(0)
 	if s := p.log(); strings.Contains(s, "Beside") || strings.Contains(s, "be si") {

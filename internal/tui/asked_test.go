@@ -423,8 +423,8 @@ func TestAskedAtOnce(t *testing.T) {
 		}, 60, false},
 		{"a selection that goes on", 100, choose, 90, true},
 		{"the row of tabs on a screen without one", 100, func(x *world) {
-			x.send(pressAt(x.m.geometry().x+4, 0))
-			x.send(slide(x.m.geometry().x+9, 0))
+			x.send(pressAt(x.m.geometry().x+9, 0))
+			x.send(slide(x.m.geometry().x+14, 0))
 		}, 60, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

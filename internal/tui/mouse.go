@@ -125,6 +125,8 @@ func (m *model) pressed(p press) tea.Cmd {
 		return m.donePopup(m.over.box.Press(m.popupScreen(), t, p.x))
 	case outside:
 		m.closePopup()
+	case menuPlace:
+		return m.openPopup(menuPopup)
 	case filesPlace:
 		return m.pressFiles()
 	case findPlace:

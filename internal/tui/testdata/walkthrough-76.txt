@@ -1,5 +1,5 @@
 === page 1
-  ≡ Files 1     a.md
+  ≡   Files 1     a.md
 ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▸ front matter title, owner, updated, tags
 
@@ -44,7 +44,7 @@
     ─────────
 
 === page 2
-  ≡ Files 1     a.md
+  ≡   Files 1     a.md
 ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ─────────                                                              │
                                                                            │
@@ -89,7 +89,7 @@
     │ kelp web.log db.log --since 13:00 --until 14:00 --where "duration_   │
     │ ms > 800 and path != '/health'" --sort duration_ms --desc --limit    │
 === page 3
-  ≡ Files 1     a.md
+  ≡   Files 1     a.md
 ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     │ kelp web.log db.log --since 13:00 --until 14:00 --where "duration_   │
     │ ms > 800 and path != '/health'" --sort duration_ms --desc --limit    │

@@ -803,7 +803,7 @@ func (x *world) lines() []string {
 // tabRow is the first line from the tabs on.
 func (x *world) tabRow() string {
 	l := x.lines()[0]
-	if _, tabs, ok := strings.Cut(l, "≡ Files "); ok {
+	if _, tabs, ok := strings.Cut(l, "≡   Files "); ok {
 		return strings.TrimLeft(tabs, "0123456789")[2:]
 	}
 	return l

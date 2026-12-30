@@ -192,7 +192,7 @@ Colors are written as `#` and six hex digits, in quotes. These colors can be set
 | `keyword` `string` `number` `function` | syntax highlighting | from `base` |
 | `tab_active` `tab_active_bg` | text and background of the active tab, unless `tabs.fill` is `false` | the background color on the heading color |
 | `tab` `tab_bg` | text and background of the other tabs | the muted color, without a background |
-| `button` `button_bg` | text and background of the Files button | the text color on a mix of background and text |
+| `button` `button_bg` | text and background of the buttons before the tabs | the text color on a mix of background and text |
 | `selected` `selected_bg` | text and background of the selected row in a list | the text color on a mix of background and text |
 | `line` | borders, rules and the scrollbar | a mix of background and text |
 <!-- colors:end -->

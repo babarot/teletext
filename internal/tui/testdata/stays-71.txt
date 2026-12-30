@@ -211,6 +211,35 @@ f none on 3b3d3f
 g 808080 on 3b3d3f
 h 808080 on 252729
 
+== Menu
+  Deeper	a2b6a63
+╭─ Menu ─────────────────────────━━━━━──────────────────────────── × ─╮	c2d1e4d1c25d5c28d3c2
+│ What's new                                                   v0.2.0 ┃	c1f11g51h7i1
+│                                                                     ┃	c1g69i1
+│ Settings                                                          , ┃	c1d67i3
+│                                                                     ┃	c1d69i1
+│                                                                     ┃	c1d69i1
+│                                                                     ┃	c1d69i1
+│ Outline                                                           o ┃	c1d67i3
+│                                                                     ┃	c1d69i1
+│ Search                                                            / ┃	c1d67i3
+│                                                                     │	c1d69c1
+│ Bookmarks                                                         ' │	c1d67i2c1
+│                                                                     │	c1d69c1
+│                                                                     │	c1d69c1
+│                                                                     │	c1d69c1
+│ ⏎ open   Esc close                                                  │	c1d1e1i5d3e3i6d50c1
+╰─────────────────────────────────────────────────────────────────────╯	c71
+a none on none
+b 000080 on none bold
+c 585a5b on 252729
+d none on 252729
+e none on 252729 bold
+f none on 3b3d3f bold
+g none on 3b3d3f
+h 808080 on 3b3d3f
+i 808080 on 252729
+
 == Keys
   Deeper	a2b6a63
 ╭─ Keys ─────────────────────────━━━━━──────────────────────────── × ─╮	c2d1e4d1c25d5c28d3c2

@@ -1,22 +1,22 @@
-  ≡ Files 2     a.md     b.md
+  ≡   Files 2     a.md     b.md
 ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
- ╭─ Files ────────────────────────────────────────────────────────────────╮
- │                                                                        │
- │  Open 2                                                                │
- │  • a.md                The start                                       │
- │  • b.md                Beside                                          │
- │                                                                        │
- │  Not open  k/                                                          │
- │    2-config.md         The settings                                    │
- │    10-install.md       Installing                                      │
- │    30-keys.md          Keys                                            │
- │    notes.md                                                            │
- │    settle.md           Dust                                            │
- │    設定.md             設定ファイル                                    │
- │                                                                        │
- │  ⏎ open   / filter   ^O open all 6   ^X close others                   │
- │                                                                        │
- ╰────────────────────────────────────────────────────────────────────────╯
+     ╭─ Files ────────────────────────────────────────────────────────────────╮
+     │                                                                        │
+     │  Open 2                                                                │
+     │  • a.md                The start                                       │
+     │  • b.md                Beside                                          │
+     │                                                                        │
+     │  Not open  k/                                                          │
+     │    2-config.md         The settings                                    │
+     │    10-install.md       Installing                                      │
+     │    30-keys.md          Keys                                            │
+     │    notes.md                                                            │
+     │    settle.md           Dust                                            │
+     │    設定.md             設定ファイル                                    │
+     │                                                                        │
+     │  ⏎ open   / filter   ^O open all 6   ^X close others                   │
+     │                                                                        │
+     ╰────────────────────────────────────────────────────────────────────────╯
 
 
 

@@ -229,6 +229,18 @@ var steps = []step{
 		s.keyNow("enter")
 		return name
 	}},
+	{"menu", 4, false, func(s *sim) string {
+		if s.m.over == nil {
+			s.send(tea.MouseClickMsg{X: s.m.geometry().x + 2, Button: tea.MouseLeft})
+			s.send(tea.MouseReleaseMsg{X: s.m.geometry().x + 2, Button: tea.MouseLeft})
+			return "press"
+		}
+		if s.m.over.kind != menuPopup {
+			return "it is not there"
+		}
+		s.mayGo()
+		return keyOf("j", "j", "k", "down", "enter", "enter", ",", "o", "/", "'", ":", "?", "esc")(s)
+	}},
 	{"keys", 3, false, keyOf("?")},
 	{"in the keys", 8, false, func(s *sim) string {
 		if s.m.over == nil || s.m.over.kind != keysPopup {

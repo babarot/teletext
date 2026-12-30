@@ -22,6 +22,7 @@ const (
 	commandsPopup
 	whatsNewPopup
 	bookmarksPopup
+	menuPopup
 	keysPopup
 	popupKinds // how many there are
 )
@@ -44,6 +45,8 @@ func (m *model) newPopup(k popupKind) popup.Popup {
 		return &keyList{m: m}
 	case bookmarksPopup:
 		return &bookList{m: m}
+	case menuPopup:
+		return &menu{m: m}
 	case popupKinds:
 	}
 	return nil
@@ -84,7 +87,7 @@ func (m *model) openPopup(k popupKind) tea.Cmd {
 		return m.showTree()
 	case whatsNewPopup:
 		return m.readNotes()
-	case keysPopup:
+	case keysPopup, menuPopup:
 		return m.readKnown()
 	case settingsPopup, outlinePopup, commandsPopup, bookmarksPopup, popupKinds: // that is shown once it was read
 	}
@@ -107,8 +110,27 @@ func (m *model) closePopup() {
 
 // popupScreen is the screen as a popup sees it.
 func (m *model) popupScreen() popup.Screen {
+	return popup.Screen{W: m.w, H: m.h, Side: m.geometry().x, Hang: m.hang(), Pen: m.pen, Theme: &m.theme, Keys: m.settings.Keys}
+}
+
+// hang is where a popup begins that hangs from a button: at the left of its own,
+// or of the one that is there without it. Without a row of tabs there is none.
+func (m *model) hang() image.Point {
 	g := m.geometry()
-	return popup.Screen{W: m.w, H: m.h, Side: g.x, Hang: image.Pt(g.x+1, g.above), Pen: m.pen, Theme: &m.theme, Keys: m.settings.Keys}
+	at := image.Pt(g.x+1, g.above)
+	if m.over == nil || !m.hasTabs() || m.w < narrow {
+		return at
+	}
+	var of any = menuPlace{}
+	if m.over.kind != menuPopup {
+		of = filesPlace{}
+	}
+	for _, p := range m.tabLead().Places {
+		if p.Target == of {
+			at.X = g.x + p.X
+		}
+	}
+	return at
 }
 
 // setLists has the lists of files follow what changed, whatever that is.

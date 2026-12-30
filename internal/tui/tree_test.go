@@ -285,7 +285,7 @@ func TestSideEdge(t *testing.T) {
 func TestSideNarrow(t *testing.T) {
 	t.Parallel()
 	in(t, 120, 40, "# The start\n", all(beside("/k/b.md", "# Beside\n"), notes(24), with(t, "files.view", "sidebar")), func(x *world) {
-		x.hasNot("≡ Files")
+		x.hasNot("Files 2")
 		x.keys("f")
 		x.resize(60, 40)
 		x.has("≡ Files", "1/2")
@@ -335,7 +335,7 @@ func TestSideScrolls(t *testing.T) {
 func TestOverlay(t *testing.T) {
 	t.Parallel()
 	in(t, 120, 24, "# The start\n", all(notes(24), with(t, "files.view", "overlay", "tabs.show", "always")), func(x *world) {
-		x.clickOn("≡ Files")
+		x.clickOn("Files 1")
 		x.pass(time.Second)
 		golden(t, "overlay", x.screen())
 		x.clickOn("▸ guide/")
@@ -407,6 +407,7 @@ func TestPopups(t *testing.T) {
 	apart := map[popupKind]string{
 		filesPopup:    "it hangs from its button",
 		treePopup:     "it hangs from the button of the list",
+		menuPopup:     "it hangs from its button",
 		settingsPopup: "it leaves the text in sight that it changes",
 	}
 	open := func(t *testing.T, w, h int, k popupKind, f func(x *world, r popup.Rect)) {

@@ -24,7 +24,7 @@ const (
 	tabCells  = 5
 	// arrowCells is the width of each arrow without the number in it.
 	arrowCells = 4
-	// leastTabs is what the button before the tabs has to leave for them.
+	// leastTabs is what the buttons before the tabs have to leave for them.
 	leastTabs = 24
 )
 
@@ -94,8 +94,9 @@ type tab struct {
 }
 
 // tabPlace is a tab, stripPlace what is between them, arrowPlace what moves the row
-// of them, and filesPlace the button before them.
+// of them, and menuPlace and filesPlace the buttons before them.
 type (
+	menuPlace  struct{}
 	filesPlace struct{}
 	stripPlace struct{}
 	tabPlace   struct{ of *document }
@@ -420,15 +421,17 @@ func (m *model) pageRow(by int) {
 // tabLead is what stands before the tabs.
 func (m *model) tabLead() draw.View {
 	g, ground := m.geometry(), m.theme.Page.Ground
-	none := draw.View{Lines: []draw.Line{draw.Blank(1, ground)}}
-	if g.x > 0 { // the files are there already
-		return none
+	labels := []draw.Label{draw.Button(text.Const("≡"), m.theme.Button, menuPlace{})}
+	if g.x == 0 { // else the files are there already
+		labels = append(labels, draw.Label{Text: text.Const(" "), Ground: ground},
+			draw.Button(text.Concat(text.Const("Files "), text.Int(len(m.docs))), m.theme.Button, filesPlace{}))
 	}
-	button, at := m.pen.Labels(draw.Button(text.Concat(text.Const("≡ Files "), text.Int(len(m.docs))), m.theme.Button, filesPlace{}))
-	if g.w-button.Width()-4 < leastTabs {
-		return none
+	for ; len(labels) > 0; labels = labels[:len(labels)-min(len(labels), 2)] { // the last button, and what is before it
+		if buttons, at := m.pen.Labels(labels...); g.w-buttons.Width()-4 >= leastTabs {
+			return draw.View{Lines: []draw.Line{draw.Join(draw.Blank(1, ground), buttons, draw.Blank(2, ground))}, Places: at.Move(1, 0)}
+		}
 	}
-	return draw.View{Lines: []draw.Line{draw.Join(draw.Blank(1, ground), button, draw.Blank(2, ground))}, Places: at.Move(1, 0)}
+	return draw.View{Lines: []draw.Line{draw.Blank(1, ground)}}
 }
 
 // tabRoom is how many cells there are for the tabs. The last one of the screen is
