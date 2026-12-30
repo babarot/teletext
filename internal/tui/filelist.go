@@ -33,14 +33,15 @@ type fileList struct {
 	m     *model
 	words string
 	rows  []fileRow
-	// others are those that are not open, as they were found last, and all how
-	// many there are of both without the words.
+	// others are those that are not open, as they were found last, shown how many
+	// there are of both, and all how many without the words.
 	others othersKey
 	found  []fileRow
 	// version counts the times that other files were found, so that a press on
 	// the button is not for more than it was made for.
 	version int
 	paths   []string
+	shown   int
 	all     int
 	need    int
 	// names is the width of the longest name of all files, whether or not they are
@@ -200,13 +201,7 @@ func (f *fileList) wideHints(enter popup.Hint) []popup.Hint {
 }
 
 func (f *fileList) Input() (hint, count text.Line, ok bool) {
-	n := len(f.found)
-	for _, r := range f.rows {
-		if r.kind == openDoc {
-			n++
-		}
-	}
-	return text.Const("Filter by name or heading"), text.Concat(text.Int(n), text.Const("/"), text.Int(f.all)), f.ask == nil
+	return text.Const("Filter by name or heading"), text.Concat(text.Int(f.shown), text.Const("/"), text.Int(f.all)), f.ask == nil
 }
 
 func (f *fileList) Typed(s string) {
@@ -401,6 +396,7 @@ func (f *fileList) set() {
 			byHeading = append(byHeading, r)
 		}
 	}
+	f.shown = len(byName) + len(byHeading) + len(f.found)
 	f.all, f.need = len(m.docs)+len(f.paths), len(m.docs)+len(f.paths)
 	if len(m.docs) > 1 {
 		f.need++

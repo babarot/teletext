@@ -376,12 +376,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 			}
 		}
 	}
-	b.clear(s, r, v)
-	for i, l := range lines {
-		if y := r.Y + i; y < len(v.Lines) {
-			v.Lines[y] = s.Pen.Over(v.Lines[y], r.X, l)
-		}
-	}
+	b.lay(s, r, lines, v)
 	for _, p := range places.Move(r.X, r.Y) {
 		if p.H = min(p.H, r.Y+r.H-p.Y); p.H > 0 {
 			v.Places = append(v.Places, p)
@@ -389,15 +384,22 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	}
 }
 
-// clear keeps the text, and the images, away from the frame. A column at the left
-// is left as it is.
-func (b *Box) clear(s Screen, r Rect, v *draw.View) {
+// lay puts the lines of the frame over the text, which it keeps away from them, as
+// it does the images. A column at the left is left as it is. Each line is laid over
+// once, with what is beside it, since that takes most of the time.
+func (b *Box) lay(s Screen, r Rect, lines []draw.Line, v *draw.View) {
 	from, to, below := r.X, r.X+r.W, r.Y+r.H
 	if beside := b.air(s).beside; beside > 0 {
 		from, to, below = max(r.X-beside, min(s.Side, r.X)), min(to+beside, s.W), min(below+1, s.H)
 	}
+	page := s.Theme.Page.Ground
+	left, right := draw.Blank(r.X-from, page), draw.Blank(to-r.X-r.W, page)
 	for y := r.Y; y < min(below, len(v.Lines)); y++ {
-		v.Lines[y] = s.Pen.Over(v.Lines[y], from, draw.Blank(to-from, s.Theme.Page.Ground))
+		over := draw.Blank(to-from, page)
+		if i := y - r.Y; i < len(lines) {
+			over = draw.Join(left, lines[i], right)
+		}
+		v.Lines[y] = s.Pen.Over(v.Lines[y], from, over)
 	}
 	v.Cover(image.Rect(from, r.Y, to, below))
 }
