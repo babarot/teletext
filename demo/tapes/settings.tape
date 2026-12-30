@@ -2,7 +2,7 @@
 # how far the theme for the background of the recording is from its neighbors.
 
 Type ","
-Wait+Screen /theme\.mode/
+Wait+Screen /underline_style/
 Sleep 500ms
 Show
 Sleep 1.5s
