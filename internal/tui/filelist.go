@@ -16,10 +16,14 @@ import (
 )
 
 const (
-	listCells, askCells = 74, 50
-	// nameCol is the width of the names in the list, and nameColNarrow on a
-	// narrow screen.
-	nameCol, nameColNarrow = 22, 18
+	// The list takes six tenths of a wide screen, but no less and no more than these.
+	leastList, mostList = 74, 100
+	// leastNames is the least width of the names, and the one on a narrow screen.
+	// On a wide one they have as much as the longest needs, up to so many
+	// hundredths of a row.
+	leastNames, mostNames = 18, 45
+	// sheetCells and sheetAskCells are more than a narrow screen has.
+	sheetCells, sheetAskCells = 74, 50
 )
 
 // fileList is the list of the files that are open, and of those beside the one on
@@ -38,6 +42,10 @@ type fileList struct {
 	paths   []string
 	all     int
 	need    int
+	// names is the width of the longest name of all files, whether or not they are
+	// found, so that what is written moves no column.
+	names    int
+	measured namesKey
 	// wanted are those whose headings are wanted, and looked all that were looked
 	// for since the list was opened. Each is once.
 	wanted []string
@@ -60,11 +68,24 @@ func (k othersKey) equal(o othersKey) bool {
 	return k.dir == o.dir && k.words == o.words && k.romaji == o.romaji && k.changes == o.changes && slices.Equal(k.docs, o.docs)
 }
 
+// namesKey is all that the longest name depends on.
+type namesKey struct {
+	dir     string
+	changes int
+	pen     draw.Pen
+	docs    []*document
+}
+
+func (k namesKey) equal(o namesKey) bool {
+	return k.dir == o.dir && k.changes == o.changes && k.pen == o.pen && slices.Equal(k.docs, o.docs)
+}
+
 type fileKind uint8
 
 const (
 	openHead fileKind = iota
 	openDoc
+	fileGap // between what is open and what is not
 	otherHead
 	otherFile
 	fileNote
@@ -97,11 +118,16 @@ func (f *fileList) Title() text.Line {
 	return text.Const("Files")
 }
 
+// Widest depends on nothing but the screen, so that nothing that comes or is
+// written moves the frame.
 func (f *fileList) Widest() int {
-	if f.ask != nil {
-		return askCells
+	switch w := f.m.w; {
+	case w >= narrow:
+		return min(max(w*6/10, leastList), mostList) - 2*popup.SideCells
+	case f.ask != nil:
+		return sheetAskCells
 	}
-	return listCells
+	return sheetCells
 }
 
 func (f *fileList) Need() int {
@@ -115,7 +141,7 @@ func (f *fileList) Len() int { return len(f.rows) }
 
 func (f *fileList) Head(i int) bool {
 	switch f.rows[i].kind {
-	case openHead, otherHead, fileNote:
+	case openHead, fileGap, otherHead, fileNote:
 		return true
 	}
 	return false
@@ -139,6 +165,9 @@ func (f *fileList) Hints() []popup.Hint {
 	if f.ask != nil {
 		return []popup.Hint{enter(text.Const("choose")), {Key: "esc", Says: text.Const("Esc"), Does: text.Const("back")}}
 	}
+	if f.m.w >= narrow {
+		return f.wideHints(enter(text.Const("open")))
+	}
 	all := text.Const("open all")
 	if f.words != "" {
 		all = text.Const("open these")
@@ -146,6 +175,27 @@ func (f *fileList) Hints() []popup.Hint {
 	return []popup.Hint{
 		enter(text.Const("open")), {Key: "ctrl+o", Says: text.Const("^O"), Does: all, As: f.version}, {Key: "ctrl+x", Says: text.Const("^X"), Does: text.Const("close others")},
 	}
+}
+
+// wideHints tells of what there is something to do for, and with how many files.
+func (f *fileList) wideHints(enter popup.Hint) []popup.Hint {
+	hints := []popup.Hint{enter}
+	if n := len(f.found); n > 0 {
+		does := text.Const("open all ")
+		if f.words != "" {
+			does = text.Const("open these ")
+		}
+		hints = append(hints, popup.Hint{Key: "ctrl+o", Says: text.Const("^O"), Does: text.Concat(does, text.Int(n)), As: f.version})
+	}
+	n := len(f.m.opened())
+	switch does := text.Const("close others"); {
+	case n > 0:
+		does = text.Concat(text.Const("close the "), text.Int(n), text.Const(" just opened"))
+		fallthrough
+	case len(f.m.docs) > 1:
+		hints = append(hints, popup.Hint{Key: "ctrl+x", Says: text.Const("^X"), Does: does, As: n})
+	}
+	return hints
 }
 
 func (f *fileList) Input() (hint, count text.Line, ok bool) {
@@ -312,11 +362,15 @@ func (f *fileList) set() {
 	m := f.m
 	f.rows = f.rows[:0]
 	if f.ask != nil {
-		f.rows = append(f.rows,
-			fileRow{kind: askOpen, name: text.Concat(text.Const("Open "), fileCount(len(f.ask)))}, fileRow{kind: askCancel, name: text.Const("Cancel")})
+		says := text.Const("Open") // the title has how many
+		if m.w < narrow {
+			says = text.Concat(text.Const("Open "), fileCount(len(f.ask)))
+		}
+		f.rows = append(f.rows, fileRow{kind: askOpen, name: says}, fileRow{kind: askCancel, name: text.Const("Cancel")})
 		return
 	}
 	f.setOthers()
+	f.measure()
 	var byName, byHeading []fileRow
 	for _, d := range m.docs {
 		r := fileRow{kind: openDoc, doc: d, name: d.baseName(), heading: m.headingOf(d)}
@@ -337,10 +391,16 @@ func (f *fileList) set() {
 	}
 	f.rows = append(append(f.rows, byName...), byHeading...)
 	note, more := f.note()
+	gap := m.w >= narrow
 	if len(f.paths) > 0 || note.String() != "" {
-		f.need++
+		if f.need++; gap {
+			f.need++
+		}
 	}
 	if len(f.found) > 0 || note.String() != "" {
+		if gap && len(f.rows) > 0 {
+			f.rows = append(f.rows, fileRow{kind: fileGap})
+		}
 		f.rows = append(f.rows, fileRow{kind: otherHead})
 	}
 	if note.String() != "" {
@@ -417,6 +477,24 @@ func (f *fileList) setOthers() {
 	f.found = append(f.found, byHeading...)
 }
 
+// measure finds how wide the longest name is, if something changed that it
+// depends on.
+func (f *fileList) measure() {
+	m := f.m
+	key := namesKey{f.others.dir, f.others.changes, m.pen, m.docs}
+	if m.w < narrow || key.equal(f.measured) {
+		return
+	}
+	key.docs = slices.Clone(m.docs)
+	f.measured, f.names = key, 0
+	for _, d := range m.docs {
+		f.names = max(f.names, m.pen.Width(d.tab.whole))
+	}
+	for _, path := range f.paths {
+		f.names = max(f.names, m.pen.Width(text.Name(filepath.Base(path))))
+	}
+}
+
 // baseName is the name of the file without its directory.
 func (d *document) baseName() text.Line {
 	if d.src.Path == "" {
@@ -446,8 +524,74 @@ func (m *model) nameOf(dir string) string {
 	return strings.TrimSuffix(dir, string(filepath.Separator)) + string(filepath.Separator)
 }
 
+// wideRow is a row on a wide screen.
+func (f *fileList) wideRow(r fileRow, l popup.Look) draw.View {
+	m, t := f.m, &f.m.theme
+	style := func(s draw.Style) draw.Style {
+		s.Ground = l.Fill.Ground
+		return s
+	}
+	muted := style(draw.Style{Ink: t.Muted})
+	head := muted
+	head.Bold = true
+	one := func(runs ...draw.Run) draw.View { return draw.View{Lines: []draw.Line{m.pen.Line(runs...)}} }
+	space := draw.Run{Text: text.Const(" "), Style: style(draw.Style{})}
+	switch r.kind {
+	case fileGap:
+		return draw.View{Lines: []draw.Line{{}}}
+	case openHead:
+		return one(space, draw.Run{Text: text.Concat(text.Const("Open "), text.Int(r.n)), Style: head})
+	case otherHead:
+		says := text.Const("Not open  ")
+		dir := tail(m.pen, text.Name(m.nameOf(f.others.dir)), l.W-2-m.pen.Width(says))
+		return one(space, draw.Run{Text: says, Style: head}, draw.Run{Text: dir, Style: muted})
+	case fileNote:
+		return one(space, draw.Run{Text: r.name, Style: muted})
+	case askOpen, askCancel:
+		return one(space, draw.Run{Text: r.name, Style: style(draw.Style{Ink: l.Fill.Text, Bold: l.On})})
+	}
+
+	name, mark, shows := style(draw.Style{Ink: l.Fill.Text}), m.signOf(r.doc), r.name
+	title, inTitle := r.heading, r.inTitle
+	if d := r.doc; d != nil {
+		if name = style(m.inkOf(d, l.Fill.Text)); d == m.shown && d.err == nil {
+			name.Ink = t.Accent
+		}
+		if !m.marked(d) {
+			mark = draw.Run{Text: text.Const("• "), Ink: t.Accent}
+		}
+		if d.tab.whole.String() != r.name.String() { // another has the same
+			shows, r.inName = d.tab.whole, nil
+		}
+		switch {
+		case d.err == nil:
+		case d.gone():
+			title, inTitle = text.Const("Deleted"), nil
+		default:
+			title, inTitle = text.Const("Cannot be read"), nil
+		}
+	}
+	mark.Ground = l.Fill.Ground
+	hit := style(draw.Style{Ink: t.Accent, Bold: true, Underline: true})
+	inHeading := hit
+	hit.Strike = name.Strike
+	names := max(min(f.names, l.W*mostNames/100), leastNames)
+	const between = 2
+	lead := m.pen.Line(space, mark)
+	heading := m.pen.Line(marked(m.pen, title, inTitle, muted, inHeading)...)
+	return draw.View{Lines: []draw.Line{draw.Join(
+		lead,
+		m.pen.Fit(m.pen.Line(marked(m.pen, shows, r.inName, name, hit)...), names, l.Fill.Ground),
+		draw.Blank(between, l.Fill.Ground),
+		m.pen.Fit(heading, min(heading.Width(), max(l.W-lead.Width()-names-between-1, 0)), l.Fill.Ground),
+	)}}
+}
+
 func (f *fileList) Row(i int, l popup.Look) draw.View {
 	m, r := f.m, f.rows[i]
+	if m.w >= narrow {
+		return f.wideRow(r, l)
+	}
 	t := &m.theme
 	style := func(s draw.Style) draw.Style {
 		s.Ground = l.Fill.Ground
@@ -491,10 +635,7 @@ func (f *fileList) Row(i int, l popup.Look) draw.View {
 	}
 	hit := style(draw.Style{Ink: t.Accent, Bold: true, Underline: true})
 	hit.Strike = name.Strike
-	wide := nameCol
-	if m.w < narrow {
-		wide = nameColNarrow
-	}
+	const wide = leastNames
 	mark.Ground = l.Fill.Ground
 	lead := m.pen.Line(draw.Run{Text: text.Const(" "), Style: style(draw.Style{})}, mark)
 	title := m.pen.Line(marked(m.pen, r.heading, r.inTitle, heading, draw.Style{Ink: t.Accent, Ground: l.Fill.Ground, Bold: true, Underline: true})...)

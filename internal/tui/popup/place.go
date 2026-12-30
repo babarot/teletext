@@ -57,6 +57,10 @@ const (
 	RightEdge
 )
 
+// SideCells are the blank cells at each side of a row on a wide screen, by which a
+// popup is wider than its Widest.
+const SideCells = 1
+
 // air is the blank room that a popup has besides what is in it. A screen that is
 // shown in one knows nothing of it: a row draws what it has in the cells it gets.
 type air struct {
@@ -72,7 +76,7 @@ func airOf(s Screen, packed bool) air {
 	if s.narrow() {
 		return air{}
 	}
-	a := air{side: 1, beside: 2}
+	a := air{side: SideCells, beside: 2}
 	if !packed && s.H >= airyRows {
 		a.ends = 1
 	}

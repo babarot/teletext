@@ -51,6 +51,88 @@ func TestFileList(t *testing.T) {
 	})
 }
 
+// TestNamesStay has the width of the names be that of the longest of all files, so
+// that what is written moves no column, and has it be measured no more often than
+// the files change.
+func TestNamesStay(t *testing.T) {
+	t.Parallel()
+	long := "how-the-form-of-the-log-is-changed-and-what-to-see-to-before.md"
+	files := among("short.md", "# Heading of short\n", "middle-of-the-names.md", "# Heading of middle\n", "名前が日本語.md", "# Heading of 名前\n")
+	in(t, 100, 40, "# Heading of the start\n", files, func(x *world) {
+		x.keys("P")
+		x.pass(time.Second)
+		column := func() int {
+			t.Helper()
+			at := map[int]bool{}
+			for _, l := range x.lines() {
+				if before, _, ok := strings.Cut(l, "Heading of "); ok && strings.Contains(l, "│") {
+					at[x.m.pen.Width(text.Code(before))] = true
+				}
+			}
+			if len(at) != 1 {
+				t.Fatalf("the headings are at %v:\n%s", at, x.screen())
+			}
+			for col := range at {
+				return col
+			}
+			return 0
+		}
+		f := x.m.over.box.Popup().(*fileList) //nolint:errcheck // it was just opened
+		at, names := column(), f.names
+		if names != len("middle-of-the-names.md") {
+			t.Errorf("the names are %d wide", names)
+		}
+		f.names++ // only another measure takes it back
+		x.types("short")
+		if x.has("1/4"); column() != at+1 || f.names != names+1 {
+			t.Errorf("a letter moves the column from %d to %d, or has all be measured", at, column())
+		}
+		x.folder.put(long, "# Heading of long\n")
+		x.send(tea.FocusMsg{})
+		x.pass(time.Second)
+		x.keys("backspace", "backspace", "backspace", "backspace", "backspace")
+		if f.names != len(long) {
+			t.Errorf("with another file the names are %d wide", f.names)
+		}
+		// Two cells before the mark, two for it, 45 of a hundred of 70 and two between
+		if want := x.m.over.box.Rect(x.m.popupScreen()).X + 5 + 70*45/100 + 2; column() != want {
+			t.Errorf("a long name has the headings at %d, not %d:\n%s", column(), want, x.screen())
+		}
+		x.has("how-the-form-of-the-log-is-cha…")
+	})
+}
+
+// TestWideList has the frame depend on the screen alone, and the rows tell what
+// became of a file.
+func TestWideList(t *testing.T) {
+	t.Parallel()
+	in(t, 200, 40, "# The start\n", all(beside("/k/gone.md", "# Gone\n", "/k/shut.md", "# Shut\n"), kelp()), func(x *world) {
+		for w, want := range map[int]int{72: 64, 80: 72, 100: 74, 150: 90, 200: 100} {
+			x.resize(w, 40)
+			x.keys("P")
+			x.pass(time.Second)
+			if got := x.m.over.box.Rect(x.m.popupScreen()).W; got != want {
+				t.Errorf("on %d columns it is %d wide, not %d", w, got, want)
+			}
+			x.keys("esc")
+		}
+		x.keys("tab", "tab", "tab")
+		x.disks[1].lose(errGone)
+		x.disks[2].lose(errors.New("permission denied"))
+		x.pass(time.Minute)
+		x.keys("P")
+		x.pass(time.Second)
+		x.has("• gone.md             Deleted", "• shut.md             Cannot be read")
+	})
+	// Nothing is told of that does nothing
+	in(t, 100, 30, "# The start\n", nil, func(x *world) {
+		x.keys("P")
+		x.pass(time.Second)
+		x.has("⏎ open")
+		x.hasNot("^O", "^X", "Open 1", "Not open")
+	})
+}
+
 func TestFilter(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Settings of b\n"), kelp()), func(x *world) {
@@ -162,16 +244,19 @@ func TestWriting(t *testing.T) {
 
 func TestOpenAll(t *testing.T) {
 	t.Parallel()
-	for name, open := range map[string]func(x *world){
-		"the button": func(x *world) { x.clickOn("Open all 6") },
-		"the key":    func(x *world) { x.keys("ctrl+o") },
-		"the hint":   func(x *world) { x.clickOn("open all") },
+	for name, how := range map[string]struct {
+		w    int
+		open func(x *world)
+	}{
+		"the button": {71, func(x *world) { x.clickOn("Open all 6") }},
+		"the key":    {100, func(x *world) { x.keys("ctrl+o") }},
+		"the hint":   {100, func(x *world) { x.clickOn("open all 6") }},
 	} {
 		t.Run(name, func(t *testing.T) {
-			in(t, 100, 30, "# The start\n", kelp(), func(x *world) {
+			in(t, how.w, 30, "# The start\n", kelp(), func(x *world) {
 				x.keys("P")
 				x.pass(time.Second)
-				open(x)
+				how.open(x)
 				x.has("Opened 6 files", "The start")
 				x.isOpen("[a.md] 2-config.md 10-install.md 30-keys.md notes.md settle.md 設定.md")
 				if x.pass(time.Minute); x.folder.read() != 1 {
@@ -184,7 +269,7 @@ func TestOpenAll(t *testing.T) {
 		x.keys("P")
 		x.pass(time.Second)
 		x.types("set")
-		x.clickOn("Open these 2")
+		x.clickOn("open these 2")
 		x.has("Opened 2 files")
 		x.isOpen("[a.md] settle.md 2-config.md") // by what was found
 	})
@@ -195,14 +280,14 @@ func TestCloseOpened(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 30, "# The start\n", all(beside("/k/b.md", "# Beside\n"), kelp()), func(x *world) {
 		x.keys("P")
-		x.has("Close others")
+		x.has("close others")
 		x.keys("ctrl+o")
 		x.isOpen("[a.md] 2-config.md 10-install.md 30-keys.md notes.md settle.md 設定.md b.md")
 		x.keys("tab", "x", "P")
 		x.pass(time.Second)
-		x.has("Close the 4 just opened") // one is closed, and one on the screen
-		x.clickOn("Close the 4 just opened")
-		x.has("Closed 4 files", "Close others", "Files") // the list stays
+		x.has("close the 4 just opened") // one is closed, and one on the screen
+		x.clickOn("close the 4 just opened")
+		x.has("Closed 4 files", "close others", "Files") // the list stays
 		x.isOpen("a.md [10-install.md] b.md")
 		x.keys("ctrl+x")
 		x.has("Closed 2 files")
@@ -596,8 +681,8 @@ func TestListOfMany(t *testing.T) {
 // TestOpenAsPressed opens no more than there was when the button was pressed.
 func TestOpenAsPressed(t *testing.T) {
 	t.Parallel()
-	for _, words := range []string{"Open all 3", "open all"} {
-		in(t, 100, 30, "# The start\n", manyFiles(3), func(x *world) {
+	for words, w := range map[string]int{"Open all 3": 71, "open all 3": 100} {
+		in(t, w, 30, "# The start\n", manyFiles(3), func(x *world) {
 			x.keys("P")
 			x.pass(time.Second)
 			at := tea.MouseClickMsg{Button: tea.MouseLeft}
@@ -614,7 +699,7 @@ func TestOpenAsPressed(t *testing.T) {
 			x.isOpen("[a.md] file-1.md file-2.md file-3.md")
 			x.keys("P", "ctrl+x")
 			x.pass(time.Second)
-			x.has("Open all 3")
+			x.has(words)
 			x.send(at)
 			x.folder.put("more.md", "")
 			x.send(tea.FocusMsg{})
