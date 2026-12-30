@@ -67,8 +67,8 @@
                                       │    y                   Copy the selected text                          │
                          Paragraph 1  │                                                                        │
                                       │  ▾ Files                                                               │
-                         Paragraph 1  │    P ^p                Find a file by name                             │
-                                      │    f                   Browse files in a tree                          │
+                         Paragraph 1  │    P                   List the files                                  │
+                                      │    ^p                  Find a file by name                             │
                          Paragraph 1  │  w what's new   z unfold all   Esc close                               │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1

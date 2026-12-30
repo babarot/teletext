@@ -1,6 +1,7 @@
 // Package keymap binds keys to actions by name. The screen asks which action
-// a key press is, and never compares keys itself, so every key but the fixed
-// ones can be changed in the config file.
+// a key press is, so that it can be changed in the config file. It compares keys
+// itself only where that cannot change them: for the fixed ones, and for those
+// that something on it has for itself, such as the arrows in a list.
 //
 // A key is a string as Bubble Tea's KeyPressMsg.String gives it: "a", "A",
 // "space", "ctrl+u", "shift+tab". This package needs nothing else of Bubble

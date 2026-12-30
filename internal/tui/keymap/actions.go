@@ -19,6 +19,7 @@ const (
 	NextHeading Action = "next_heading"
 	PrevHeading Action = "prev_heading"
 
+	FileList     Action = "file_list"
 	FindFile     Action = "find_file"
 	FileTree     Action = "file_tree"
 	NextTab      Action = "next_tab"
@@ -102,7 +103,8 @@ func Defs() []Def {
 		{NextHeading, Move, []string{"]"}, "Next heading"},
 		{PrevHeading, Move, []string{"["}, "Previous heading"},
 
-		{FindFile, Files, []string{"P", "ctrl+p"}, "Find a file by name"},
+		{FileList, Files, []string{"P"}, "List the files"},
+		{FindFile, Files, []string{"ctrl+p"}, "Find a file by name"},
 		{FileTree, Files, []string{"f"}, "Browse files in a tree"},
 		{NextTab, Files, []string{"tab"}, "Next tab"},
 		{PrevTab, Files, []string{"shift+tab"}, "Previous tab"},
@@ -183,6 +185,7 @@ func Listed() []Group {
 		of(Read, "Add a bookmark, list them", AddBookmark, Bookmarks),
 		of(Read, "", Copy),
 
+		of(Files, "", FileList),
 		of(Files, "", FindFile),
 		of(Files, "", FileTree),
 		of(Files, "Next, previous tab", NextTab, PrevTab),

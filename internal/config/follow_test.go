@@ -166,8 +166,8 @@ func TestFollowTellsTheKeysInUse(t *testing.T) {
 	is(`keys.quit: "x y" is not a key; q is used`)
 	write(t, path, "[keys]\nclose_tab = \"P\"\nedit = \"P\"\noutline = \"qq\"\nquit = \"x y\"\n")
 	file = f.Read()
-	is(`keys.close_tab: "P" is taken by "Find a file by name"; X and z are used
-keys.edit: "P" is taken by "Find a file by name"; it is left without a key
+	is(`keys.close_tab: "P" is taken by "List the files"; X and z are used
+keys.edit: "P" is taken by "List the files"; it is left without a key
 keys.outline: "qq" is not a key; T is used
 keys.quit: "x y" is not a key; q is used`)
 }

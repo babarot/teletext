@@ -128,7 +128,8 @@ These are all actions with their default keys. Actions without a key can be run 
 | `end` | `G` `end` | Go to the end |
 | `next_heading` | `]` | Next heading |
 | `prev_heading` | `[` | Previous heading |
-| `find_file` | `P` `ctrl+p` | Find a file by name |
+| `file_list` | `P` | List the files |
+| `find_file` | `ctrl+p` | Find a file by name |
 | `file_tree` | `f` | Browse files in a tree |
 | `next_tab` | `tab` | Next tab |
 | `prev_tab` | `shift+tab` | Previous tab |

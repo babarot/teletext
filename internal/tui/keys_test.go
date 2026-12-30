@@ -123,7 +123,7 @@ func TestKeyListFollowsTheFile(t *testing.T) {
 		x.keys("?")
 		x.hasNot("●", "config.toml")
 		x.sets("[keys]\nclose_tab = \"X\"\nedit = \"P\"\nnonsens = \"z\"\n")
-		x.has("● X", `config.toml: "P" is taken by "Find a file by`, `name"; e is used`, "config.toml: keys.nonsens: not an action")
+		x.has("● X", `config.toml: "P" is taken by "List the files";`, `e is used`, "config.toml: keys.nonsens: not an action")
 		x.sets("[keys]\nquit = \"Q\"\nkeys = \"K\"\n")
 		x.has("● Q ^c", "● K")
 		x.hasNot("config.toml")

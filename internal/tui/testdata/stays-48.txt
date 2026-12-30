@@ -490,7 +490,7 @@ k 000080 on 252729 bold underline
 │                                              │	b1c46b1
 │ Previous heading                           [ │	b1c3k1c40f2b1
 │                                              │	b1c46b1
-│ Find a file by name                     P ^p │	b1c11k1c29f5b1
+│ List the files                             P │	b1c8k1c35f2b1
 │                                              │	b1c46b1
 │                                              │	b1c46b1
 │ ⏎ run                                        │	b1c1d1f4c40b1
@@ -539,7 +539,7 @@ k 000080 on 252729 bold underline
 │                                              │	b1c46b1
 │ Previous heading                           [ │	b1c44f2b1
 │                                              │	b1c46b1
-│ Find a file by name                     P ^p │	b1c41f5b1
+│ List the files                             P │	b1c44f2b1
 │                                              │	b1c46b1
 │                                              │	b1c46b1
 │ ⏎ run                                        │	b1c1d1f4c40b1
@@ -741,7 +741,7 @@ g 808080 on 252729
 │                                              ┃	b1c46e1
 │ ▸ Move 5                                     ┃	b1e3f4e2c37e1
 │ ▸ Read 8                                     ┃	b1e3f4e2c37e1
-│ ▸ Files 6                                    ┃	b1e3f5e2c36e1
+│ ▸ Files 7                                    ┃	b1e3f5e2c36e1
 │ ▸ Edit and settings 6                        │	b1e3f17e2c24b1
 │ w what's new   z unfold all   Esc close      │	b1c1d1e11c3d1e11c3d3e6c6b1
 ╰──────────────────────────────────────────────╯	b48
@@ -762,7 +762,7 @@ g 808080 on 252729
 │                                              │	b1c46b1
 │ ▸ Move 5                                     │	b1e3f4e2c37b1
 │ ▸ Read 8                                     │	b1e3f4e2c37b1
-│ ▸ Files 6                                    │	b1e3f5e2c36b1
+│ ▸ Files 7                                    │	b1e3f5e2c36b1
 │ ▸ Edit and settings 6                        │	b1e3f17e2c24b1
 │ ▸ In a list 7                                │	b1e3f9e2c32b1
 │                                              │	b1c46b1

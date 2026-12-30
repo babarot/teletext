@@ -69,6 +69,7 @@ func actions() map[keymap.Action]func(*model) tea.Cmd {
 		keymap.SortTabs:     func(m *model) tea.Cmd { return m.sortTabs() },
 		keymap.MoveTabLeft:  func(m *model) tea.Cmd { return m.moveTab(-1) },
 		keymap.MoveTabRight: func(m *model) tea.Cmd { return m.moveTab(1) },
+		keymap.FileList:     func(m *model) tea.Cmd { return m.openPopup(filesPopup) },
 		keymap.FindFile:     func(m *model) tea.Cmd { return m.openPopup(filesPopup) },
 		keymap.FileTree:     func(m *model) tea.Cmd { return m.goTree() },
 		keymap.OpenAll:      func(m *model) tea.Cmd { return m.openAllBeside() },

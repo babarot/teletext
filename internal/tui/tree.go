@@ -344,7 +344,7 @@ func (l *treeList) ID(i int) any     { return l.m.tree.rows[i].treeID }
 
 func (l *treeList) Hints() []popup.Hint {
 	out := []popup.Hint{{Key: "enter", Says: text.Const("⏎"), Does: text.Const("open")}}
-	fold, unfold, find := l.m.keyOf(keymap.CodeLeft), l.m.keyOf(keymap.CodeRight), l.m.keyOf(keymap.FindFile)
+	fold, unfold, find := l.m.keyOf(keymap.CodeLeft), l.m.keyOf(keymap.CodeRight), l.m.keyOf(keymap.FileList)
 	if fold != "" && unfold != "" {
 		out = append(out, popup.Hint{Key: unfold, Says: text.Name(fold + " " + unfold), Does: text.Const("fold unfold")})
 	}
@@ -370,8 +370,9 @@ func (l *treeList) Key(name string, i int) (tea.Cmd, bool) {
 	case action == keymap.FileTree:
 		m.closePopup()
 		return nil, true
-	case action == keymap.FindFile && name != "ctrl+p": // which goes up in every list
-		return m.openPopup(filesPopup), true
+	case popup.Moves(name): // whatever the config file says
+	case action == keymap.FileList, action == keymap.FindFile:
+		return m.actions[action](m), true
 	}
 	return nil, false
 }

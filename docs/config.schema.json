@@ -359,6 +359,22 @@
           ],
           "uniqueItems": true
         },
+        "file_list": {
+          "default": [
+            "P"
+          ],
+          "description": "List the files",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minLength": 1,
+          "type": [
+            "array",
+            "string"
+          ],
+          "uniqueItems": true
+        },
         "file_tree": {
           "default": [
             "f"
@@ -377,7 +393,6 @@
         },
         "find_file": {
           "default": [
-            "P",
             "ctrl+p"
           ],
           "description": "Find a file by name",

@@ -113,7 +113,8 @@ The mouse wheel scrolls the text, and with `shift` it scrolls unwrapped code hor
 | `{` `}` | move the tab left and right |
 | `s` | sort the tabs by name, or restore the previous order |
 | `x` | close the tab, unless it is the only one |
-| `P` `ctrl+p` | find a file by name |
+| `P` | list the files |
+| `ctrl+p` | find a file by name |
 | `f` | open the file tree |
 
 If the tabs do not fit, `‹` and `›` tell how many are not fully seen on each side. Click them to see the next ones, scroll with the mouse wheel over the tabs, up and down or sideways, or drag them. Files with the same name are shown with their directory. At startup only the first file is loaded, and the others when you switch to them, so opening many files at once is fine. The number of tabs has no limit of its own. For large documents that you have not looked at for a while, teletext keeps only the text, so going back to one of them can take a moment.

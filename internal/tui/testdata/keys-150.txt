@@ -27,12 +27,12 @@
                                       │    y                   Copy the selected text                          ┃
                          Paragraph 1  │                                                                        │
                                       │  ▾ Files                                                               │
-                         Paragraph 1  │    P ^p                Find a file by name                             │
-                                      │    f                   Browse files in a tree                          │
-                         Paragraph 1  │    Tab ⇧Tab            Next, previous tab                              │
-                                      │    x                   Close the tab                                   │
-                         Paragraph 1  │    { }                 Move the tab left, right                        │
-                                      │    s                   Switch the order of tabs                        │
+                         Paragraph 1  │    P                   List the files                                  │
+                                      │    ^p                  Find a file by name                             │
+                         Paragraph 1  │    f                   Browse files in a tree                          │
+                                      │    Tab ⇧Tab            Next, previous tab                              │
+                         Paragraph 1  │    x                   Close the tab                                   │
+                                      │    { }                 Move the tab left, right                        │
                          Paragraph 1  │  w what's new   z unfold all   Esc close                               │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
@@ -63,7 +63,7 @@
                                       │    n p                 Next, previous link or toggle                   ┃
                          Paragraph 8  │    ⏎                   Open the selected link or toggle                ┃
                                       │    t ^Enter            Open the link in a new tab                      ┃
-                         Paragraph 9  │    H L                 Back, forward                                   ┃
+                         Paragraph 9  │    H L                 Back, forward                                   │
                                       │    /                   Search in the document                          │
                          Paragraph 1  │    o                   Outline                                         │
                                       │    O C                 Expand, collapse all details                    │
@@ -71,12 +71,12 @@
                                       │    y                   Copy the selected text                          │
                          Paragraph 1  │                                                                        │
                                       │  ▾ Files                                                               │
-                         Paragraph 1  │    P ^p                Find a file by name                             │
-                                      │    f                   Browse files in a tree                          │
-                         Paragraph 1  │    Tab ⇧Tab            Next, previous tab                              │
-                                      │    x                   Close the tab                                   │
-                         Paragraph 1  │    { }                 Move the tab left, right                        │
-                                      │    s                   Switch the order of tabs                        │
+                         Paragraph 1  │    P                   List the files                                  │
+                                      │    ^p                  Find a file by name                             │
+                         Paragraph 1  │    f                   Browse files in a tree                          │
+                                      │    Tab ⇧Tab            Next, previous tab                              │
+                         Paragraph 1  │    x                   Close the tab                                   │
+                                      │    { }                 Move the tab left, right                        │
                          Paragraph 1  │  w what's new   z fold all   Esc close                                 │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
@@ -107,7 +107,7 @@
                                       │    type                Filter                                          │
                          Paragraph 8  │    ↓ ↑ ^n ^p           Next, previous row                              │
                                       │    ⏎                   Open or run it                                  │
-                         Paragraph 9  │    ^O ^X               In Files: open all, close others                ┃
+                         Paragraph 9  │    ^O ^X               In Files: open all, close others                │
                                       │    ← →                 In Settings: change the value; in the tree:     ┃
                          Paragraph 1  │                        fold                                            ┃
                                       │    s r p e             In Settings: save, revert, sample, edit the     ┃

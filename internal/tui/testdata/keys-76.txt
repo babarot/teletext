@@ -27,12 +27,12 @@
     │    y                   Copy the selected text                    ┃
     │                                                                  │
     │  ▾ Files                                                         │
-    │    P ^p                Find a file by name                       │
+    │    P                   List the files                            │
+    │    ^p                  Find a file by name                       │
     │    f                   Browse files in a tree                    │
     │    Tab ⇧Tab            Next, previous tab                        │
     │    x                   Close the tab                             │
     │    { }                 Move the tab left, right                  │
-    │    s                   Switch the order of tabs                  │
     │  w what's new   z unfold all   Esc close                         │
     ╰──────────────────────────────────────────────────────────────────╯
 
@@ -63,7 +63,7 @@
     │    n p                 Next, previous link or toggle             ┃
     │    ⏎                   Open the selected link or toggle          ┃
     │    t ^Enter            Open the link in a new tab                ┃
-    │    H L                 Back, forward                             ┃
+    │    H L                 Back, forward                             │
     │    /                   Search in the document                    │
     │    o                   Outline                                   │
     │    O C                 Expand, collapse all details              │
@@ -71,12 +71,12 @@
     │    y                   Copy the selected text                    │
     │                                                                  │
     │  ▾ Files                                                         │
-    │    P ^p                Find a file by name                       │
+    │    P                   List the files                            │
+    │    ^p                  Find a file by name                       │
     │    f                   Browse files in a tree                    │
     │    Tab ⇧Tab            Next, previous tab                        │
     │    x                   Close the tab                             │
     │    { }                 Move the tab left, right                  │
-    │    s                   Switch the order of tabs                  │
     │  w what's new   z fold all   Esc close                           │
     ╰──────────────────────────────────────────────────────────────────╯
 
@@ -107,7 +107,7 @@
     │    type                Filter                                    │
     │    ↓ ↑ ^n ^p           Next, previous row                        │
     │    ⏎                   Open or run it                            │
-    │    ^O ^X               In Files: open all, close others          ┃
+    │    ^O ^X               In Files: open all, close others          │
     │    ← →                 In Settings: change the value; in the     ┃
     │                        tree: fold                                ┃
     │    s r p e             In Settings: save, revert, sample, edit   ┃

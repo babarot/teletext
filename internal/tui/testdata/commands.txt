@@ -19,14 +19,14 @@
                      │  Go to the end                                  G End  ┃
     Paragraph 7.     │  Next heading                                       ]  │
                      │  Previous heading                                   [  │
-    Paragraph 8.     │  Find a file by name                             P ^p  │
-                     │  Browse files in a tree                             f  │
-    Paragraph 9.     │  Next tab                                         Tab  │
-                     │  Previous tab                                    ⇧Tab  │
-    Paragraph 10.    │  Close the tab                                      x  │
-                     │  Switch the order of tabs                           s  │
-    Paragraph 11.    │  Move the tab left                                  {  │
-                     │  Move the tab right                                 }  │
+    Paragraph 8.     │  List the files                                     P  │
+                     │  Find a file by name                               ^p  │
+    Paragraph 9.     │  Browse files in a tree                             f  │
+                     │  Next tab                                         Tab  │
+    Paragraph 10.    │  Previous tab                                    ⇧Tab  │
+                     │  Close the tab                                      x  │
+    Paragraph 11.    │  Switch the order of tabs                           s  │
+                     │  Move the tab left                                  {  │
     Paragraph 12.    │                                                        │
                      │  ⏎ run                                                 │
     Paragraph 13.    │                                                        │

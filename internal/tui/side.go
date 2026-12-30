@@ -168,7 +168,7 @@ func (m *model) drawSide(v *draw.View) {
 	}
 
 	var find draw.Line
-	if key := m.keyOf(keymap.FindFile); key != "" && m.h > 0 {
+	if key := m.keyOf(keymap.FileList); key != "" && m.h > 0 {
 		var at draw.Places
 		find, at = m.pen.Labels(draw.Label{Text: text.Concat(text.Name(key), text.Const(" find ")), Ink: t.Muted, Ground: ground, Target: findPlace{}})
 		v.Places = append(v.Places, at.Move(w-find.Width(), 0)...)

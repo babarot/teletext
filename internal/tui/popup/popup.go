@@ -479,6 +479,16 @@ func (b *Box) edit(change func()) {
 	}
 }
 
+// Moves reports whether a key goes through the rows of every popup, whatever the
+// config file has it do elsewhere.
+func Moves(name string) bool {
+	switch name {
+	case "up", "down", "tab", "shift+tab", "ctrl+n", "ctrl+p", "pgup", "pgdown":
+		return true
+	}
+	return false
+}
+
 // Key does what a key does, by its name and by what it writes. It reports whether
 // the popup is to be closed.
 func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {

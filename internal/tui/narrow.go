@@ -90,26 +90,26 @@ func (m *model) buttons() []button {
 		name text.Line
 		does keymap.Action
 	}{
-		{text.Const("‹"), keymap.PrevTab}, {text.Const("≡ Files"), keymap.FindFile}, {text.Const("Outline"), keymap.Outline},
+		{text.Const("‹"), keymap.PrevTab}, {text.Const("≡ Files"), keymap.FileList}, {text.Const("Outline"), keymap.Outline},
 		{text.Const("Search"), keymap.Search}, {text.Const("⋯"), keymap.Commands}, {text.Const("›"), keymap.NextTab},
 	} {
 		if m.actions[b.does] == nil {
 			continue
 		}
 		is := button{b.name, actionPlace{b.does}, m.pen.Width(b.name)}
-		if b.does == keymap.FindFile {
+		if b.does == keymap.FileList {
 			is.target = filesPlace{}
 		}
 		out = append(out, is)
 		used += is.cells + buttonGap
 	}
-	drop := []keymap.Action{keymap.Search, keymap.Outline, keymap.FindFile, keymap.PrevTab, keymap.NextTab}
+	drop := []keymap.Action{keymap.Search, keymap.Outline, keymap.FileList, keymap.PrevTab, keymap.NextTab}
 	for _, a := range drop {
 		if used <= m.w {
 			break
 		}
 		for i, b := range out {
-			if b.target == (actionPlace{a}) || a == keymap.FindFile && b.target == (filesPlace{}) {
+			if b.target == (actionPlace{a}) || a == keymap.FileList && b.target == (filesPlace{}) {
 				used -= b.cells + buttonGap
 				out = append(out[:i:i], out[i+1:]...)
 				break

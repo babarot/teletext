@@ -9,7 +9,7 @@ import (
 
 func TestDefaultKeys(t *testing.T) {
 	want := strings.Fields(`down=j,down up=k,up page_down=space,pgdown page_up=b,pgup code_left=h,left code_right=l,right top=g,home end=G,end
-		next_heading=] prev_heading=[ find_file=P,ctrl+p file_tree=f next_tab=tab prev_tab=shift+tab close_tab=x sort_tabs=s move_tab_left={
+		next_heading=] prev_heading=[ file_list=P find_file=ctrl+p file_tree=f next_tab=tab prev_tab=shift+tab close_tab=x sort_tabs=s move_tab_left={
 		move_tab_right=} open_all= close_others= next_link=n prev_link=p open_in_new_tab=t,ctrl+enter back=H forward=L expand_all=O collapse_all=C
 		search=/ outline=o add_bookmark=m bookmarks=' copy=y edit=e settings=, narrower=< wider=> commands=: keys=? whats_new= quit=q`)
 	m := Default()
