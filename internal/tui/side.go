@@ -82,7 +82,7 @@ func (m *model) showTree() tea.Cmd {
 // anything. The others do what they always do.
 func (m *model) keyTree(a keymap.Action, name string) (tea.Cmd, bool) {
 	t := &m.tree
-	rows := &treeList{m}
+	rows := &treeList{m: m}
 	at := t.list.Row()
 	if open, ok := sideways(a, name); ok {
 		if at < 0 {
@@ -114,7 +114,7 @@ func (m *model) pressTree(id treeID) tea.Cmd {
 	t := &m.tree
 	t.focus = true
 	t.list.Choose(id)
-	t.list.Keep(&treeList{m}, m.sideRoom())
+	t.list.Keep(&treeList{m: m}, m.sideRoom())
 	if at := t.list.Row(); at >= 0 && t.rows[at].treeID == id {
 		return m.useTree(t.rows[at])
 	}

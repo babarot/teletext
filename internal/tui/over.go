@@ -31,7 +31,7 @@ func (m *model) newPopup(k popupKind) popup.Popup {
 	case filesPopup:
 		return &fileList{m: m, looked: map[string]bool{}}
 	case treePopup:
-		return &treeList{m}
+		return &treeList{m: m}
 	case settingsPopup:
 		return &panel{m: m}
 	case outlinePopup:

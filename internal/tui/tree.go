@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	treeCells = 40
+	treeCells = 46
 	// With more files than longRun in a directory, only the first and the last
 	// of them are there, and those that are open.
 	longRun, runFirst, runLast = 10, 3, 2
@@ -110,7 +110,7 @@ func (m *model) setTree() tea.Cmd {
 		}
 		t.want = ""
 	}
-	t.list.Keep(&treeList{m}, m.sideRoom())
+	t.list.Keep(&treeList{m: m}, m.sideRoom())
 	return tea.Batch(cmds...)
 }
 
@@ -309,12 +309,35 @@ func sideways(a keymap.Action, name string) (open, ok bool) {
 }
 
 // treeList is the tree in a popup, and its rows for the column too.
-type treeList struct{ m *model }
+type treeList struct {
+	m *model
+	// most is how many rows there were at most since the popup was opened. It
+	// stays as high as that, so that no directory that is folded moves the frame.
+	most int
+}
 
-func (l *treeList) Title() text.Line { return l.m.rootName() }
+func (l *treeList) Title() text.Line {
+	if l.m.w < narrow {
+		return l.m.rootName()
+	}
+	return text.Const("Files")
+}
+
+func (l *treeList) Sub() text.Line {
+	if l.m.w < narrow {
+		return text.Line{}
+	}
+	return l.m.rootName()
+}
+
+func (l *treeList) update() tea.Cmd {
+	l.most = max(l.most, l.Len())
+	return nil
+}
+
 func (l *treeList) Widest() int      { return treeCells }
-func (l *treeList) Need() int        { return popup.Every }
-func (l *treeList) Spot() popup.Spot { return popup.LeftEdge }
+func (l *treeList) Need() int        { return l.most } // a sheet is as high in any case
+func (l *treeList) Spot() popup.Spot { return popup.UnderButton }
 func (l *treeList) Len() int         { return len(l.m.tree.rows) }
 func (l *treeList) Head(i int) bool  { return l.m.tree.rows[i].kind == treeNote }
 func (l *treeList) ID(i int) any     { return l.m.tree.rows[i].treeID }

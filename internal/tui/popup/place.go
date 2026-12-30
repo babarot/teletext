@@ -51,8 +51,6 @@ const (
 	Middle Spot = iota
 	// UnderButton hangs from its button.
 	UnderButton
-	// LeftEdge takes the place of a column at the left.
-	LeftEdge
 	// RightEdge leaves the text in sight.
 	RightEdge
 )
@@ -107,9 +105,6 @@ func place(s Screen, spot Spot, widest, need int, full bool) Rect {
 	case UnderButton:
 		r.X, r.Y = min(s.Hang.X, s.W-w-1), min(s.Hang.Y, s.H)
 		r.H = max(min(need, max(s.H-r.Y-free, least), s.H-r.Y-1), 0)
-	case LeftEdge:
-		r.X, r.Y = 0, min(1, s.H)
-		r.H = s.H - r.Y
 	case RightEdge:
 		r.X, r.Y = s.W-w-2, min(2, s.H)
 		r.H = max(min(need, s.H-3), 0)

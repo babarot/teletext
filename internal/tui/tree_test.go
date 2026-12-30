@@ -339,16 +339,16 @@ func TestOverlay(t *testing.T) {
 		x.pass(time.Second)
 		golden(t, "overlay", x.screen())
 		x.clickOn("▸ guide/")
-		x.has("─ k/ ─")
+		x.has("─ Files  k/ ─")
 		x.clickOn("first.md")
 		x.isOpen("a.md [first.md]")
-		x.hasNot("─ k/ ─")
+		x.hasNot("─ Files  k/ ─")
 		x.keys("f")
 		x.has("• first.md") // that is chosen
 		x.keys("h", "h")
 		x.has("▸ guide/ 1")
 		x.keys("right", "left", "f")
-		x.hasNot("─ k/ ─")
+		x.hasNot("─ Files  k/ ─")
 		x.keys("f")
 		x.clickOn("P by name")
 		x.has("─ Files ─")
@@ -357,15 +357,42 @@ func TestOverlay(t *testing.T) {
 	})
 }
 
+// TestOverlayHeight has the tree be as high as it was at most since it was opened,
+// and as low as it needs to be when it is.
+func TestOverlayHeight(t *testing.T) {
+	t.Parallel()
+	in(t, 120, 40, "# The start\n", all(notes(24), with(t, "files.view", "overlay")), func(x *world) {
+		high := func() int { return x.m.over.box.Rect(x.m.popupScreen()).H }
+		x.keys("f")
+		x.pass(time.Second)
+		folded := high()
+		x.clickOn("▸ notes/")
+		x.pass(time.Second)
+		unfolded := high()
+		if unfolded <= folded {
+			t.Fatalf("it is %d high, and %d with more in it", folded, unfolded)
+		}
+		x.clickOn("▾ notes/")
+		if x.has("▸ notes/"); high() != unfolded {
+			t.Errorf("folded again it is %d high, not %d", high(), unfolded)
+		}
+		x.keys("esc", "f")
+		x.pass(time.Second)
+		if high() != folded {
+			t.Errorf("opened again it is %d high, not %d", high(), folded)
+		}
+	})
+}
+
 // TestChooseOverlay has the setting show what it is, since nothing else changes.
 func TestChooseOverlay(t *testing.T) {
 	t.Parallel()
 	in(t, 120, 24, "# The start\n", notes(24), func(x *world) {
 		x.sets("[files]\nview = \"overlay\"\n")
-		x.has("─ k/ ─")
+		x.has("─ Files  k/ ─")
 		x.keys("esc")
 		x.sets("[files]\nview = \"overlay\"\n[tabs]\nsort = \"name\"\n")
-		x.hasNot("─ k/ ─")
+		x.hasNot("─ Files  k/ ─")
 		x.sets("")
 		x.keys("P")
 		x.sets("[files]\nview = \"overlay\"\n")
@@ -379,7 +406,7 @@ func TestPopups(t *testing.T) {
 	t.Parallel()
 	apart := map[popupKind]string{
 		filesPopup:    "it hangs from its button",
-		treePopup:     "it takes the place of the column",
+		treePopup:     "it hangs from the button of the list",
 		settingsPopup: "it leaves the text in sight that it changes",
 	}
 	open := func(t *testing.T, w, h int, k popupKind, f func(x *world, r popup.Rect)) {

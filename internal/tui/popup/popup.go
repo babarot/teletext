@@ -97,6 +97,8 @@ type (
 	// Packed has so many rows that they stand close on a narrow screen too. The
 	// others have space between them there, for a finger to find one.
 	Packed interface{ Packed() }
+	// Subtitled has something to read after its title, which may be nothing.
+	Subtitled interface{ Sub() text.Line }
 	// Placer is not in the middle of the screen.
 	Placer interface{ Spot() Spot }
 )
@@ -315,8 +317,11 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 
 	edge := draw.Style{Ink: t.Frame, Ground: ground}
 	lines, _ := s.Pen.Frame(draw.Frame{Edge: edge}, r.W, r.H, inside)
-	title := s.Pen.Line(draw.Run{Text: text.Const(" "), Style: edge},
-		draw.Run{Text: b.of.Title(), Ink: t.Popup.Text, Ground: ground, Bold: true}, draw.Run{Text: text.Const(" "), Style: edge})
+	runs := []draw.Run{{Text: text.Const(" "), Style: edge}, {Text: b.of.Title(), Ink: t.Popup.Text, Ground: ground, Bold: true}}
+	if p, ok := b.of.(Subtitled); ok && p.Sub().String() != "" {
+		runs = append(runs, draw.Run{Text: text.Concat(text.Const("  "), p.Sub()), Ink: t.Muted, Ground: ground})
+	}
+	title := s.Pen.Line(append(runs, draw.Run{Text: text.Const(" "), Style: edge})...)
 	lines[0] = s.Pen.Over(lines[0], 2, s.Pen.Fit(title, min(title.Width(), max(r.W-3, 0)), ground))
 	if writes && s.narrow() && r.H > 3 {
 		lines[2] = s.Pen.Line(draw.Run{Text: text.Concat(text.Const("├"), text.Const("─").Repeat(in), text.Const("┤")), Style: edge})
