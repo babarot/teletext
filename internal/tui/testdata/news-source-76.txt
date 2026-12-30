@@ -46,32 +46,32 @@
     Paragraph 0.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │ teletext a1b2c3d   built from source                             ┃
+    │  teletext a1b2c3d   built from source                            ┃
     │                                                                  ┃
-    │ ▾ Move                                                           ┃
-    │   j k ↓ ↑             Down, up one line                          ┃
-    │   Space b PgDn PgUp   Down, up one page                          ┃
-    │   g G Home End        Top, end                                   ┃
-    │   ] [                 Next, previous heading                     ┃
-    │   h l ← →             Scroll code that is not wrapped            ┃
+    │  ▾ Move                                                          ┃
+    │    j k ↓ ↑             Down, up one line                         ┃
+    │    Space b PgDn PgUp   Down, up one page                         ┃
+    │    g G Home End        Top, end                                  ┃
+    │    ] [                 Next, previous heading                    ┃
+    │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
-    │ ▾ Read                                                           ┃
-    │   n p                 Next, previous link or toggle              ┃
-    │   ⏎                   Open the selected link or toggle           ┃
-    │   t ^Enter            Open the link in a new tab                 ┃
-    │   H L                 Back, forward                              ┃
-    │   /                   Search in the document                     │
-    │   o                   Outline                                    │
-    │   O C                 Expand, collapse all details               │
-    │   m '                 Add a bookmark, list them                  │
-    │   y                   Copy the selected text                     │
+    │  ▾ Read                                                          ┃
+    │    n p                 Next, previous link or toggle             ┃
+    │    ⏎                   Open the selected link or toggle          ┃
+    │    t ^Enter            Open the link in a new tab                ┃
+    │    H L                 Back, forward                             ┃
+    │    /                   Search in the document                    │
+    │    o                   Outline                                   │
+    │    O C                 Expand, collapse all details              │
+    │    m '                 Add a bookmark, list them                 │
+    │    y                   Copy the selected text                    │
     │                                                                  │
-    │ ▾ Files                                                          │
-    │   P ^p                Find a file by name                        │
-    │   f                   Browse files in a tree                     │
-    │ w what's new   z unfold all   Esc close                          │
+    │  ▾ Files                                                         │
+    │    P ^p                Find a file by name                       │
+    │    f                   Browse files in a tree                    │
+    │  w what's new   z unfold all   Esc close                         │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 14.
+
 
     Paragraph 15.
 
@@ -86,32 +86,32 @@
     Paragraph 0.
 
     ╭─ What's new ─────────────────────────────────────────────────────╮
-    │ This teletext was built from source, so it may be newer than the ┃
-    │ last release.                                                    ┃
-    │ github.com/babarot/teletext/releases                             ┃
+    │  This teletext was built from source, so it may be newer than    ┃
+    │  the last release.                                               ┃
+    │  github.com/babarot/teletext/releases                            ┃
     │                                                                  ┃
-    │ v0.4.0  2027-03-20                                               ┃
-    │   • Copy code #40                                                ┃
+    │  v0.4.0  2027-03-20                                              ┃
+    │    • Copy code #40                                               ┃
     │                                                                  ┃
-    │ v0.3.0  2027-02-14                                               ┃
-    │   New Features                                                   ┃
-    │   • Open a file in a viewer that is already running #31          ┃
-    │   • Follow links and go back #33                                 ┃
-    │   • Show an image in the size of the screen #36                  ┃
-    │   Bug fixes                                                      ┃
-    │   • Keep the place in the text when an image above it is drawn   ┃
-    │     later than the text below it #35                             ┃
+    │  v0.3.0  2027-02-14                                              ┃
+    │    New Features                                                  ┃
+    │    • Open a file in a viewer that is already running #31         ┃
+    │    • Follow links and go back #33                                ┃
+    │    • Show an image in the size of the screen #36                 ┃
+    │    Bug fixes                                                     ┃
+    │    • Keep the place in the text when an image above it is drawn  ┃
+    │      later than the text below it #35                            ┃
     │                                                                  ┃
-    │ v0.2.0  2027-01-28                                               │
-    │   New Features                                                   │
-    │   • Add bookmarks #12                                            │
-    │   • Search Japanese text by typing romaji #15                    │
-    │   Bug fixes                                                      │
-    │   • Fix the colors after the system turns dark #17               │
+    │  v0.2.0  2027-01-28                                              │
+    │    New Features                                                  │
+    │    • Add bookmarks #12                                           │
+    │    • Search Japanese text by typing romaji #15                   │
+    │    Bug fixes                                                     │
+    │    • Fix the colors after the system turns dark #17              │
     │                                                                  │
-    │ o open on GitHub   Esc back to keys                              │
+    │  o open on GitHub   Esc back to keys                             │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 14.
+
 
     Paragraph 15.
 

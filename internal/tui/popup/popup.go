@@ -167,11 +167,24 @@ func (b *Box) Rect(s Screen) Rect {
 	if p, ok := b.of.(Placer); ok {
 		spot = p.Spot()
 	}
-	return place(s, spot, b.of.Widest(), min(b.of.Need(), Every)+b.around(s), b.full || b.writing)
+	return place(s, spot, b.of.Widest()+2*b.air(s).side, min(b.of.Need(), Every)+b.around(s), b.full || b.writing)
 }
 
+func (b *Box) air(s Screen) air {
+	_, packed := b.of.(Packed)
+	return airOf(s, packed)
+}
+
+// RowWidth is how many cells a row has.
+func (b *Box) RowWidth(s Screen) int { return b.rowWidth(s, b.Rect(s)) }
+
+func (b *Box) rowWidth(s Screen, r Rect) int { return max(r.W-frameRows-2*b.air(s).side, 0) }
+
 // around is how many rows it has besides those of the list.
-func (b *Box) around(s Screen) int { return b.fixed() + b.hintRows(s) }
+func (b *Box) around(s Screen) int {
+	a := b.air(s)
+	return b.fixed() + 2*a.ends + a.hints + b.hintRows(s)
+}
 
 // fixed is how many of them do not depend on the screen.
 func (b *Box) fixed() int {
@@ -216,7 +229,7 @@ func (b *Box) Keep(s Screen) {
 	b.Choice.Keep(b.of, b.room(s, r))
 	if b.field != nil {
 		_, count, _ := b.input()
-		b.field.Set(s.Pen, r.W-frameRows-inputLead-s.Pen.Width(count)-2)
+		b.field.Set(s.Pen, b.rowWidth(s, r)-inputLead-s.Pen.Width(count)-2)
 	}
 }
 
@@ -226,25 +239,35 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	if r.W < 3 || r.H <= 0 {
 		return
 	}
-	t, in := s.Theme, r.W-frameRows
+	t, a, in, wide := s.Theme, b.air(s), r.W-frameRows, b.rowWidth(s, r)
 	ground := t.Popup.Ground
+	pad := draw.Blank(min(a.side, in), ground)
 	places := draw.Places{{W: r.W, H: r.H, Target: At{}}}
 	var inside []draw.Line
-	add := func(l draw.Line, ground color.Color) { inside = append(inside, s.Pen.Fit(l, in, ground)) }
+	add := func(l draw.Line, ground color.Color) {
+		inside = append(inside, s.Pen.Fit(draw.Join(pad, s.Pen.Fit(l, wide, ground)), in, t.Popup.Ground))
+	}
+	blank := func(n int) {
+		for range n {
+			add(draw.Line{}, ground)
+		}
+	}
 	press := func(h int, a At) {
 		places = append(places, draw.Place{X: 1, Y: 1 + len(inside), W: in, H: h, Target: a})
 	}
+	blank(a.ends)
 	_, _, writes := b.input()
 	if writes {
 		press(1, At{part: input})
-		add(b.drawInput(s, in), ground)
-		add(draw.Line{}, ground) // the rule goes over it
+		add(b.drawInput(s, wide), ground)
+		blank(1) // on a narrow screen a rule goes over it
 	}
+	first := 1 + len(inside) // the row of the frame that the list begins at
 	room, high := b.room(s, r), b.high(s)
 	listed := len(inside) + max(r.H-b.around(s), 0)
 	top := b.Choice.Sight.Top
 	for i := top; i < min(top+room, b.of.Len()); i++ {
-		l := Look{W: in, On: i == b.Choice.Row(), Fill: t.Popup}
+		l := Look{W: wide, On: i == b.Choice.Row(), Fill: t.Popup}
 		if l.On {
 			l.Fill = t.Selected
 		}
@@ -253,8 +276,8 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 			press(cells, At{part: row, of: b.of.ID(i)})
 		}
 		d := b.of.Row(i, l)
-		for _, p := range d.Places.Move(1, 1+len(inside)) {
-			if p.W = min(p.W, 1+in-p.X); p.W > 0 {
+		for _, p := range d.Places.Move(1+a.side, 1+len(inside)) {
+			if p.W = min(p.W, 1+a.side+wide-p.X); p.W > 0 {
 				p.H, p.Target = cells, At{part: inRow, of: p.Target}
 				places = append(places, p)
 			}
@@ -267,22 +290,22 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	if writes && b.of.Len() == 0 && room > 0 {
 		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
 	}
-	rest := r.H - frameRows - b.hintRows(s)
+	rest := r.H - frameRows - b.hintRows(s) - a.ends - a.hints
 	noter, notes := b.of.(Noter)
 	if notes = notes && len(inside) < rest; notes {
 		rest -= noteRows
 	}
-	for len(inside) < rest {
-		add(draw.Line{}, ground)
-	}
+	blank(rest - len(inside))
 	if notes {
 		add(s.Pen.Line(draw.Run{Text: text.Concat(text.Const(" "), noter.Note()), Ink: t.Changed, Ground: ground}), ground)
 	}
-	hints, at := b.drawHints(s, in)
-	places = append(places, at.Move(1, 1+len(inside))...)
+	blank(a.hints)
+	hints, at := b.drawHints(s, wide)
+	places = append(places, at.Move(1+a.side, 1+len(inside))...)
 	for _, l := range hints {
 		add(l, ground)
 	}
+	blank(a.ends)
 
 	// What did not fit is not there to be pressed. The first is the popup itself.
 	places = slices.DeleteFunc(places, func(p draw.Place) bool { return p.Target != any(At{}) && p.Y > r.H-frameRows })
@@ -295,7 +318,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	title := s.Pen.Line(draw.Run{Text: text.Const(" "), Style: edge},
 		draw.Run{Text: b.of.Title(), Ink: t.Popup.Text, Ground: ground, Bold: true}, draw.Run{Text: text.Const(" "), Style: edge})
 	lines[0] = s.Pen.Over(lines[0], 2, s.Pen.Fit(title, min(title.Width(), max(r.W-3, 0)), ground))
-	if writes && r.H > 3 {
+	if writes && s.narrow() && r.H > 3 {
 		lines[2] = s.Pen.Line(draw.Run{Text: text.Concat(text.Const("├"), text.Const("─").Repeat(in), text.Const("┤")), Style: edge})
 	}
 	if s.narrow() {
@@ -303,10 +326,6 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	}
 	bar := b.Choice.Sight.Bar(b.of.Len(), room)
 	if bar.Top, bar.Room, bar.Total = bar.Top*high, bar.Room*high, bar.Total*high; bar.Shown() {
-		first := 1
-		if writes {
-			first += inputRows
-		}
 		for y := range min(bar.Room, len(lines)-first) {
 			if bar.Thumb(y) {
 				mark := s.Pen.Line(draw.Run{Text: text.Const("┃"), Ink: t.Muted, Ground: ground})
@@ -314,17 +333,30 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 			}
 		}
 	}
+	b.clear(s, r, v)
 	for i, l := range lines {
 		if y := r.Y + i; y < len(v.Lines) {
 			v.Lines[y] = s.Pen.Over(v.Lines[y], r.X, l)
 		}
 	}
-	v.Cover(image.Rect(r.X, r.Y, r.X+r.W, r.Y+r.H))
 	for _, p := range places.Move(r.X, r.Y) {
 		if p.H = min(p.H, r.Y+r.H-p.Y); p.H > 0 {
 			v.Places = append(v.Places, p)
 		}
 	}
+}
+
+// clear keeps the text, and the images, away from the frame. A column at the left
+// is left as it is.
+func (b *Box) clear(s Screen, r Rect, v *draw.View) {
+	from, to, below := r.X, r.X+r.W, r.Y+r.H
+	if beside := b.air(s).beside; beside > 0 {
+		from, to, below = max(r.X-beside, min(s.Side, r.X)), min(to+beside, s.W), min(below+1, s.H)
+	}
+	for y := r.Y; y < min(below, len(v.Lines)); y++ {
+		v.Lines[y] = s.Pen.Over(v.Lines[y], from, draw.Blank(to-from, s.Theme.Page.Ground))
+	}
+	v.Cover(image.Rect(from, r.Y, to, below))
 }
 
 func (b *Box) drawInput(s Screen, w int) draw.Line {
@@ -420,7 +452,8 @@ func (b *Box) Cursor(s Screen) (x, y int, ok bool) {
 	if !b.writes(s) || r.H < 3 || r.W < inputLead+3 {
 		return 0, 0, false
 	}
-	return min(r.X+1+inputLead+b.field.Cursor(), r.X+r.W-2), r.Y + 1, true
+	a := b.air(s)
+	return min(r.X+1+a.side+inputLead+b.field.Cursor(), r.X+r.W-2), min(r.Y+1+a.ends, r.Y+r.H-1), true
 }
 
 // Insert writes what was typed or pasted.
@@ -454,7 +487,7 @@ func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
 		return nil, !b.back(s)
 	case name == "enter":
 		b.writing = false
-		if at >= 0 {
+		if at >= 0 && b.room(s, b.Rect(s)) > 0 { // nobody means a row that is not seen
 			cmd = b.of.Enter(at)
 		}
 		return cmd, false
@@ -542,7 +575,7 @@ func (b *Box) Press(s Screen, a At, x int) (cmd tea.Cmd, closes bool) {
 		return b.Key(s, name, "")
 	case input:
 		b.writing = true
-		b.field.Press(x - b.Rect(s).X - 1 - inputLead)
+		b.field.Press(x - b.Rect(s).X - 1 - b.air(s).side - inputLead)
 	case handle:
 		b.full, b.writing = !b.full && !b.writing, false
 	case closer:

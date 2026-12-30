@@ -6,36 +6,36 @@
     Paragraph 1.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │ teletext v0.2.0                                                  ┃
+    │  teletext v0.2.0                                                 ┃
     │                                                                  ┃
-    │ ▾ Move                                                           ┃
-    │   j k ↓ ↑             Down, up one line                          ┃
-    │   Space b PgDn PgUp   Down, up one page                          ┃
-    │   g G Home End        Top, end                                   ┃
-    │   ] [                 Next, previous heading                     ┃
-    │   h l ← →             Scroll code that is not wrapped            ┃
+    │  ▾ Move                                                          ┃
+    │    j k ↓ ↑             Down, up one line                         ┃
+    │    Space b PgDn PgUp   Down, up one page                         ┃
+    │    g G Home End        Top, end                                  ┃
+    │    ] [                 Next, previous heading                    ┃
+    │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
-    │ ▾ Read                                                           ┃
-    │   n p                 Next, previous link or toggle              ┃
-    │   ⏎                   Open the selected link or toggle           ┃
-    │   t ^Enter            Open the link in a new tab                 ┃
-    │   H L                 Back, forward                              ┃
-    │   /                   Search in the document                     ┃
-    │   o                   Outline                                    ┃
-    │   O C                 Expand, collapse all details               ┃
-    │   m '                 Add a bookmark, list them                  ┃
-    │   y                   Copy the selected text                     ┃
+    │  ▾ Read                                                          ┃
+    │    n p                 Next, previous link or toggle             ┃
+    │    ⏎                   Open the selected link or toggle          ┃
+    │    t ^Enter            Open the link in a new tab                ┃
+    │    H L                 Back, forward                             ┃
+    │    /                   Search in the document                    ┃
+    │    o                   Outline                                   ┃
+    │    O C                 Expand, collapse all details              ┃
+    │    m '                 Add a bookmark, list them                 ┃
+    │    y                   Copy the selected text                    ┃
     │                                                                  │
-    │ ▾ Files                                                          │
-    │   P ^p                Find a file by name                        │
-    │   f                   Browse files in a tree                     │
-    │   Tab ⇧Tab            Next, previous tab                         │
-    │   x                   Close the tab                              │
-    │   { }                 Move the tab left, right                   │
-    │   s                   Switch the order of tabs                   │
-    │ w what's new   z unfold all   Esc close                          │
+    │  ▾ Files                                                         │
+    │    P ^p                Find a file by name                       │
+    │    f                   Browse files in a tree                    │
+    │    Tab ⇧Tab            Next, previous tab                        │
+    │    x                   Close the tab                             │
+    │    { }                 Move the tab left, right                  │
+    │    s                   Switch the order of tabs                  │
+    │  w what's new   z unfold all   Esc close                         │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 17.
+
 
     Paragraph 18.
 
@@ -50,36 +50,36 @@
     Paragraph 1.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │ teletext v0.2.0                                                  ┃
+    │  teletext v0.2.0                                                 ┃
     │                                                                  ┃
-    │ ▾ Move                                                           ┃
-    │   j k ↓ ↑             Down, up one line                          ┃
-    │   Space b PgDn PgUp   Down, up one page                          ┃
-    │   g G Home End        Top, end                                   ┃
-    │   ] [                 Next, previous heading                     ┃
-    │   h l ← →             Scroll code that is not wrapped            ┃
+    │  ▾ Move                                                          ┃
+    │    j k ↓ ↑             Down, up one line                         ┃
+    │    Space b PgDn PgUp   Down, up one page                         ┃
+    │    g G Home End        Top, end                                  ┃
+    │    ] [                 Next, previous heading                    ┃
+    │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
-    │ ▾ Read                                                           ┃
-    │   n p                 Next, previous link or toggle              ┃
-    │   ⏎                   Open the selected link or toggle           ┃
-    │   t ^Enter            Open the link in a new tab                 ┃
-    │   H L                 Back, forward                              ┃
-    │   /                   Search in the document                     │
-    │   o                   Outline                                    │
-    │   O C                 Expand, collapse all details               │
-    │   m '                 Add a bookmark, list them                  │
-    │   y                   Copy the selected text                     │
+    │  ▾ Read                                                          ┃
+    │    n p                 Next, previous link or toggle             ┃
+    │    ⏎                   Open the selected link or toggle          ┃
+    │    t ^Enter            Open the link in a new tab                ┃
+    │    H L                 Back, forward                             ┃
+    │    /                   Search in the document                    │
+    │    o                   Outline                                   │
+    │    O C                 Expand, collapse all details              │
+    │    m '                 Add a bookmark, list them                 │
+    │    y                   Copy the selected text                    │
     │                                                                  │
-    │ ▾ Files                                                          │
-    │   P ^p                Find a file by name                        │
-    │   f                   Browse files in a tree                     │
-    │   Tab ⇧Tab            Next, previous tab                         │
-    │   x                   Close the tab                              │
-    │   { }                 Move the tab left, right                   │
-    │   s                   Switch the order of tabs                   │
-    │ w what's new   z fold all   Esc close                            │
+    │  ▾ Files                                                         │
+    │    P ^p                Find a file by name                       │
+    │    f                   Browse files in a tree                    │
+    │    Tab ⇧Tab            Next, previous tab                        │
+    │    x                   Close the tab                             │
+    │    { }                 Move the tab left, right                  │
+    │    s                   Switch the order of tabs                  │
+    │  w what's new   z fold all   Esc close                           │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 17.
+
 
     Paragraph 18.
 
@@ -95,35 +95,35 @@
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
     │                                                                  │
-    │ ▾ Edit and settings                                              │
-    │   e                   Open here in your editor                   │
-    │   ,                   Settings                                   │
-    │   < >                 Narrower, wider text                       │
-    │   :                   Find a command by name                     │
-    │   ?                   Keys                                       │
-    │   q ^c                Quit                                       │
+    │  ▾ Edit and settings                                             │
+    │    e                   Open here in your editor                  │
+    │    ,                   Settings                                  │
+    │    < >                 Narrower, wider text                      │
+    │    :                   Find a command by name                    │
+    │    ?                   Keys                                      │
+    │    q ^c                Quit                                      │
     │                                                                  │
-    │ ▾ In a list                                                      │
-    │   type                Filter                                     │
-    │   ↓ ↑ ^n ^p           Next, previous row                         │
-    │   ⏎                   Open or run it                             │
-    │   ^O ^X               In Files: open all, close others           ┃
-    │   ← →                 In Settings: change the value; in the      ┃
-    │                       tree: fold                                 ┃
-    │   s r p e             In Settings: save, revert, sample, edit    ┃
-    │                       the file                                   ┃
-    │   Esc                 Close                                      ┃
+    │  ▾ In a list                                                     │
+    │    type                Filter                                    │
+    │    ↓ ↑ ^n ^p           Next, previous row                        │
+    │    ⏎                   Open or run it                            │
+    │    ^O ^X               In Files: open all, close others          ┃
+    │    ← →                 In Settings: change the value; in the     ┃
+    │                        tree: fold                                ┃
+    │    s r p e             In Settings: save, revert, sample, edit   ┃
+    │                        the file                                  ┃
+    │    Esc                 Close                                     ┃
     │                                                                  ┃
-    │ ▾ Mouse                                                          ┃
-    │   wheel               Scroll; over the tabs, move them           ┃
-    │   ⇧wheel              Scroll code that is not wrapped            ┃
-    │   click               Open a link, fold a section, pick a tab    ┃
-    │   ^click              Open the link in a new tab                 ┃
-    │   drag                Select text, copied when you let go        ┃
-    │   drag                Move the tabs                              ┃
-    │ w what's new   z fold all   Esc close                            │
+    │  ▾ Mouse                                                         ┃
+    │    wheel               Scroll; over the tabs, move them          ┃
+    │    ⇧wheel              Scroll code that is not wrapped           ┃
+    │    click               Open a link, fold a section, pick a tab   ┃
+    │    ^click              Open the link in a new tab                ┃
+    │    drag                Select text, copied when you let go       ┃
+    │    drag                Move the tabs                             ┃
+    │  w what's new   z fold all   Esc close                           │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 17.
+
 
     Paragraph 18.
 

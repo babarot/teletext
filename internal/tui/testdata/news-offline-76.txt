@@ -46,32 +46,32 @@
     Paragraph 0.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │ teletext v0.2.0   v0.3.0 is out · update with Nix                ┃
+    │  teletext v0.2.0   v0.3.0 is out · update with Nix               ┃
     │                                                                  ┃
-    │ ▾ Move                                                           ┃
-    │   j k ↓ ↑             Down, up one line                          ┃
-    │   Space b PgDn PgUp   Down, up one page                          ┃
-    │   g G Home End        Top, end                                   ┃
-    │   ] [                 Next, previous heading                     ┃
-    │   h l ← →             Scroll code that is not wrapped            ┃
+    │  ▾ Move                                                          ┃
+    │    j k ↓ ↑             Down, up one line                         ┃
+    │    Space b PgDn PgUp   Down, up one page                         ┃
+    │    g G Home End        Top, end                                  ┃
+    │    ] [                 Next, previous heading                    ┃
+    │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
-    │ ▾ Read                                                           ┃
-    │   n p                 Next, previous link or toggle              ┃
-    │   ⏎                   Open the selected link or toggle           ┃
-    │   t ^Enter            Open the link in a new tab                 ┃
-    │   H L                 Back, forward                              ┃
-    │   /                   Search in the document                     │
-    │   o                   Outline                                    │
-    │   O C                 Expand, collapse all details               │
-    │   m '                 Add a bookmark, list them                  │
-    │   y                   Copy the selected text                     │
+    │  ▾ Read                                                          ┃
+    │    n p                 Next, previous link or toggle             ┃
+    │    ⏎                   Open the selected link or toggle          ┃
+    │    t ^Enter            Open the link in a new tab                ┃
+    │    H L                 Back, forward                             ┃
+    │    /                   Search in the document                    │
+    │    o                   Outline                                   │
+    │    O C                 Expand, collapse all details              │
+    │    m '                 Add a bookmark, list them                 │
+    │    y                   Copy the selected text                    │
     │                                                                  │
-    │ ▾ Files                                                          │
-    │   P ^p                Find a file by name                        │
-    │   f                   Browse files in a tree                     │
-    │ w what's new   z unfold all   Esc close                          │
+    │  ▾ Files                                                         │
+    │    P ^p                Find a file by name                       │
+    │    f                   Browse files in a tree                    │
+    │  w what's new   z unfold all   Esc close                         │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 14.
+
 
     Paragraph 15.
 
@@ -86,32 +86,32 @@
     Paragraph 0.
 
     ╭─ What's new ─────────────────────────────────────────────────────╮
-    │ Could not read the notes of v0.3.0. They are at                  │
-    │ github.com/babarot/teletext/releases                             │
+    │  Could not read the notes of v0.3.0. They are at                 │
+    │  github.com/babarot/teletext/releases                            │
     │                                                                  │
-    │ v0.2.0  2027-01-28  installed                                    │
-    │   New Features                                                   │
-    │   • Add bookmarks #12                                            │
-    │   • Search Japanese text by typing romaji #15                    │
-    │   Bug fixes                                                      │
-    │   • Fix the colors after the system turns dark #17               │
+    │  v0.2.0  2027-01-28  installed                                   │
+    │    New Features                                                  │
+    │    • Add bookmarks #12                                           │
+    │    • Search Japanese text by typing romaji #15                   │
+    │    Bug fixes                                                     │
+    │    • Fix the colors after the system turns dark #17              │
     │                                                                  │
-    │ v0.1.0  2027-01-10                                               │
-    │   The first release of teletext: read Markdown in the terminal,  │
-    │   with its diagrams, math and images drawn in place.             │
-    │   Reading                                                        │
-    │   • GitHub's Markdown, with alerts, details and tables           │
-    │   • Files that are read again when they change, at the place you │
-    │     were reading                                                 │
-    │   Files                                                          │
-    │   • One tab per file, a tree, and a list to filter by name or    │
-    │     heading                                                      │
+    │  v0.1.0  2027-01-10                                              │
+    │    The first release of teletext: read Markdown in the           │
+    │    terminal, with its diagrams, math and images drawn in place.  │
+    │    Reading                                                       │
+    │    • GitHub's Markdown, with alerts, details and tables          │
+    │    • Files that are read again when they change, at the place    │
+    │      you were reading                                            │
+    │    Files                                                         │
+    │    • One tab per file, a tree, and a list to filter by name or   │
+    │      heading                                                     │
     │                                                                  │
     │                                                                  │
     │                                                                  │
-    │ o open on GitHub   Esc back to keys                              │
+    │  o open on GitHub   Esc back to keys                             │
     ╰──────────────────────────────────────────────────────────────────╯
-    Paragraph 14.
+
 
     Paragraph 15.
 

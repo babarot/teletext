@@ -540,7 +540,7 @@ func TestProgramFiles(t *testing.T) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		at := p.emu.CursorPosition()
-		return at.X == 7 && at.Y == 2
+		return at.X == 8 && at.Y == 4
 	})
 	p.types("s\r")
 	p.wants("b.md", "≡ Files 2")

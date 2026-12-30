@@ -128,63 +128,110 @@ func TestDraw(t *testing.T) {
 		{"a list", 80, 14, &list{names: names, need: 5}, `
 
 
-                    ╭─ Names ──────────────────────────────╮
-                    │# Some more                           │
-                    │one more                              │
-                    │two more                              │
-                    │# Others more                         │
-                    │three more                            │
-                    │ ⏎ open   ^O open all                 │
-                    ╰──────────────────────────────────────╯
-
-
-
+                   ╭─ Names ────────────────────────────────╮
+                   │ # Some more                            │
+                   │ one more                               │
+                   │ two more                               │
+                   │ # Others more                          │
+                   │ three more                             │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
 `},
 		{"with something to tell", 80, 12, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
-                    ╭─ Names ──────────────────────────────╮
-                    │# Some more                           │
-                    │one more                              │
-                    │two more                              │
-                    │# Others more                         │
-                    │three more                            │
-                    │ 2 are new                            │
-                    │ ⏎ open   ^O open all                 │
-                    ╰──────────────────────────────────────╯
-
-
-
+                   ╭─ Names ────────────────────────────────╮
+                   │ # Some more                            │
+                   │ one more                               │
+                   │ two more                               │
+                   │ # Others more                          │
+                   │ three more                             │
+                   │  2 are new                             │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
 `},
 		{"with something to tell and no room for it", 80, 5, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
-                    ╭─ Names ──────────────────────────────╮
-                    │ 2 are new                            │
-                    │ ⏎ open   ^O open all                 │
-                    ╰──────────────────────────────────────╯
+                   ╭─ Names ────────────────────────────────╮
+                   │  2 are new                             │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
 `},
 		{"one that is filtered, and has more", 80, 12, &filter{list: &list{names: many(20), need: 20}}, `
-                    ╭─ Names ──────────────────────────────╮
-                    │ ›  Filter                        3/9 │
-                    ├──────────────────────────────────────┤
-                    │name 0 more                           ┃
-                    │name 1 more                           ┃
-                    │name 2 more                           │
-                    │name 3 more                           │
-                    │name 4 more                           │
-                    │ ⏎ open   ^O open all                 │
-                    ╰──────────────────────────────────────╯
-
+                   ╭─ Names ────────────────────────────────╮
+                   │  ›  Filter                        3/9  │
+                   │                                        │
+                   │ name 0 more                            ┃
+                   │ name 1 more                            ┃
+                   │ name 2 more                            │
+                   │ name 3 more                            │
+                   │ name 4 more                            │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
 `},
 		{"nothing found, and the room stays", 80, 12, &filter{list: &list{need: 3}}, `
 
-                    ╭─ Names ──────────────────────────────╮
-                    │ ›  Filter                        3/9 │
-                    ├──────────────────────────────────────┤
-                    │  No matches                          │
-                    │                                      │
-                    │                                      │
-                    │ ⏎ open   ^O open all                 │
-                    ╰──────────────────────────────────────╯
+                   ╭─ Names ────────────────────────────────╮
+                   │  ›  Filter                        3/9  │
+                   │                                        │
+                   │   No matches                           │
+                   │                                        │
+                   │                                        │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
+`},
+		{"a list with room", 80, 16, &list{names: names, need: 5}, `
 
 
+                   ╭─ Names ────────────────────────────────╮
+                   │ # Some more                            │
+                   │ one more                               │
+                   │ two more                               │
+                   │ # Others more                          │
+                   │ three more                             │
+                   │                                        │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
+`},
+		{"a list with more", 80, 30, &list{names: names, need: 5}, `
+
+
+
+
+
+
+
+
+                   ╭─ Names ────────────────────────────────╮
+                   │                                        │
+                   │ # Some more                            │
+                   │ one more                               │
+                   │ two more                               │
+                   │ # Others more                          │
+                   │ three more                             │
+                   │                                        │
+                   │  ⏎ open   ^O open all                  │
+                   │                                        │
+                   ╰────────────────────────────────────────╯
+`},
+		{"one that is filtered, with more", 80, 30, &filter{list: &list{names: names, need: 5}}, `
+
+
+
+
+
+
+
+                   ╭─ Names ────────────────────────────────╮
+                   │                                        │
+                   │  ›  Filter                        3/9  │
+                   │                                        │
+                   │ # Some more                            │
+                   │ one more                               │
+                   │ two more                               │
+                   │ # Others more                          │
+                   │ three more                             │
+                   │                                        │
+                   │  ⏎ open   ^O open all                  │
+                   │                                        │
+                   ╰────────────────────────────────────────╯
 `},
 		{"a sheet", 30, 16, &filter{list: &list{names: names, need: 5}}, `
 
@@ -233,6 +280,58 @@ func TestDrawAnywhere(t *testing.T) {
 					t.Fatalf("%d by %d: the cursor is at %d, %d", w, h, x, y)
 				}
 			}
+		}
+	}
+}
+
+// TestBeside has the text end before the frame, and not what is in a column at the
+// left.
+func TestBeside(t *testing.T) {
+	for _, tt := range []struct {
+		w, side int
+		want    string // the row of the first name, with x for the text
+	}{
+		{80, 0, strings.Repeat("x", 17) + "  │ one more" + strings.Repeat(" ", 31) + "│  " + strings.Repeat("x", 17)},
+		{80, 18, strings.Repeat("x", 18) + " │ one more" + strings.Repeat(" ", 31) + "│  " + strings.Repeat("x", 17)},
+		{80, 30, strings.Repeat("x", 19) + "│ one more" + strings.Repeat(" ", 31) + "│  " + strings.Repeat("x", 17)},
+		{71, 0, "│one more" + strings.Repeat(" ", 61) + "│"},
+	} {
+		s := screen(t, tt.w, 14)
+		s.Side = tt.side
+		b := New(&list{names: []string{"one", "two"}, need: 2})
+		v := draw.View{Lines: make([]draw.Line, s.H)}
+		for i := range v.Lines {
+			v.Lines[i] = s.Pen.Line(draw.Run{Text: text.Const("x").Repeat(s.W)})
+		}
+		b.Keep(s)
+		b.Draw(s, &v)
+		r := b.Rect(s)
+		if got := v.Lines[r.Y+1].Plain(); got != tt.want {
+			t.Errorf("%d wide, with %d at the left:\n%s\nwant\n%s", tt.w, tt.side, got, tt.want)
+		}
+		if above := v.Lines[r.Y-1].Plain(); strings.Contains(above, " ") {
+			t.Errorf("%d wide: the text above it is %q", tt.w, above)
+		}
+		if tt.w < Narrow {
+			continue
+		}
+		if below := v.Lines[r.Y+r.H].Plain(); !strings.HasPrefix(below[max(r.X-2, tt.side):], " ") || !strings.HasPrefix(below[r.X+r.W:], "  x") {
+			t.Errorf("%d wide, with %d at the left, there is %q below it", tt.w, tt.side, below)
+		}
+	}
+}
+
+// TestNoRoom has nothing be done with a row that is not seen.
+func TestNoRoom(t *testing.T) {
+	for _, tt := range []struct {
+		w, h int
+		does bool
+	}{{80, 4, false}, {80, 14, true}, {71, 5, false}, {71, 30, true}} {
+		l := &list{names: many(3), need: 3}
+		b, s := New(l), screen(t, tt.w, tt.h)
+		sees := strings.Contains(seen(drawn(b, s)), "name 0")
+		if b.Key(s, "enter", ""); len(l.did) > 0 != tt.does || sees != tt.does {
+			t.Errorf("on %d by %d enter does %v, and the row is seen: %v", tt.w, tt.h, l.did, sees)
 		}
 	}
 }

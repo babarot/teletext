@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"image"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/babarot/teletext/internal/tui/draw"
@@ -105,7 +107,8 @@ func (m *model) closePopup() {
 
 // popupScreen is the screen as a popup sees it.
 func (m *model) popupScreen() popup.Screen {
-	return popup.Screen{W: m.w, H: m.h, Side: m.geometry().x, Pen: m.pen, Theme: &m.theme, Keys: m.settings.Keys}
+	g := m.geometry()
+	return popup.Screen{W: m.w, H: m.h, Side: g.x, Hang: image.Pt(g.x+1, g.above), Pen: m.pen, Theme: &m.theme, Keys: m.settings.Keys}
 }
 
 // setLists has the lists of files follow what changed, whatever that is.

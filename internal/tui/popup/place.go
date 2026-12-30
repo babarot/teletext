@@ -1,6 +1,8 @@
 package popup
 
 import (
+	"image"
+
 	"github.com/babarot/teletext/internal/tui/draw"
 	"github.com/babarot/teletext/internal/tui/keymap"
 	"github.com/babarot/teletext/internal/tui/theme"
@@ -17,12 +19,17 @@ const (
 	Every = 1 << 20
 	// frameRows are those of the frame, and the others of what is within it.
 	frameRows, noteRows, inputRows = 2, 1, 2
+	// Below airyRows the blank rows at the ends of a popup go for the list to have
+	// more, and below closeRows also the one above the hints.
+	airyRows, closeRows = 30, 16
 )
 
 // Screen is what a popup is laid over.
 type Screen struct {
-	W, H  int
-	Side  int // the cells that a column at the left takes, with its edge
+	W, H int
+	Side int // the cells that a column at the left takes, with its edge
+	// Hang is where a popup begins that hangs from a button.
+	Hang  image.Point
 	Pen   draw.Pen
 	Theme *theme.Theme
 	Keys  keymap.Map
@@ -42,13 +49,38 @@ type Spot uint8
 
 const (
 	Middle Spot = iota
-	// UnderButton hangs from the button at the top left.
+	// UnderButton hangs from its button.
 	UnderButton
 	// LeftEdge takes the place of a column at the left.
 	LeftEdge
 	// RightEdge leaves the text in sight.
 	RightEdge
 )
+
+// air is the blank room that a popup has besides what is in it. A screen that is
+// shown in one knows nothing of it: a row draws what it has in the cells it gets.
+type air struct {
+	side   int // more cells at both sides of a row, which is not filled there
+	ends   int // rows below the upper edge and above the lower one
+	hints  int // rows above the hints
+	beside int // cells around the frame that the text is kept away by, and a row below it
+}
+
+// airOf is what there is room for. On a narrow screen that is nothing, and what
+// has many rows needs them for those.
+func airOf(s Screen, packed bool) air {
+	if s.narrow() {
+		return air{}
+	}
+	a := air{side: 1, beside: 2}
+	if !packed && s.H >= airyRows {
+		a.ends = 1
+	}
+	if !packed && s.H >= closeRows {
+		a.hints = 1
+	}
+	return a
+}
 
 // place is where a popup goes that is at most widest wide and needs some rows,
 // with its frame: in the middle, with a sixth of the screen left free above and
@@ -69,8 +101,8 @@ func place(s Screen, spot Spot, widest, need int, full bool) Rect {
 	switch spot {
 	case Middle:
 	case UnderButton:
-		r.X, r.Y = min(s.Side+1, s.W-w-1), min(1, s.H)
-		r.H = max(min(need, max(s.H-1-free, least), s.H-2), 0)
+		r.X, r.Y = min(s.Hang.X, s.W-w-1), min(s.Hang.Y, s.H)
+		r.H = max(min(need, max(s.H-r.Y-free, least), s.H-r.Y-1), 0)
 	case LeftEdge:
 		r.X, r.Y = 0, min(1, s.H)
 		r.H = s.H - r.Y

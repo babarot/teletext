@@ -67,7 +67,7 @@ func (n *whatsNew) update() tea.Cmd {
 	if !m.news.hasNotes {
 		return cmd // for a moment
 	}
-	w := max(m.over.box.Rect(m.popupScreen()).W-3, 1) // a column is left before the edge
+	w := max(m.over.box.RowWidth(m.popupScreen())-1, 1) // a column is left before the edge
 	is := m.tellNotes()
 	now := madeOf{w, m.pen, m.theme, is.Out, is.State, is.How.String(), is.Key.String(), is.Updated.To}
 	if n.rows != nil && now == n.made {

@@ -54,7 +54,7 @@ func (k *keyList) about() keyhelp.Keys {
 // update has the rows follow the keys and the screen.
 func (k *keyList) update() tea.Cmd {
 	m := k.m
-	w := m.over.box.Rect(m.popupScreen()).W - 3 // a column is left before the edge
+	w := m.over.box.RowWidth(m.popupScreen()) - 1 // a column is left before the edge
 	k.rows = k.about().Rows(m.keyFolds, keyhelp.Look{W: max(w, 1), Pen: m.pen, Theme: &m.theme})
 	return nil
 }

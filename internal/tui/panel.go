@@ -244,7 +244,7 @@ func (p *panel) update() tea.Cmd {
 			box.Choice.First()
 		}
 	}
-	w := box.Rect(m.popupScreen()).W - 2
+	w := box.RowWidth(m.popupScreen())
 	if p.reads {
 		p.rows = p.byHand(w)
 		return nil

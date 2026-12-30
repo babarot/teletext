@@ -45,33 +45,33 @@
 
                          Paragraph 0.
 
-                         Paragraph 1.  ╭─ Keys ───────────────────────────────────────────────────────────────╮
-                                       │ teletext v0.3.0                                                      ┃
-                         Paragraph 2.  │                                                                      ┃
-                                       │ ▾ Move                                                               ┃
-                         Paragraph 3.  │   j k ↓ ↑             Down, up one line                              ┃
-                                       │   Space b PgDn PgUp   Down, up one page                              ┃
-                         Paragraph 4.  │   g G Home End        Top, end                                       ┃
-                                       │   ] [                 Next, previous heading                         ┃
-                         Paragraph 5.  │   h l ← →             Scroll code that is not wrapped                ┃
-                                       │                                                                      ┃
-                         Paragraph 6.  │ ▾ Read                                                               ┃
-                                       │   n p                 Next, previous link or toggle                  ┃
-                         Paragraph 7.  │   ⏎                   Open the selected link or toggle               ┃
-                                       │   t ^Enter            Open the link in a new tab                     ┃
-                         Paragraph 8.  │   H L                 Back, forward                                  ┃
-                                       │   /                   Search in the document                         │
-                         Paragraph 9.  │   o                   Outline                                        │
-                                       │   O C                 Expand, collapse all details                   │
-                         Paragraph 10. │   m '                 Add a bookmark, list them                      │
-                                       │   y                   Copy the selected text                         │
-                         Paragraph 11. │                                                                      │
-                                       │ ▾ Files                                                              │
-                         Paragraph 12. │   P ^p                Find a file by name                            │
-                                       │   f                   Browse files in a tree                         │
-                         Paragraph 13. │ w what's new   z unfold all   Esc close                              │
-                                       ╰──────────────────────────────────────────────────────────────────────╯
-                         Paragraph 14.
+                         Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
+                                      │  teletext v0.3.0                                                       ┃
+                         Paragraph 2  │                                                                        ┃
+                                      │  ▾ Move                                                                ┃
+                         Paragraph 3  │    j k ↓ ↑             Down, up one line                               ┃
+                                      │    Space b PgDn PgUp   Down, up one page                               ┃
+                         Paragraph 4  │    g G Home End        Top, end                                        ┃
+                                      │    ] [                 Next, previous heading                          ┃
+                         Paragraph 5  │    h l ← →             Scroll code that is not wrapped                 ┃
+                                      │                                                                        ┃
+                         Paragraph 6  │  ▾ Read                                                                ┃
+                                      │    n p                 Next, previous link or toggle                   ┃
+                         Paragraph 7  │    ⏎                   Open the selected link or toggle                ┃
+                                      │    t ^Enter            Open the link in a new tab                      ┃
+                         Paragraph 8  │    H L                 Back, forward                                   ┃
+                                      │    /                   Search in the document                          │
+                         Paragraph 9  │    o                   Outline                                         │
+                                      │    O C                 Expand, collapse all details                    │
+                         Paragraph 1  │    m '                 Add a bookmark, list them                       │
+                                      │    y                   Copy the selected text                          │
+                         Paragraph 1  │                                                                        │
+                                      │  ▾ Files                                                               │
+                         Paragraph 1  │    P ^p                Find a file by name                             │
+                                      │    f                   Browse files in a tree                          │
+                         Paragraph 1  │  w what's new   z unfold all   Esc close                               │
+                                      ╰────────────────────────────────────────────────────────────────────────╯
+                         Paragraph 1
 
                          Paragraph 15.
 
@@ -85,33 +85,33 @@
 
                          Paragraph 0.
 
-                         Paragraph 1.  ╭─ What's new ─────────────────────────────────────────────────────────╮
-                                       │ New settings in v0.3.0                                               ┃
-                         Paragraph 2.  │   scrollbar   , shows it                                             ┃
-                                       │                                                                      ┃
-                         Paragraph 3.  │ v0.3.0  2027-02-14  installed                                        ┃
-                                       │   New Features                                                       ┃
-                         Paragraph 4.  │   • Open a file in a viewer that is already running #31              ┃
-                                       │   • Follow links and go back #33                                     ┃
-                         Paragraph 5.  │   • Show an image in the size of the screen #36                      ┃
-                                       │   Bug fixes                                                          ┃
-                         Paragraph 6.  │   • Keep the place in the text when an image above it is drawn later ┃
-                                       │     than the text below it #35                                       ┃
-                         Paragraph 7.  │                                                                      ┃
-                                       │ v0.2.0  2027-01-28                                                   ┃
-                         Paragraph 8.  │   New Features                                                       ┃
-                                       │   • Add bookmarks #12                                                ┃
-                         Paragraph 9.  │   • Search Japanese text by typing romaji #15                        ┃
-                                       │   Bug fixes                                                          ┃
-                         Paragraph 10. │   • Fix the colors after the system turns dark #17                   ┃
-                                       │                                                                      │
-                         Paragraph 11. │ v0.1.0  2027-01-10                                                   │
-                                       │   The first release of teletext: read Markdown in the terminal, with │
-                         Paragraph 12. │   its diagrams, math and images drawn in place.                      │
-                                       │   Reading                                                            │
-                         Paragraph 13. │ o open on GitHub   Esc back to keys                                  │
-                                       ╰──────────────────────────────────────────────────────────────────────╯
-                         Paragraph 14.
+                         Paragraph 1  ╭─ What's new ───────────────────────────────────────────────────────────╮
+                                      │  New settings in v0.3.0                                                ┃
+                         Paragraph 2  │    scrollbar   , shows it                                              ┃
+                                      │                                                                        ┃
+                         Paragraph 3  │  v0.3.0  2027-02-14  installed                                         ┃
+                                      │    New Features                                                        ┃
+                         Paragraph 4  │    • Open a file in a viewer that is already running #31               ┃
+                                      │    • Follow links and go back #33                                      ┃
+                         Paragraph 5  │    • Show an image in the size of the screen #36                       ┃
+                                      │    Bug fixes                                                           ┃
+                         Paragraph 6  │    • Keep the place in the text when an image above it is drawn later  ┃
+                                      │      than the text below it #35                                        ┃
+                         Paragraph 7  │                                                                        ┃
+                                      │  v0.2.0  2027-01-28                                                    ┃
+                         Paragraph 8  │    New Features                                                        ┃
+                                      │    • Add bookmarks #12                                                 ┃
+                         Paragraph 9  │    • Search Japanese text by typing romaji #15                         ┃
+                                      │    Bug fixes                                                           ┃
+                         Paragraph 1  │    • Fix the colors after the system turns dark #17                    ┃
+                                      │                                                                        │
+                         Paragraph 1  │  v0.1.0  2027-01-10                                                    │
+                                      │    The first release of teletext: read Markdown in the terminal, with  │
+                         Paragraph 1  │    its diagrams, math and images drawn in place.                       │
+                                      │    Reading                                                             │
+                         Paragraph 1  │  o open on GitHub   Esc back to keys                                   │
+                                      ╰────────────────────────────────────────────────────────────────────────╯
+                         Paragraph 1
 
                          Paragraph 15.
 

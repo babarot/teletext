@@ -141,10 +141,10 @@ func TestWriting(t *testing.T) {
 				t.Errorf("the cursor is at %+v, want column %d", c, col)
 			}
 		}
-		cursor(5)
+		cursor(6)
 		x.send(tea.KeyPressMsg{Code: tea.KeyExtended, Text: "設定"})
 		x.settle()
-		cursor(9)
+		cursor(10)
 		x.has("設定.md", "1/7")
 		x.hasNot("notes.md")
 		x.keys("backspace", "backspace")

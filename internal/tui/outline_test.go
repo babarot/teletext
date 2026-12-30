@@ -93,7 +93,7 @@ func TestOutlineFollows(t *testing.T) {
 		x.keys("o", "down", "down")
 		x.disk.write("# New\n\nzero\n\n" + far())
 		x.pass(time.Second)
-		x.has("│ New")
+		x.has("│  New")
 		x.keys("enter")
 		if x.top() != "By hand" {
 			t.Errorf("%q is the first row:\n%s", x.top(), x.screen())
