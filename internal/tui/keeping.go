@@ -634,7 +634,7 @@ func (d *document) page(m *model) (page, bool) {
 // reads is the spot that is read now. One that is at the end reads something else
 // as that grows, but not while all is on the screen, or in the back.
 func (d *document) reads(m *model) spot {
-	if d.held != nil && (!d.held.end || d != m.doc() || d.coming || d.maxTop(m) == 0) {
+	if d.held != nil && (!d.held.end || d != m.doc() || d.coming || d.maxTop(m) <= d.rows.First()) {
 		return *d.held
 	}
 	return *d.read(m)

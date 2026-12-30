@@ -1,6 +1,8 @@
 === page 1
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
                          ▸ front matter title, owner, updated, tags
 
                          An example: finding a slow response
@@ -41,28 +43,28 @@
 
                          1. Narrow down the time
 
-                         --since and --until set the range that is read.
-
 === page 2
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                         1. Narrow down the time                                                                                                     │
+                                                                                                                                                     │
                          --since and --until set the range that is read.                                                                             │
                                                                                                                                                      │
                          What to look at                                                                                                             │
                                                                                                                                                      │
                          • When it started to be slow                                                                                                │
                          • Other work that started at the same time                                                                                  │
-                           • Regular reports                                                                                                         │
-                           • A new version being rolled out                                                                                          │
+                           • Regular reports                                                                                                         ┃
+                           • A new version being rolled out                                                                                          ┃
                          • Pages that were not slow                                                                                                  ┃
                                                                                                                                                      ┃
                          2. Choose one                                                                                                               ┃
                                                                                                                                                      ┃
                          1. Sort by response time, the longest first                                                                                 ┃
                          2. Of the first ten, choose one that many others are like                                                                   ┃
-                         3. Write down the number of the request                                                                                     ┃
-                                                                                                                                                     ┃
-                         3. Follow it                                                                                                                ┃
+                         3. Write down the number of the request                                                                                     │
+                                                                                                                                                     │
+                         3. Follow it                                                                                                                │
                                                                                                                                                      │
                          Filter by the number of the request, and go to the next record with  n .                                                    │
                                                                                                                                                      │
@@ -86,11 +88,11 @@
                          One of those it found was this record.                                                                                      │
                                                                                                                                                      │
                          │ {                                                                                                                         │
-                         │   "time": "13:12:04.218",                                                                                                 │
-                         │   "path": "/orders",                                                                                                      │
 === page 3
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                                                     │
+                         │ {                                                                                                                         │
                          │   "time": "13:12:04.218",                                                                                                 │
                          │   "path": "/orders",                                                                                                      │
                          │   "duration_ms": 2314,                                                                                                    │
@@ -105,17 +107,17 @@
                          │     if len(ids) == 0 {                                                                                                    │
                          │         return nil, nil                                                                                                   │
                          │     }                                                                                                                     │
-                         │     return s.query(ctx, "SELECT id, total, created_at FROM orders WHERE id = ANY($1) ORDER BY crea                        │
-                         │ ted_at DESC", ids)                                                                                                        │
+                         │     return s.query(ctx, "SELECT id, total, created_at FROM orders WHERE id = ANY($1) ORDER BY crea                        ┃
+                         │ ted_at DESC", ids)                                                                                                        ┃
                          │ }                                                                                                                         ┃
                                                                                                                                                      ┃
                          This is all that was changed.                                                                                               ┃
                                                                                                                                                      ┃
                          │ -    for _, id := range ids {                                                                                             ┃
                          │ -        orders = append(orders, s.Order(ctx, id))                                                                        ┃
-                         │ -    }                                                                                                                    ┃
-                         │ +    orders, err := s.Orders(ctx, ids)                                                                                    ┃
-                                                                                                                                                     ┃
+                         │ -    }                                                                                                                    │
+                         │ +    orders, err := s.Orders(ctx, ids)                                                                                    │
+                                                                                                                                                     │
                          What came of it                                                                                                             │
                          ───────────────                                                                                                             │
                                                                                                                                                      │
@@ -131,5 +133,3 @@
                          │ Search         │   420 ms │ 405 ms │  −4%   │                                                                             │
                          └────────────────┴──────────┴────────┴────────┘                                                                             │
                                                                                                                                                      │
-                         There were other candidates. What was found about them is worth keeping, so that the next one to                            │
-                         look does not do it all again.                                                                                              │

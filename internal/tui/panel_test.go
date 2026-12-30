@@ -292,6 +292,7 @@ func TestEverySettingChangesTheScreen(t *testing.T) {
 	scenes := map[string]scene{
 		"front_matter":  {src: "---\ntitle: One\n---\n\ntext\n"},
 		"scrollbar":     {src: numbered(0, 60), then: func(x *world) { x.keys("j") }},
+		"start_space":   {src: "text\n"},
 		"end_space":     {src: numbered(0, 60), then: func(x *world) { x.keys("G") }},
 		"theme.mode":    {src: "# Title\n", with: with(t, "theme.dark", "nord", "theme.light", "github-light")},
 		"theme.dark":    {src: code, with: with(t, "theme.mode", "dark")},

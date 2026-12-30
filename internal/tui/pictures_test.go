@@ -120,7 +120,7 @@ func TestPictureDrawingAndFailed(t *testing.T) {
 		x.sees()
 		x.pass(2 * time.Second)
 		x.hasNot("Drawing…")
-		x.sees(image.Rect(4, 3, 24, 8))
+		x.sees(image.Rect(4, 5, 24, 10))
 	})
 	in(t, 76, 30, "Before.\n\n"+diagram+"\nAfter.\n", drawsAll(failed(text.Const("It took too long")), time.Second), func(x *world) {
 		x.has("Drawing…")
@@ -275,7 +275,7 @@ func TestPicturesUnderWords(t *testing.T) {
 	t.Parallel()
 	in(t, 76, 12, diagram, drawsAll(drawn(400, 2000), 0), func(x *world) {
 		x.pass(time.Second)
-		x.sees(image.Rect(4, 1, 44, 12))
+		x.sees(image.Rect(4, 3, 44, 12))
 		x.keys("<")
 		x.has("Text width")
 		words := image.Rectangle{}
@@ -291,7 +291,7 @@ func TestPicturesUnderWords(t *testing.T) {
 				t.Errorf("an image is on %v, over the words at %v", r, words)
 			}
 		}
-		if over := words.Intersect(image.Rect(4, 1, 44, 12)); area != 40*11-over.Dx()*over.Dy() {
+		if over := words.Intersect(image.Rect(4, 3, 44, 12)); area != 40*9-over.Dx()*over.Dy() {
 			t.Errorf("%d cells of the image are seen beside %v", area, over)
 		}
 	})
@@ -499,7 +499,7 @@ func TestPicturesReadAgain(t *testing.T) {
 		if is.Source.Reading == was.Source.Reading {
 			t.Error("the image is not read again")
 		}
-		x.sees(image.Rect(4, 1, 14, 6))
+		x.sees(image.Rect(4, 3, 14, 8))
 	})
 }
 

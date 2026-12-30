@@ -23,6 +23,8 @@ const (
 	minText = 10
 	// barCells are kept free at the right, for the scrollbar.
 	barCells = 1
+	// leadRows are blank before a document, on a screen of at least leadHeight.
+	leadRows, leadHeight = 2, 10
 )
 
 // geometry is where the parts of the screen are.
@@ -62,6 +64,15 @@ func (m *model) geometry() geometry {
 		g.room = max(g.room-1, 0) // no image is drawn on the last row
 	}
 	return g
+}
+
+// lead is how many blank rows are before the text of a document. They scroll away
+// with it. A screen that is narrow or low has none to spare.
+func (m *model) lead() int {
+	if !m.settings.StartSpace || m.w < narrow || m.h < leadHeight {
+		return 0
+	}
+	return leadRows
 }
 
 // textWidth is how many cells a row of text has.
@@ -125,8 +136,8 @@ func (m *model) drawText(v *draw.View) {
 	case !d.had() && d.err != nil:
 		w := m.textWidth()
 		for i, l := range m.pen.WrapWords(WhyNot(d.src.Name, d.err), w) {
-			if i < g.room {
-				m.put(v, g.above+i, m.left(w), m.pen.Line(draw.Run{Text: l, Ink: m.theme.Error, Ground: ground}))
+			if m.lead()+i < g.room {
+				m.put(v, g.above+m.lead()+i, m.left(w), m.pen.Line(draw.Run{Text: l, Ink: m.theme.Error, Ground: ground}))
 			}
 		}
 	case d.rows != nil:

@@ -1,40 +1,40 @@
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
+
+
     Story
     ━━━━━
 
-    Paragraph 0.
-
-    Paragraph 1.     ╭─ Commands ─────────────────────────────────────────────╮
+    Paragraph 0.     ╭─ Commands ─────────────────────────────────────────────╮
                      │                                                        │
-    Paragraph 2.     │  ›  Type to find a command                             │
+    Paragraph 1.     │  ›  Type to find a command                             │
                      │                                                        │
-    Paragraph 3.     │  Down one line                                    j ↓  ┃
+    Paragraph 2.     │  Down one line                                    j ↓  ┃
                      │  Up one line                                      k ↑  ┃
-    Paragraph 4.     │  Down one page                             Space PgDn  ┃
+    Paragraph 3.     │  Down one page                             Space PgDn  ┃
                      │  Up one page                                   b PgUp  ┃
-    Paragraph 5.     │  Scroll code left                                 h ←  ┃
+    Paragraph 4.     │  Scroll code left                                 h ←  ┃
                      │  Scroll code right                                l →  ┃
-    Paragraph 6.     │  Go to the top                                 g Home  ┃
+    Paragraph 5.     │  Go to the top                                 g Home  ┃
                      │  Go to the end                                  G End  ┃
-    Paragraph 7.     │  Next heading                                       ]  │
+    Paragraph 6.     │  Next heading                                       ]  │
                      │  Previous heading                                   [  │
-    Paragraph 8.     │  List the files                                     P  │
+    Paragraph 7.     │  List the files                                     P  │
                      │  Find a file by name                               ^p  │
-    Paragraph 9.     │  Browse files in a tree                             f  │
+    Paragraph 8.     │  Browse files in a tree                             f  │
                      │  Next tab                                         Tab  │
-    Paragraph 10.    │  Previous tab                                    ⇧Tab  │
+    Paragraph 9.     │  Previous tab                                    ⇧Tab  │
                      │  Close the tab                                      x  │
-    Paragraph 11.    │  Switch the order of tabs                           s  │
+    Paragraph 10.    │  Switch the order of tabs                           s  │
                      │  Move the tab left                                  {  │
-    Paragraph 12.    │                                                        │
+    Paragraph 11.    │                                                        │
                      │  ⏎ run                                                 │
-    Paragraph 13.    │                                                        │
+    Paragraph 12.    │                                                        │
                      ╰────────────────────────────────────────────────────────╯
+    Paragraph 13.
+
     Paragraph 14.
 
     Paragraph 15.
 
     Paragraph 16.
-
-    Paragraph 17.

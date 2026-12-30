@@ -1,4 +1,6 @@
                                                                                 
+    [m                                                                            
+    [m                                                                            
     [4;36mone[m and [4;36mtwo[m                                                                 
     [m                                                                            
     [33mCould not draw this image. Showing its source[m                               
@@ -13,8 +15,6 @@
     [38;2;88;90;91m└──────┴──────┘[m                                                             
     [m                                                                            
     [mx[4;36m⁽¹⁾[m                                                                        
-    [m                                                                            
-    [mwords[m                                                                       
     [m                                                                            
     [mwords[m                                                                       
     [m                                                                            

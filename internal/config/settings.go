@@ -22,6 +22,7 @@ type Settings struct {
 	Files       Files
 	Tabs        Tabs
 	Scrollbar   string
+	StartSpace  bool
 	EndSpace    bool
 	Release     Release
 	Fonts       Fonts
@@ -107,6 +108,7 @@ func Default() Settings {
 		Files:       Files{View: "tabs", OpenIn: "new_tab"},
 		Tabs:        Tabs{Show: "always", Sort: "none", Underline: "row", UnderlineStyle: "detached", Fill: false},
 		Scrollbar:   "auto",
+		StartSpace:  true,
 		EndSpace:    true,
 		Release:     Release{Check: true},
 		Keys:        keymap.Default(),
@@ -204,6 +206,9 @@ func All() []Setting {
 		{Name: "scrollbar", Kind: Choice, Values: []string{"auto", "always", "never"},
 			Does:  "When to show the scrollbar: auto shows it while the text moves.",
 			field: func(s *Settings) any { return &s.Scrollbar }},
+		{Name: "start_space", Kind: Bool,
+			Does:  "Leave two blank lines above the start of a document, on a screen that is not narrow or low.",
+			field: func(s *Settings) any { return &s.StartSpace }},
 		{Name: "end_space", Kind: Bool,
 			Does:  "Leave space below the end of a document, so that its last lines can be read higher up.",
 			field: func(s *Settings) any { return &s.EndSpace }},

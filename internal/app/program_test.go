@@ -651,7 +651,7 @@ func TestProgramBar(t *testing.T) {
 		t.Errorf("the scrollbar is there:\n%s", p.screen())
 	}
 	p.types("\x1b[<0;100;15M")
-	p.wants("┃", "Paragraph 95.")
+	p.wants("┃", "Paragraph 94.")
 	p.types("\x1b[<32;60;30M")
 	p.wants("Paragraph 199.")
 	p.types("\x1b[<0;60;30m")

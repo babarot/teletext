@@ -36,7 +36,7 @@ func panelParts() []panelPart {
 		{"Theme", []string{"theme.mode", "theme.dark", "theme.light"}},
 		{"Text", []string{"text.width", "text.align", "text.spacing", "text.headings", "text.urls", "front_matter", "details.start"}},
 		{"Blocks", []string{"code.frame", "code.numbers", "code.wrap", "table.frame", "images.size", "images.remote"}},
-		{"Screen", []string{"scrollbar", "end_space"}},
+		{"Screen", []string{"scrollbar", "start_space", "end_space"}},
 		{"Release", []string{"release.check"}},
 	}
 }

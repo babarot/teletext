@@ -19,15 +19,16 @@ func TestFastWheel(t *testing.T) {
 	p := open(t, opening{args: []string{"a.md"}, files: map[string]string{"a.md": src.String()}})
 	p.wants("Paragraph 0.")
 	p.types(strings.Repeat(down, 400) + up)
-	// Each step is three rows, and a paragraph two of them
+	// Each step is three rows, and a paragraph two of them, after the two blank rows
+	// at the start
 	first := func() string {
 		_, rest, _ := strings.Cut(p.screen(), "Paragraph ")
 		n, _, _ := strings.Cut(rest, ".")
 		return n
 	}
-	p.until("the first is where the last step went", func() bool { return first() == "599" })
+	p.until("the first is where the last step went", func() bool { return first() == "598" })
 	time.Sleep(100 * time.Millisecond)
-	if is := first(); is != "599" {
+	if is := first(); is != "598" {
 		t.Errorf("it went on to %s", is)
 	}
 	p.types(strings.Repeat(down, 1000) + up + "q")

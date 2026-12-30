@@ -846,6 +846,11 @@
       },
       "type": "object"
     },
+    "start_space": {
+      "default": true,
+      "description": "Leave two blank lines above the start of a document, on a screen that is not narrow or low.",
+      "type": "boolean"
+    },
     "table": {
       "additionalProperties": false,
       "description": "How tables are drawn.",

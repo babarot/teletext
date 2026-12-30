@@ -58,7 +58,7 @@ func TestConfig(t *testing.T) {
 		{"an empty path", []string{"check", "--config", ""}, env, 1, "", "teletext: --config: \"\" is not there\n"},
 		{"not a file", []string{"check", "--config", dir}, nil, 1, dir + ": cannot be read, so the defaults are used: it is a directory\n", ""},
 
-		{"show", []string{"show"}, none, 0, "scrollbar = \"auto\"\nend_space = true\n\n[theme]\nmode = \"auto\"\n", ""},
+		{"show", []string{"show"}, none, 0, "scrollbar = \"auto\"\nstart_space = true\nend_space = true\n\n[theme]\nmode = \"auto\"\n", ""},
 		{"show what differs", []string{"show", "--diff"}, []string{"XDG_CONFIG_HOME=" + at("other")}, 0, "scrollbar = \"never\"\n", ""},
 		{"nothing differs", []string{"show", "--diff"}, none, 0, "", "Every setting is at its default\n"},
 		{"show with a mistake", []string{"show"}, env, 0, "\nwrap = true\n", "config.toml has 1 mistake, and what is wrong is not used (teletext config check tells more)\n"},

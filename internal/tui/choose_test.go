@@ -201,7 +201,7 @@ func TestNoFlicker(t *testing.T) {
 					if x.empty() && time.Since(since) < patience {
 						x.t.Fatalf("changes %v, late %v: nothing is on the screen after %v", changes, late, time.Since(since))
 					}
-					if d.coming && !x.empty() && time.Since(since) > patience && !strings.Contains(x.row(0), "Loading…") {
+					if d.coming && !x.empty() && time.Since(since) > patience && !strings.Contains(x.row(x.m.lead()), "Loading…") {
 						x.t.Fatalf("changes %v, late %v: the other text is there after %v", changes, late, time.Since(since))
 					}
 				}
@@ -235,7 +235,7 @@ func TestNoFlicker(t *testing.T) {
 				t.Errorf("%T can be pressed", p.Target)
 			}
 		}
-		if !strings.Contains(x.row(0), "More") {
+		if !strings.Contains(x.row(leadRows), "More") {
 			t.Errorf("it is not there:\n%s", x.screen())
 		}
 		x.send(tea.WindowSizeMsg{Width: 70, Height: 16})

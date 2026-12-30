@@ -11,9 +11,11 @@ import (
 type spot struct {
 	at    doc.Place
 	below int // the first row is that far below that of at
-	// head is for the start of the document, and the summary of the settings
-	// there, which has no place that tells it from what is in it. The first
-	// row is below.
+	// head is for the blank rows at the start of the document, and the summary of
+	// the settings there. Neither has a place that tells it from what is after it
+	// or in it. From 0 down, below is how many of the blank rows are scrolled away,
+	// so 0 is the start whether there are any or not. Above 0, it is the row of the
+	// summary, counted from its first.
 	head bool
 	// end tells that the end of the document was on the screen. It stays there
 	// whatever changes the rows, unless that is a fold.
@@ -74,12 +76,27 @@ func (d *document) scroll(m *model, row int) {
 	}
 }
 
+// toRow goes to a row for what is on it. The first one is the start of the
+// document, with the blank rows before it.
+func (d *document) toRow(m *model, row int) {
+	if row == d.rows.First() {
+		row = 0
+	}
+	d.scroll(m, row)
+}
+
 // read is the spot of the first row now.
 func (d *document) read(m *model) *spot {
-	s := &spot{end: d.top > 0 && d.top == d.maxTop(m)}
+	lead := d.rows.First()
+	// Where only the blank rows make it scroll, the start is as near as the end, and
+	// what is added later is not to be gone to
+	s := &spot{end: d.top > lead && d.top == d.maxTop(m)}
 	first := d.rows.Rows(d.top, d.top+1)
-	if d.top == 0 || len(first) == 0 || frontSummary(first[0]) {
-		s.head, s.below = true, d.top
+	if d.top == 0 || d.top < lead || len(first) == 0 || frontSummary(first[0]) {
+		s.head, s.below = true, d.top-lead
+		if d.top <= lead {
+			s.below = -d.top
+		}
 		return s
 	}
 	s.at, s.below = d.rows.PlaceAt(d.top)
@@ -89,13 +106,17 @@ func (d *document) read(m *model) *spot {
 // row is the first row for a spot, and whether the spot can be seen there.
 func (d *document) row(s *spot) (row int, shown bool) {
 	if s.head {
+		lead := d.rows.First()
+		if s.below <= 0 {
+			return min(-s.below, lead), true
+		}
 		// The summary can have fewer rows now, and must not be passed
-		for i, r := range d.rows.Rows(0, s.below+1) {
+		for i, r := range d.rows.Rows(lead, lead+s.below+1) {
 			if frontSummary(r) {
 				row = i
 			}
 		}
-		return row, true
+		return lead + row, true
 	}
 	if row, shown = d.rows.RowOf(s.at); !shown {
 		return row, false
@@ -181,12 +202,12 @@ func (d *document) heading(m *model, by int) {
 		case !shown:
 		case by < 0 && row < d.top:
 			to = row
-		case by > 0 && row > d.top:
+		case by > 0 && row > max(d.top, d.rows.First()):
 			d.scroll(m, row)
 			return
 		}
 	}
 	if to >= 0 {
-		d.scroll(m, to)
+		d.toRow(m, to)
 	}
 }

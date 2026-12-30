@@ -1,21 +1,23 @@
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
-    Story                                                ╭──────────────────────────────────────╮
-    ━━━━━                                                │  !  File deleted                   × │
-                                                         │     Showing the last version read    │
-    Paragraph 0.                                         │                                      │
+                                                         ╭──────────────────────────────────────╮
+                                                         │  !  File deleted                   × │
+    Story                                                │     Showing the last version read    │
+    ━━━━━                                                │                                      │
                                                          │      Close tab                       │
-    Paragraph 1.                                         ╰──────────────────────────────────────╯
+    Paragraph 0.                                         ╰──────────────────────────────────────╯
+
+    Paragraph 1.
 
     Paragraph 2.
 
     Paragraph 3.
 
     Paragraph 4.
-
-    Paragraph 5.
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━───────────────────────────────────────────────────────────────── Deleted ──
+
+
     Story
     ━━━━━
 
@@ -28,24 +30,22 @@
     Paragraph 3.
 
     Paragraph 4.
-
-    Paragraph 5.
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
-    Story                                                ╭──────────────────────────────────────╮
-    ━━━━━                                                │  !  Cannot read the file           × │
-                                                         │     permission denied                │
-    Paragraph 0.                                         │                                      │
+                                                         ╭──────────────────────────────────────╮
+                                                         │  !  Cannot read the file           × │
+    Story                                                │     permission denied                │
+    ━━━━━                                                │                                      │
                                                          │      Close tab                       │
-    Paragraph 1.                                         ╰──────────────────────────────────────╯
+    Paragraph 0.                                         ╰──────────────────────────────────────╯
+
+    Paragraph 1.
 
     Paragraph 2.
 
     Paragraph 3.
 
     Paragraph 4.
-
-    Paragraph 5.
                            ‹ a.md ›                     1/2
 
   Story

@@ -1,27 +1,27 @@
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                         Story
+                         ━━━━━
 
                          Paragraph 0.
 
-                         Paragraph 1.
-
-                         Paragraph 2  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
+                         Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
                                       │  teletext v0.2.0                                                       ┃
-                         Paragraph 3  │                                                                        ┃
+                         Paragraph 2  │                                                                        ┃
                                       │  ▾ Move                                                                ┃
-                         Paragraph 4  │    j k ↓ ↑             Down, up one line                               ┃
+                         Paragraph 3  │    j k ↓ ↑             Down, up one line                               ┃
                                       │    Space b PgDn PgUp   Down, up one page                               ┃
-                         Paragraph 5  │    g G Home End        Top, end                                        ┃
+                         Paragraph 4  │    g G Home End        Top, end                                        ┃
                                       │    ] [                 Next, previous heading                          ┃
-                         Paragraph 6  │    h l ← →             Scroll code that is not wrapped                 ┃
+                         Paragraph 5  │    h l ← →             Scroll code that is not wrapped                 ┃
                                       │                                                                        ┃
-                         Paragraph 7  │  ▾ Read                                                                ┃
+                         Paragraph 6  │  ▾ Read                                                                ┃
                                       │    n p                 Next, previous link or toggle                   ┃
-                         Paragraph 8  │    ⏎                   Open the selected link or toggle                ┃
+                         Paragraph 7  │    ⏎                   Open the selected link or toggle                ┃
                                       │    t ^Enter            Open the link in a new tab                      ┃
-                         Paragraph 9  │    H L                 Back, forward                                   ┃
+                         Paragraph 8  │    H L                 Back, forward                                   ┃
                                       │    /                   Search in the document                          ┃
-                         Paragraph 1  │    o                   Outline                                         ┃
+                         Paragraph 9  │    o                   Outline                                         ┃
                                       │    O C                 Expand, collapse all details                    ┃
                          Paragraph 1  │    m '                 Add a bookmark, list them                       ┃
                                       │    y                   Copy the selected text                          ┃
@@ -37,35 +37,35 @@
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 
+                         Paragraph 17.
+
                          Paragraph 18.
 
                          Paragraph 19.
-
-                         Paragraph 20.
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                         Story
+                         ━━━━━
 
                          Paragraph 0.
 
-                         Paragraph 1.
-
-                         Paragraph 2  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
+                         Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
                                       │  teletext v0.2.0                                                       ┃
-                         Paragraph 3  │                                                                        ┃
+                         Paragraph 2  │                                                                        ┃
                                       │  ▾ Move                                                                ┃
-                         Paragraph 4  │    j k ↓ ↑             Down, up one line                               ┃
+                         Paragraph 3  │    j k ↓ ↑             Down, up one line                               ┃
                                       │    Space b PgDn PgUp   Down, up one page                               ┃
-                         Paragraph 5  │    g G Home End        Top, end                                        ┃
+                         Paragraph 4  │    g G Home End        Top, end                                        ┃
                                       │    ] [                 Next, previous heading                          ┃
-                         Paragraph 6  │    h l ← →             Scroll code that is not wrapped                 ┃
+                         Paragraph 5  │    h l ← →             Scroll code that is not wrapped                 ┃
                                       │                                                                        ┃
-                         Paragraph 7  │  ▾ Read                                                                ┃
+                         Paragraph 6  │  ▾ Read                                                                ┃
                                       │    n p                 Next, previous link or toggle                   ┃
-                         Paragraph 8  │    ⏎                   Open the selected link or toggle                ┃
+                         Paragraph 7  │    ⏎                   Open the selected link or toggle                ┃
                                       │    t ^Enter            Open the link in a new tab                      ┃
-                         Paragraph 9  │    H L                 Back, forward                                   │
+                         Paragraph 8  │    H L                 Back, forward                                   │
                                       │    /                   Search in the document                          │
-                         Paragraph 1  │    o                   Outline                                         │
+                         Paragraph 9  │    o                   Outline                                         │
                                       │    O C                 Expand, collapse all details                    │
                          Paragraph 1  │    m '                 Add a bookmark, list them                       │
                                       │    y                   Copy the selected text                          │
@@ -81,35 +81,35 @@
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 
+                         Paragraph 17.
+
                          Paragraph 18.
 
                          Paragraph 19.
-
-                         Paragraph 20.
   ≡   Files 2     a.md     b.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                         Story
+                         ━━━━━
 
                          Paragraph 0.
 
-                         Paragraph 1.
-
-                         Paragraph 2  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
+                         Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
                                       │  ▾ Edit and settings                                                   │
-                         Paragraph 3  │    e                   Open here in your editor                        │
+                         Paragraph 2  │    e                   Open here in your editor                        │
                                       │    ,                   Settings                                        │
-                         Paragraph 4  │    < >                 Narrower, wider text                            │
+                         Paragraph 3  │    < >                 Narrower, wider text                            │
                                       │    :                   Find a command by name                          │
-                         Paragraph 5  │    ?                   Keys                                            │
+                         Paragraph 4  │    ?                   Keys                                            │
                                       │    q ^c                Quit                                            │
-                         Paragraph 6  │                                                                        │
+                         Paragraph 5  │                                                                        │
                                       │  ▾ In a list                                                           │
-                         Paragraph 7  │    /                   Filter, in Files and Outline                    │
+                         Paragraph 6  │    /                   Filter, in Files and Outline                    │
                                       │    type                Filter the commands                             │
-                         Paragraph 8  │    ↓ ↑ ^n ^p           Next, previous row                              │
+                         Paragraph 7  │    ↓ ↑ ^n ^p           Next, previous row                              │
                                       │    ⏎                   Open or run it                                  │
-                         Paragraph 9  │    ^O ^X               In Files: open all, close others                │
+                         Paragraph 8  │    ^O ^X               In Files: open all, close others                │
                                       │    ← →                 In Settings: change the value; in the tree:     ┃
-                         Paragraph 1  │                        fold                                            ┃
+                         Paragraph 9  │                        fold                                            ┃
                                       │    s r p e             In Settings: save, revert, sample, edit the     ┃
                          Paragraph 1  │                        file                                            ┃
                                       │    Esc                 Close                                           ┃
@@ -125,8 +125,8 @@
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 
+                         Paragraph 17.
+
                          Paragraph 18.
 
                          Paragraph 19.
-
-                         Paragraph 20.

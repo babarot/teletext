@@ -147,5 +147,5 @@ func (d *document) goTo(m *model, p doc.Place) {
 		d.fold(m, func() { d.rows.Reveal(p) })
 	}
 	row, _ := d.rows.RowOf(p)
-	d.scroll(m, row)
+	d.toRow(m, row)
 }

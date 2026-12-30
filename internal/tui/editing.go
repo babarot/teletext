@@ -448,7 +448,8 @@ func cannotEdit(err error, was bool) refusal {
 
 // lineRead is the line of the source that the first row on the screen shows.
 func (d *document) lineRead() int {
-	if first := d.rows.Rows(d.top, d.top+1); len(first) > 0 && frontSummary(first[0]) {
+	top := max(d.top, d.rows.First())
+	if first := d.rows.Rows(top, top+1); len(first) > 0 && frontSummary(first[0]) {
 		return d.doc.Line(first[0].Block.From)
 	}
 	p, _ := d.rows.PlaceAt(d.top)

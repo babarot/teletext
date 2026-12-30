@@ -210,7 +210,7 @@ var steps = []step{
 		return fmt.Sprintf("%dx%d", w, h)
 	}},
 	{"turn the phone", 3, false, func(s *sim) string {
-		sizes := [][2]int{{48, 100}, {100, 48}, {71, 20}, {72, 20}, {40, 10}}
+		sizes := [][2]int{{48, 100}, {100, 48}, {71, 20}, {72, 20}, {40, 10}, {100, 9}, {100, 10}}
 		size := sizes[s.r.IntN(len(sizes))]
 		s.send(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 		return fmt.Sprint(size)
@@ -305,7 +305,7 @@ var steps = []step{
 	{"setting", 5, false, func(s *sim) string {
 		var b strings.Builder
 		for _, d := range config.All() {
-			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme end_space scrollbar images tabs files release", strings.Split(d.Name, ".")[0]) {
+			if s.r.IntN(4) > 0 || !strings.Contains("text code table details front_matter theme start_space end_space scrollbar images tabs files release", strings.Split(d.Name, ".")[0]) {
 				continue
 			}
 			var v any = 20 + s.r.IntN(120)
@@ -553,9 +553,15 @@ var steps = []step{
 		of.write(strings.Join(lines, "\n"))
 		return fmt.Sprintf("%d at %d, %d", n, i, s.edits)
 	}},
+	{"short", 2, false, func(s *sim) string { // as long as the screen, without the blank rows at the start
+		of, n := s.any(), max(s.m.geometry().room-s.r.IntN(2), 1)
+		of.shape++
+		of.write(strings.Repeat("- item\n", n))
+		return fmt.Sprint(n)
+	}},
 	{"editor", 6, false, func(s *sim) string {
 		s.hush.Store(int64([]time.Duration{0, 0, 150 * time.Millisecond, 500 * time.Millisecond, hushTime + time.Second}[s.r.IntN(5)]))
-		what := []string{"nothing", "edit", "add lines", "save", "lose"}[s.r.IntN(5)]
+		what := []string{"nothing", "edit", "add lines", "short", "save", "lose"}[s.r.IntN(6)]
 		ends := []error{nil, Exited(1), errClosed}[s.r.IntN(3)]
 		open := time.Duration(s.r.IntN(3000)) * time.Millisecond
 		s.editor.ends = ends
@@ -1150,7 +1156,7 @@ func (s *sim) anew() string {
 
 // besidePanel are the steps that the panel of the settings does not get, and
 // that leave the sample where it is.
-var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "what's new", "a release", "the network", "an hour", "edit", "add lines", "save", "lose", "close", "back", "another process", "time"}
+var besidePanel = []string{"size", "turn the phone", "setting", "edit the settings", "the config file", "cell", "let go of pictures", "another file", "turn", "focus", "emoji", "what's new", "a release", "the network", "an hour", "edit", "add lines", "short", "save", "lose", "close", "back", "another process", "time"}
 
 // TestSimulation has things happen at random, and looks at the screen after each.
 // SIM=<seed> runs one again, and SIM=x<n> as many as that.
@@ -1450,7 +1456,7 @@ func (s *sim) look(scrolls bool) {
 		s.key, s.off = first(s.world)
 		at, _ := d.rows.PlaceAt(d.top)
 		s.apart = at.Key != s.key
-		s.reading, s.held = s.off >= 0 && !atSummary(d) && d.top != d.maxTop(s.m), nil
+		s.reading, s.held = s.off >= 0 && !atSummary(d) && d.top >= d.rows.First() && d.top != d.maxTop(s.m), nil
 	case s.held == nil:
 		s.held = d.held
 	case s.held != d.held:

@@ -76,7 +76,7 @@ func (p *program) rows() string {
 // key: until then the screen can be that of a key before, or half drawn.
 func (p *program) down(name string, by int) string {
 	p.t.Helper()
-	const title = 3 // rows, with the line below it and the blank one
+	const title = 5 // rows, with the line below it, and the blank ones before and after
 	p.types(strings.Repeat("j", by))
 	p.until(fmt.Sprintf("%s has moved by %d", name, by), func() bool {
 		for i, row := range strings.Split(p.rows(), "\n")[1:] { // the first is above the text

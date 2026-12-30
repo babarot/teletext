@@ -73,7 +73,7 @@ migemo_dict = ""
 
 func TestDefaults(t *testing.T) {
 	want := []string{
-		"front_matter=folded", "scrollbar=auto", "end_space=true",
+		"front_matter=folded", "scrollbar=auto", "start_space=true", "end_space=true",
 		"theme.mode=auto", "theme.dark=terminal", "theme.light=terminal",
 		"text.width=100", "text.align=center", "text.spacing=normal", "text.headings=underline", "text.urls=false",
 		"code.frame=bar", "code.numbers=false", "code.wrap=true",
@@ -103,7 +103,7 @@ func TestDefaults(t *testing.T) {
 
 func TestValues(t *testing.T) {
 	want := map[string]string{
-		"front_matter": "folded shown hidden", "scrollbar": "auto always never", "end_space": "true false",
+		"front_matter": "folded shown hidden", "scrollbar": "auto always never", "start_space": "true false", "end_space": "true false",
 		"theme.mode":  "auto dark light",
 		"theme.dark":  "terminal github-dark catppuccin-mocha tokyonight gruvbox-dark nord mine",
 		"theme.light": "terminal github-light catppuccin-latte tokyonight-day gruvbox-light mine",

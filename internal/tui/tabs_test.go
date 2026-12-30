@@ -114,7 +114,7 @@ func TestTabNames(t *testing.T) {
 func TestTabsShown(t *testing.T) {
 	t.Parallel()
 	in(t, 80, 12, "Words.", nil, func(x *world) { // the setting is auto in tests
-		if !strings.Contains(x.lines()[1], "Words.") {
+		if !strings.Contains(x.lines()[3], "Words.") {
 			t.Errorf("one tab has a row:\n%s", x.screen())
 		}
 		x.sets("[tabs]\nshow = \"always\"\n")
@@ -133,7 +133,7 @@ func TestTabsShown(t *testing.T) {
 		}
 	})
 	in(t, 80, 12, "Words.", shown, func(x *world) {
-		if x.chosen() != "a.md" || !strings.Contains(x.lines()[2], "Words.") {
+		if x.chosen() != "a.md" || !strings.Contains(x.lines()[4], "Words.") {
 			t.Errorf("no row:\n%s", x.screen())
 		}
 	})

@@ -272,7 +272,7 @@ func TestDragScrolls(t *testing.T) {
 		}
 		x.pass(time.Minute)
 		x.up(col+6, g.above-1)
-		if x.copies("0\n\nline001\n\nline002\n\nl"); d.top != 0 {
+		if x.copies("line000\n\nline001\n\nline002\n\nl"); d.top != 0 {
 			t.Errorf("at the end it is %d", d.top)
 		}
 

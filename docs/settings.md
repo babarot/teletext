@@ -65,6 +65,7 @@ wrap = false
 |---|---|---|
 | `front_matter` | `"folded"` | how to show YAML or TOML front matter: `folded` to one line, `shown` or `hidden` |
 | `scrollbar` | `"auto"` | when to show the scrollbar: `auto` while scrolling, `always` or `never`. With `auto` you can click its column even while it is hidden, but not with `never`. |
+| `start_space` | `true` | leave two blank lines above the start of a document, which scroll away with it. Not on a screen of less than 72 columns or 10 lines |
 | `end_space` | `true` | leave space after the end of a document, so that the last lines can be scrolled up |
 | `theme.mode` | `"auto"` | `auto` follows the terminal background, even when it changes. `dark` and `light` always use the dark or the light theme. |
 | `theme.dark` | `"terminal"` | theme for dark backgrounds: `terminal` (uses the terminal's own colors), `github-dark`, `catppuccin-mocha`, `tokyonight`, `gruvbox-dark`, `nord`, or a [custom theme](#custom-themes) |

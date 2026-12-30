@@ -122,7 +122,7 @@ func (m *model) drawComing(v *draw.View) {
 	switch {
 	case g.room == 0:
 	case m.doc().slow:
-		m.put(v, g.above, m.left(m.textWidth()), m.pen.Line(draw.Run{
+		m.put(v, g.above+m.lead(), m.left(m.textWidth()), m.pen.Line(draw.Run{
 			Text: text.Const("Loading…"), Ink: m.theme.Muted, Ground: m.theme.Page.Ground,
 		}))
 	case k != nil && k.h == m.h && k.x == g.x && k.w == g.w && k.theme == m.theme && k.pen == m.pen:

@@ -172,7 +172,7 @@ func TestSettingsKeepThePlace(t *testing.T) {
 		for _, v := range values {
 			in(t, 100, 20, src, with(t, "details.start", "open"), func(x *world) {
 				d := x.m.doc()
-				for row := 1; row < d.maxTop(x.m); row += 3 {
+				for row := d.rows.First() + 1; row < d.maxTop(x.m); row += 3 { // those before are in TestStartStays
 					d.scroll(x.m, row)
 					key, off := first(x)
 					if off < 0 {

@@ -322,6 +322,11 @@ func (d *document) begin(m *model, at *been) {
 	}
 	d.rows.Reveal(p)
 	d.held = &spot{at: p}
+	// As toRow has it. Without blank rows, the heading is followed when text comes
+	// before it
+	if row, _ := d.rows.RowOf(p); row > 0 && row == d.rows.First() {
+		d.held = &spot{head: true}
+	}
 	d.settle(m)
 	d.folds = d.rows.State().Folds
 }

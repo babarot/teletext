@@ -492,7 +492,7 @@ func TestRushOfKeys(t *testing.T) {
 		}
 		x.ends() // before there is another screen
 		r, err := kept.Store.Load("/k/a.md")
-		if err != nil || r.Reading == nil || r.Reading.Trace.Line < 10*wheelRows {
+		if err != nil || r.Reading == nil || r.Reading.Trace.Line < 10*wheelRows-leadRows {
 			t.Errorf("the place is kept as %+v, %v", r.Reading, err)
 		}
 	})

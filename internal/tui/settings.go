@@ -16,6 +16,7 @@ import (
 type plan struct {
 	width        int
 	pen          draw.Pen
+	lead         int
 	spacing      layout.Spacing
 	headings     layout.Headings
 	headingRules bool
@@ -33,6 +34,7 @@ func (m *model) plan() plan {
 	p := plan{
 		width:        m.textWidth(),
 		pen:          m.pen,
+		lead:         m.lead(),
 		spacing:      map[string]layout.Spacing{"compact": layout.Compact, "relaxed": layout.Relaxed}[s.Text.Spacing],
 		headings:     map[string]layout.Headings{"band": layout.Banded, "hashes": layout.Hashed, "plain": layout.Bare}[s.Text.Headings],
 		headingRules: m.theme.HeadingRules,
@@ -54,7 +56,7 @@ func (m *model) plan() plan {
 // background, so nothing in them changes.
 func (p plan) options() layout.Options {
 	return layout.Options{
-		Width: p.width, Pen: p.pen, Spacing: p.spacing, Headings: p.headings, HeadingRules: p.headingRules, URLs: p.urls,
+		Width: p.width, Pen: p.pen, Lead: p.lead, Spacing: p.spacing, Headings: p.headings, HeadingRules: p.headingRules, URLs: p.urls,
 		Frame: p.frame, Numbers: p.numbers, Cut: p.cut, Table: p.table, Details: p.details, Front: p.front,
 		Formula: func(src string) (string, layout.Form) {
 			s, form := formula.Inline(src)

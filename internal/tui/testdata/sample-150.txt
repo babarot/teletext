@@ -1,47 +1,47 @@
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    ▸ front matter title                                                                    ╭─ Settings ───────────────────────────────────────────╮
+                                                                                            ╭─ Settings ───────────────────────────────────────────╮
                                                                                             │   Files                                              │
-    Sample heading                                                                          │    files.view                              ‹ tabs ›  │
-    ━━━━━━━━━━━━━━                                                                          │    files.open_in                        ‹ new_tab ›  │
-                                                                                            │   Tabs                                               │
-    This text shows what a setting changes. It has bold, italic, struck, code, a link, a n  │    tabs.underline                           ‹ row ›  │
-     Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and  │    tabs.underline_style                ‹ detached ›  │
-    lines wrap when the width, the alignment or the spacing changes.                        │    tabs.fill                                ‹ off ›  │
-                                                                                            │    tabs.sort                               ‹ none ›  │
-    • A list has marks                                                                      │    tabs.show                             ‹ always ›  │
-    ☑ and tasks                                                                             │   Theme                                              │
-      1. and lists in it                                                                    │    theme.mode                              ‹ auto ›  │
-                                                                                            │    theme.dark                          ‹ terminal ›  │
-    ▎ A quote is set apart.                                                                 │    theme.light                         ‹ terminal ›  │
+    ▸ front matter title                                                                    │    files.view                              ‹ tabs ›  │
+                                                                                            │    files.open_in                        ‹ new_tab ›  │
+    Sample heading                                                                          │   Tabs                                               │
+    ━━━━━━━━━━━━━━                                                                          │    tabs.underline                           ‹ row ›  │
+                                                                                            │    tabs.underline_style                ‹ detached ›  │
+    This text shows what a setting changes. It has bold, italic, struck, code, a link, a n  │    tabs.fill                                ‹ off ›  │
+     Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and  │    tabs.sort                               ‹ none ›  │
+    lines wrap when the width, the alignment or the spacing changes.                        │    tabs.show                             ‹ always ›  │
+                                                                                            │   Theme                                              │
+    • A list has marks                                                                      │    theme.mode                              ‹ auto ›  │
+    ☑ and tasks                                                                             │    theme.dark                          ‹ terminal ›  │
+      1. and lists in it                                                                    │    theme.light                         ‹ terminal ›  │
                                                                                             │   Text                                               │
-    ▎ Note                                                                                  │    text.width                               ‹ 100 ›  │
-    ▎ So is a note, with a color of its own.                                                │    text.align                            ‹ center ›  │
-                                                                                            │    text.spacing                          ‹ normal ›  │
-    Term                                                                                    │    text.headings                      ‹ underline ›  │
-      What it means.                                                                        │    text.urls                                ‹ off ›  │
-                                                                                            │    front_matter                          ‹ folded ›  │
-    Table                                                                                   │    details.start                           ‹ auto ›  │
-    ─────                                                                                   │   Blocks                                             │
-                                                                                            │    code.frame                               ‹ bar ›  │
-    ┌───────┬───────┐                                                                       │    code.numbers                             ‹ off ›  │
-    │ Name  │ Value │                                                                       │    code.wrap                                 ‹ on ›  │
-    ├───────┼───────┤                                                                       │    table.frame                             ‹ grid ›  │
-    │ Frame │    12 │                                                                       │    images.size                           ‹ normal ›  │
+    ▎ A quote is set apart.                                                                 │    text.width                               ‹ 100 ›  │
+                                                                                            │    text.align                            ‹ center ›  │
+    ▎ Note                                                                                  │    text.spacing                          ‹ normal ›  │
+    ▎ So is a note, with a color of its own.                                                │    text.headings                      ‹ underline ›  │
+                                                                                            │    text.urls                                ‹ off ›  │
+    Term                                                                                    │    front_matter                          ‹ folded ›  │
+      What it means.                                                                        │    details.start                           ‹ auto ›  │
+                                                                                            │   Blocks                                             │
+    Table                                                                                   │    code.frame                               ‹ bar ›  │
+    ─────                                                                                   │    code.numbers                             ‹ off ›  │
+                                                                                            │    code.wrap                                 ‹ on ›  │
+    ┌───────┬───────┐                                                                       │    table.frame                             ‹ grid ›  │
+    │ Name  │ Value │                                                                       │    images.size                           ‹ normal ›  │
     ├───────┼───────┤                                                                       │    images.remote                             ‹ on ›  │
-    │ Width │   345 │                                                                       │   Screen                                             │
-    └───────┴───────┘                                                                       │    scrollbar                               ‹ auto ›  │
-                                                                                            │    end_space                                 ‹ on ›  │
-    Code                                                                                    │   Release                                            │
-    ────                                                                                    │    release.check                             ‹ on ›  │
-                                                                                            │                                                      │
-    │ // a long line is wrapped, or cut at the edge                                         │  s save   r revert   p document   e edit file        │
-    │ func Hello(name string) string { return "hello, " + name + ", this line is long enou  ╰──────────────────────────────────────────────────────╯
+    │ Frame │    12 │                                                                       │   Screen                                             │
+    ├───────┼───────┤                                                                       │    scrollbar                               ‹ auto ›  │
+    │ Width │   345 │                                                                       │    start_space                               ‹ on ›  │
+    └───────┴───────┘                                                                       │    end_space                                 ‹ on ›  │
+                                                                                            │   Release                                            │
+    Code                                                                                    │    release.check                             ‹ on ›  │
+    ────                                                                                    │                                                      │
+                                                                                            │  s save   r revert   p document   e edit file        │
+    │ // a long line is wrapped, or cut at the edge                                         ╰──────────────────────────────────────────────────────╯
+    │ func Hello(name string) string { return "hello, " + name + ", this line is long enou
     │ e edge of the screen" }
 
     Details
-    ───────
-
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     Diagram                                                                                 ╭─ Settings ───────────────────────────────────────────╮
@@ -75,13 +75,13 @@
                                                                                             │    images.remote                             ‹ on ›  │
     ──────────────────────────────────────────────────────────────────────────────────────  │   Screen                                             │
                                                                                             │    scrollbar                               ‹ auto ›  │
-    End                                                                                     │    end_space                                 ‹ on ›  │
-    ───                                                                                     │   Release                                            │
-                                                                                            │    release.check                             ‹ on ›  │
-    Only the notes come after this.                                                         │                                                      │
-                                                                                            │  s save   r revert   p document   e edit file        │
-    ──────────────────────────────────────────────────────────────────────────────────────  ╰──────────────────────────────────────────────────────╯
-
+    End                                                                                     │    start_space                               ‹ on ›  │
+    ───                                                                                     │    end_space                                 ‹ on ›  │
+                                                                                            │   Release                                            │
+    Only the notes come after this.                                                         │    release.check                             ‹ on ›  │
+                                                                                            │                                                      │
+    ──────────────────────────────────────────────────────────────────────────────────────  │  s save   r revert   p document   e edit file        │
+                                                                                            ╰──────────────────────────────────────────────────────╯
     ⁽¹⁾ At the end of the text.
 
 
