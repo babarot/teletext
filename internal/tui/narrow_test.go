@@ -614,3 +614,34 @@ func styleCodes(pen draw.Pen, l draw.Line, styles map[draw.Style]string) string 
 	end()
 	return b.String()
 }
+
+// TestSheetOpensWhatIsSeen has enter and a press open the only row there is room
+// for, though the sheet gets lower as soon as nobody writes in it.
+func TestSheetOpensWhatIsSeen(t *testing.T) {
+	t.Parallel()
+	for h := 4; h < 16; h++ {
+		for _, way := range []string{"enter", "press"} {
+			in(t, 71, h, "# The start\n", manyFiles(5), func(x *world) {
+				x.keys("P")
+				x.types("file-3")
+				x.pass(time.Second)
+				seen := strings.Contains(x.screen(), "file-3.md")
+				if h == 9 && !seen {
+					t.Fatalf("the row is not there:\n%s", x.screen())
+				}
+				switch {
+				case way == "enter":
+					x.keys("enter")
+				case !seen:
+					return
+				default:
+					x.clickOn("file-3.md")
+				}
+				x.pass(time.Second)
+				if opened := len(x.m.docs) == 2; opened != seen {
+					t.Errorf("%d rows, %s: the row is seen: %v, and opened: %v", h, way, seen, opened)
+				}
+			})
+		}
+	}
+}

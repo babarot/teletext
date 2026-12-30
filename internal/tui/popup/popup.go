@@ -257,6 +257,12 @@ func (b *Box) room(s Screen, r Rect) int {
 	return max(n/b.high(s), min(n, 1))
 }
 
+// shows reports whether anything of a row is seen.
+func (b *Box) shows(s Screen) bool {
+	r := b.Rect(s)
+	return r.W > frameRows && b.rowWidth(s, r) > 0 && b.room(s, r) > 0
+}
+
 // Keep has it follow what is shown in it and the screen, after any change of
 // them.
 func (b *Box) Keep(s Screen) {
@@ -276,7 +282,7 @@ func (b *Box) Keep(s Screen) {
 // Draw lays it over the screen.
 func (b *Box) Draw(s Screen, v *draw.View) {
 	r := b.Rect(s)
-	if r.W < 3 || r.H <= 0 {
+	if r.W <= frameRows || r.H <= 0 {
 		return
 	}
 	t, a, in, wide := s.Theme, b.air(s), r.W-frameRows, b.rowWidth(s, r)
@@ -649,10 +655,11 @@ func (b *Box) Key(s Screen, name, writes string) (cmd tea.Cmd, closes bool) {
 	case name == "":
 		return nil, false // letters, and nowhere to write them
 	case name == "enter":
+		seen := b.shows(s) // before the sheet gets lower, as nobody writes in it any more
 		if s.narrow() {
 			b.writing = false
 		}
-		if at >= 0 && b.room(s, b.Rect(s)) > 0 { // nobody means a row that is not seen
+		if at >= 0 && seen { // nobody means a row that is not seen
 			cmd = b.of.Enter(at)
 		}
 		return cmd, false

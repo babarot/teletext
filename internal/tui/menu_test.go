@@ -126,17 +126,19 @@ func TestMenuKeysOfFile(t *testing.T) {
 	})
 }
 
-// TestMenuTurns has a menu on a screen that gets so low and narrow that none of
+// TestMenuTurns has a menu on a screen that gets so low or narrow that none of
 // its rows is seen, where enter is for nothing.
 func TestMenuTurns(t *testing.T) {
 	t.Parallel()
 	in(t, 100, 40, story(60), shown, func(x *world) {
 		x.clickOn("≡")
 		x.keys("G", "down", "down", "down", "down", "down", "down", "down")
-		x.resize(71, 5)
-		checkScreen(x)
-		if x.keys("enter"); x.quit || x.kind() != menuPopup {
-			t.Error("enter does what is not seen")
+		for _, size := range [][2]int{{71, 5}, {2, 30}, {1, 30}} {
+			x.resize(size[0], size[1])
+			checkScreen(x)
+			if x.keys("enter"); x.quit || x.kind() != menuPopup {
+				t.Fatalf("%v: enter does what is not seen", size)
+			}
 		}
 		x.resize(71, 30)
 		x.has("Quit")
