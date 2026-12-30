@@ -82,6 +82,22 @@ func (n *noted) PressRow(i int) tea.Cmd {
 	return nil
 }
 
+// told is one that tells of the chosen row.
+type told struct {
+	*noted
+	about []string
+	none  bool
+}
+
+func (o *told) Explains() bool { return !o.none }
+func (o *told) Explain(i, w int) []draw.Line {
+	lines := []draw.Line{draw.Pen{}.Line(draw.Run{Text: text.Name(fmt.Sprint(" ", o.names[i], " in ", w))})}
+	for _, l := range o.about {
+		lines = append(lines, draw.Pen{}.Line(draw.Run{Text: text.Name(" " + l)}))
+	}
+	return lines
+}
+
 func screen(t *testing.T, w, h int) Screen {
 	t.Helper()
 	th, err := theme.Choose(theme.Dark, "github-dark", "github-light", nil, theme.Terminal{})
@@ -138,19 +154,19 @@ func TestDraw(t *testing.T) {
                    ╰────────────────────────────────────────╯
 `},
 		{"with something to tell", 80, 12, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
-                   ╭─ Names ────────────────────────────────╮
+
+                   ╭─ Names  2 are new ─────────────────────╮
                    │ # Some more                            │
                    │ one more                               │
                    │ two more                               │
                    │ # Others more                          │
                    │ three more                             │
-                   │  2 are new                             │
                    │  ⏎ open   ^O open all                  │
                    ╰────────────────────────────────────────╯
 `},
-		{"with something to tell and no room for it", 80, 5, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
-                   ╭─ Names ────────────────────────────────╮
-                   │  2 are new                             │
+		{"with something to tell and room for one row", 80, 5, &noted{&list{names: names, need: 5}, text.Const("2 are new")}, `
+                   ╭─ Names  2 are new ─────────────────────╮
+                   │ one more                               ┃
                    │  ⏎ open   ^O open all                  │
                    ╰────────────────────────────────────────╯
 `},
@@ -925,6 +941,69 @@ func TestFiltererPress(t *testing.T) {
 		}
 		if !b.Writes(s) {
 			t.Errorf("%v: a press on the hint does nothing", keys)
+		}
+	}
+}
+
+// TestExplain has as many rows tell of the chosen one, whatever it is and however
+// much there is to tell, and none of them on a screen that is low or narrow.
+func TestExplain(t *testing.T) {
+	for _, tt := range []struct {
+		w, h int
+		none bool
+		rows int // of the frame besides the list
+	}{
+		{80, 30, false, 2 + 2 + 1 + 1 + 1 + 4}, {80, 29, false, 2 + 1 + 1 + 4}, {80, 20, false, 2 + 1 + 1 + 4},
+		{80, 19, false, 2 + 1 + 1}, {80, 15, false, 2 + 1}, {71, 40, false, 2 + 1 + 1}, {80, 30, true, 2 + 2 + 1 + 1},
+	} {
+		s := screen(t, tt.w, tt.h)
+		o := &told{noted: &noted{list: &list{names: many(3), need: 3}}, none: tt.none}
+		b := New(o)
+		if got := b.around(s); got != tt.rows {
+			t.Errorf("%d by %d, none %v: %d rows besides the list, not %d", tt.w, tt.h, tt.none, got, tt.rows)
+		}
+		b.Keep(s)
+		r := b.Rect(s)
+		for i, about := range [][]string{nil, {"one"}, {"one", "two", "three", "four"}} {
+			o.about = about
+			v := drawn(b, s)
+			if is := b.Rect(s); is != r {
+				t.Errorf("%d by %d: it is at %v, and was at %v", tt.w, tt.h, is, r)
+			}
+			all := seen(v)
+			tells := !tt.none && tt.h >= tellingRows && tt.w >= Narrow
+			if has := strings.Contains(all, fmt.Sprintf(" name %d in 38 ", i)); has != tells {
+				t.Errorf("%d by %d: it tells of row %d %v:\n%s", tt.w, tt.h, i, has, all)
+			}
+			if strings.Contains(all, "three") || strings.Contains(all, "two") != (tells && i == 2) || !strings.Contains(all, "⏎ open") {
+				t.Errorf("%d by %d: more or less than there is room for:\n%s", tt.w, tt.h, all)
+			}
+			b.Key(s, "down", "")
+		}
+	}
+	s := screen(t, 80, 24)
+	b := New(&told{noted: &noted{list: &list{names: many(3), need: 3}}})
+	want := `
+                   ╭─ Names ────────────────────────────────╮
+                   │ name 0 more                            │
+                   │ name 1 more                            │
+                   │ name 2 more                            │
+                   │  ────────────────────────────────────  │
+                   │  name 0 in 38                          │
+                   │                                        │
+                   │                                        │
+                   │                                        │
+                   │  ⏎ open   ^O open all                  │
+                   ╰────────────────────────────────────────╯
+`
+	v := drawn(b, s)
+	if got := "\n" + strings.Trim(seen(v), "\n") + "\n"; got != want {
+		t.Errorf("it is%s", got)
+	}
+	r := b.Rect(s)
+	for y := r.Y + 4; y < r.Y+9; y++ { // nothing there is to be pressed
+		if a, _ := v.Places.At(r.X+5, y).Target.(At); a != (At{}) {
+			t.Errorf("on row %d is %+v", y, a)
 		}
 	}
 }

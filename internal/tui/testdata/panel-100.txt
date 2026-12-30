@@ -37,14 +37,14 @@
     Could not draw this image. Showing i  │   Release                                            │
     │ ![How the response time changed](i  │    release.check                             ‹ on ›  │
                                           │                                                      │
-    The steps                             │                                                      │
-    ─────────                             │  s save   r revert   p sample   e edit file          │
-                                          │                                                      │
-    1. Narrow down the time               ╰──────────────────────────────────────────────────────╯
+    The steps                             │  s save   r revert   p sample   e edit file          │
+    ─────────                             │                                                      │
+                                          ╰──────────────────────────────────────────────────────╯
+    1. Narrow down the time
 
   ≡   Files 1     a.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
-                                          ╭─ Settings ───────────────────────────────────────────╮
+                                          ╭─ Settings  1 setting not saved ──────────────────────╮
                                           │                                                      │
     ▸ front matter title, owner, updated  │   Files                                              │
                                           │    files.view                              ‹ tabs ›  │
@@ -80,15 +80,15 @@
     This is how the response time change  │    end_space                                 ‹ on ›  │
                                           │   Release                                            │
     Could not draw this image. Showing i  │    release.check                             ‹ on ›  │
-    │ ![How the response time changed](i  │  1 setting not saved                                 │
-                                          │                                                      │
-    The steps                             │  s save   r revert   p sample   e edit file          │
-    ─────────                             │                                                      │
-                                          ╰──────────────────────────────────────────────────────╯
+    │ ![How the response time changed](i  │                                                      │
+                                          │  s save   r revert   p sample   e edit file          │
+    The steps                             │                                                      │
+    ─────────                             ╰──────────────────────────────────────────────────────╯
+
     1. Narrow down the time
   ≡   Files 1     a.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
-                                          ╭─ Settings ───────────────────────────────────────────╮
+                                          ╭─ Settings  1 setting not saved ──────────────────────╮
                                           │                                                      │
     ▸ front matter title, owner, updated  │   config.toml has 2 mistakes                         ┃
                                           │   • line 1: text.widht: not a setting; did you mean  ┃
@@ -120,11 +120,11 @@
     │   B -->|No| D[Widen the range]      │    code.frame                               ‹ bar ›  ┃
     │   C --> E[Follow it]                │    code.numbers                             ‹ off ›  ┃
     │   D --> E                           │    code.wrap                                 ‹ on ›  ┃
-                                          │    table.frame                             ‹ grid ›  │
+                                          │    table.frame                             ‹ grid ›  ┃
     This is how the response time change  │    images.size                           ‹ normal ›  │
                                           │    images.remote                             ‹ on ›  │
     Could not draw this image. Showing i  │   Screen                                             │
-    │ ![How the response time changed](i  │  1 setting not saved                                 │
+    │ ![How the response time changed](i  │    scrollbar                               ‹ auto ›  │
                                           │                                                      │
     The steps                             │  s save   r revert   p sample   e edit file          │
     ─────────                             │                                                      │

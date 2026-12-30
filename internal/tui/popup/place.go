@@ -19,9 +19,15 @@ const (
 	Every = 1 << 20
 	// frameRows are those of the frame, and the others of what is within it.
 	frameRows, noteRows, inputRows = 2, 1, 2
+	// aboutRows are those that tell of the chosen row, and ruleRows the rule above
+	// them.
+	aboutRows, ruleRows = 3, 1
 	// Below airyRows the blank rows at the ends of a popup go for the list to have
 	// more, and below closeRows also the one above the hints.
 	airyRows, closeRows = 30, 16
+	// Below tellingRows nothing tells of the chosen row. The most rows that tell of
+	// mistakes above the settings can be read with the first setting from here on.
+	tellingRows = 20
 )
 
 // Screen is what a popup is laid over.
@@ -65,6 +71,7 @@ type air struct {
 	side   int // more cells at both sides of a row, which is not filled there
 	ends   int // rows below the upper edge and above the lower one
 	hints  int // rows above the hints
+	about  int // rows for what tells of the chosen row, without the blank ones
 	beside int // cells around the frame that the text is kept away by, and a row below it
 }
 
@@ -80,6 +87,9 @@ func airOf(s Screen) air {
 	}
 	if s.H >= closeRows {
 		a.hints = 1
+	}
+	if s.H >= tellingRows {
+		a.about = ruleRows + aboutRows
 	}
 	return a
 }

@@ -101,9 +101,19 @@ type (
 	// RowPresser does something else than Enter when row i is pressed. The row is
 	// chosen either way.
 	RowPresser interface{ PressRow(i int) tea.Cmd }
-	// Noter has a row above the hints for what there is to know, which may be
-	// nothing for now.
+	// Noter has something to know, which may be nothing for now. It stands after
+	// the title, and on a narrow screen, where a sheet has its handle there, in a
+	// row above the hints.
 	Noter interface{ Note() text.Line }
+	// Explainer tells of the chosen row below the list, where the screen is wide
+	// and not low.
+	Explainer interface {
+		// Explains reports whether there is anything to tell of now. It is not
+		// for a row to say, or the list would be higher at some than at others.
+		Explains() bool
+		// Explain tells of row i in w cells, in aboutRows lines at most.
+		Explain(i, w int) []draw.Line
+	}
 	// Backer goes a step back at esc, and reports whether there was one.
 	Backer interface{ Back() bool }
 	// Packed has so many rows that they stand close on a narrow screen too. The
@@ -213,7 +223,17 @@ func (b *Box) rowWidth(s Screen, r Rect) int { return max(r.W-frameRows-2*airOf(
 // around is how many rows it has besides those of the list.
 func (b *Box) around(s Screen) int {
 	a := airOf(s)
-	return b.fixed(s) + 2*a.ends + a.hints + b.hintRows(s)
+	return b.fixed(s) + 2*a.ends + a.hints + b.hintRows(s) + b.telling(s)
+}
+
+// telling is how many of them tell of the chosen row, with the rule above and a
+// blank row above that where there are any at the ends.
+func (b *Box) telling(s Screen) int {
+	a := airOf(s)
+	if e, ok := b.of.(Explainer); !ok || a.about == 0 || !e.Explains() {
+		return 0
+	}
+	return a.ends + a.about
 }
 
 // fixed is how many of them are there without the hints and the blank ones.
@@ -222,7 +242,7 @@ func (b *Box) fixed(s Screen) int {
 	if b.above(s) {
 		n += inputRows
 	}
-	if _, ok := b.of.(Noter); ok {
+	if _, ok := b.of.(Noter); ok && s.narrow() {
 		n += noteRows
 	}
 	return n
@@ -331,14 +351,21 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	if _, _, ok := b.input(); ok && b.of.Len() == 0 && room > 0 {
 		add(s.Pen.Line(draw.Run{Text: text.Const("  No matches"), Ink: t.Muted, Ground: ground}), ground)
 	}
-	rest := r.H - frameRows - b.hintRows(s) - a.ends - a.hints
+	telling := b.telling(s)
+	rest := r.H - frameRows - b.hintRows(s) - a.ends - a.hints - telling
 	noter, notes := b.of.(Noter)
-	if notes = notes && len(inside) < rest; notes {
+	if notes = notes && s.narrow() && len(inside) < rest; notes {
 		rest -= noteRows
 	}
 	blank(rest - len(inside))
 	if notes {
 		add(s.Pen.Line(draw.Run{Text: text.Concat(text.Const(" "), noter.Note()), Ink: t.Changed, Ground: ground}), ground)
+	}
+	if telling > 0 {
+		blank(a.ends)
+		for _, l := range b.explain(s, wide) {
+			add(l, ground)
+		}
 	}
 	blank(a.hints)
 	hints, at := b.drawHints(s, wide)
@@ -359,6 +386,9 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	runs := []draw.Run{{Text: text.Const(" "), Style: edge}, {Text: b.of.Title(), Ink: t.Popup.Text, Ground: ground, Bold: true}}
 	if p, ok := b.of.(Subtitled); ok && p.Sub().String() != "" {
 		runs = append(runs, draw.Run{Text: text.Concat(text.Const("  "), p.Sub()), Ink: t.Muted, Ground: ground})
+	}
+	if p, ok := b.of.(Noter); ok && !s.narrow() && p.Note().String() != "" {
+		runs = append(runs, draw.Run{Text: text.Concat(text.Const("  "), p.Note()), Ink: t.Changed, Ground: ground})
 	}
 	title := s.Pen.Line(append(runs, draw.Run{Text: text.Const(" "), Style: edge})...)
 	lines[0] = s.Pen.Over(lines[0], 2, s.Pen.Fit(title, min(title.Width(), max(r.W-3, 0)), ground))
@@ -403,6 +433,19 @@ func (b *Box) lay(s Screen, r Rect, lines []draw.Line, v *draw.View) {
 		v.Lines[y] = s.Pen.Over(v.Lines[y], from, over)
 	}
 	v.Cover(image.Rect(from, r.Y, to, below))
+}
+
+// explain is a rule and below it what tells of the chosen row, always in as many
+// lines, so that nothing moves when another one is chosen.
+func (b *Box) explain(s Screen, w int) []draw.Line {
+	t := s.Theme
+	lines := make([]draw.Line, ruleRows+aboutRows)
+	rule := text.Concat(text.Const(" "), text.Const("─").Repeat(max(w-2, 0)))
+	lines[0] = s.Pen.Line(draw.Run{Text: rule, Ink: t.Line, Ground: t.Popup.Ground})
+	if e, ok := b.of.(Explainer); ok && b.Choice.Row() >= 0 && b.Choice.Row() < b.of.Len() {
+		copy(lines[ruleRows:], e.Explain(b.Choice.Row(), w))
+	}
+	return lines
 }
 
 func (b *Box) drawInput(s Screen, w int) draw.Line {

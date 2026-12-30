@@ -47,17 +47,19 @@ func TestPlace(t *testing.T) {
 }
 
 // TestAir has the blank room go where a screen has none to spare: first at the
-// ends, then above the hints, and never at the sides of a wide one.
+// ends, then what tells of the chosen row, then above the hints, and never at the sides of a wide one.
 func TestAir(t *testing.T) {
 	for _, tt := range []struct {
 		w, h int
 		want air
 	}{
-		{200, 60, air{1, 1, 1, 2}},
-		{72, 30, air{1, 1, 1, 2}},
-		{72, 29, air{1, 0, 1, 2}},
-		{72, 16, air{1, 0, 1, 2}},
-		{72, 15, air{1, 0, 0, 2}},
+		{200, 60, air{1, 1, 1, 4, 2}},
+		{72, 30, air{1, 1, 1, 4, 2}},
+		{72, 29, air{1, 0, 1, 4, 2}},
+		{72, 20, air{1, 0, 1, 4, 2}},
+		{72, 19, air{1, 0, 1, 0, 2}},
+		{72, 16, air{1, 0, 1, 0, 2}},
+		{72, 15, air{1, 0, 0, 0, 2}},
 		{71, 60, air{}},
 	} {
 		if got := airOf(Screen{W: tt.w, H: tt.h}); got != tt.want {

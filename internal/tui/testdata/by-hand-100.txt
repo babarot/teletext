@@ -1,6 +1,6 @@
   ≡   Files 1     a.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
-                                          ╭─ Settings ───────────────────────────────────────────╮
+                                          ╭─ Settings  2 settings not saved ─────────────────────╮
                                           │                                                      │
     ▸ front matter title, owner, updated  │   Not saved: it cannot be written: it is in the Nix  │
                                           │   store                                              │
@@ -13,11 +13,11 @@
                                           │                                                      │
     The first thing is to narrow down wh  │     [code]                                           │
     1.2 million lines, and nobody finds   │     wrap = false                                     │
-    several files in the order of time,   │  2 settings not saved                                │
-    as web.log and db.log, stand next to  │                                                      │
-                                          │  y copy   Esc back                                   │
-    次に、遅かった要求を1つ選び、その要   │                                                      │
-    do not have to use the same format.   ╰──────────────────────────────────────────────────────╯
+    several files in the order of time,   │                                                      │
+    as web.log and db.log, stand next to  │  y copy   Esc back                                   │
+                                          │                                                      │
+    次に、遅かった要求を1つ選び、その要   ╰──────────────────────────────────────────────────────╯
+    do not have to use the same format.
     まります。
 
     Do not decide on a cause beforehand: in the end that is the shortest way.

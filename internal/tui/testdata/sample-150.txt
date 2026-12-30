@@ -37,10 +37,10 @@
     Code                                                                                    │   Release                                            │
     ────                                                                                    │    release.check                             ‹ on ›  │
                                                                                             │                                                      │
-    │ // a long line is wrapped, or cut at the edge                                         │                                                      │
-    │ func Hello(name string) string { return "hello, " + name + ", this line is long enou  │  s save   r revert   p document   e edit file        │
-    │ e edge of the screen" }                                                               │                                                      │
-                                                                                            ╰──────────────────────────────────────────────────────╯
+    │ // a long line is wrapped, or cut at the edge                                         │  s save   r revert   p document   e edit file        │
+    │ func Hello(name string) string { return "hello, " + name + ", this line is long enou  │                                                      │
+    │ e edge of the screen" }                                                               ╰──────────────────────────────────────────────────────╯
+
     Details
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -81,8 +81,8 @@
     Only the notes come after this.                                                         │   Release                                            │
                                                                                             │    release.check                             ‹ on ›  │
     ──────────────────────────────────────────────────────────────────────────────────────  │                                                      │
-                                                                                            │                                                      │
-    ⁽¹⁾ At the end of the text.                                                             │  s save   r revert   p document   e edit file        │
-                                                                                            │                                                      │
+                                                                                            │  s save   r revert   p document   e edit file        │
+    ⁽¹⁾ At the end of the text.                                                             │                                                      │
                                                                                             ╰──────────────────────────────────────────────────────╯
+
 

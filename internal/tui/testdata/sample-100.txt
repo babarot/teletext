@@ -37,10 +37,10 @@
     Code                                  │   Release                                            │
     ────                                  │    release.check                             ‹ on ›  │
                                           │                                                      │
-    │ // a long line is wrapped, or cut   │                                                      │
-    │ func Hello(name string) string { r  │  s save   r revert   p document   e edit file        │
-    │ reach the edge of the screen" }     │                                                      │
-                                          ╰──────────────────────────────────────────────────────╯
+    │ // a long line is wrapped, or cut   │  s save   r revert   p document   e edit file        │
+    │ func Hello(name string) string { r  │                                                      │
+    │ reach the edge of the screen" }     ╰──────────────────────────────────────────────────────╯
+
     Details
   ≡   Files 1     a.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
@@ -81,8 +81,8 @@
     Only the notes come after this.       │   Release                                            │
                                           │    release.check                             ‹ on ›  │
     ────────────────────────────────────  │                                                      │
-                                          │                                                      │
-    ⁽¹⁾ At the end of the text.           │  s save   r revert   p document   e edit file        │
-                                          │                                                      │
+                                          │  s save   r revert   p document   e edit file        │
+    ⁽¹⁾ At the end of the text.           │                                                      │
                                           ╰──────────────────────────────────────────────────────╯
+
 
