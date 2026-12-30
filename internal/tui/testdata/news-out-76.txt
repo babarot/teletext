@@ -46,6 +46,7 @@
     ━━━━━
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
+    │                                                                  │
     │  teletext v0.2.0   v0.3.0 is out · update with Nix               ┃
     │                                                                  ┃
     │  ▾ Move                                                          ┃
@@ -56,20 +57,19 @@
     │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
     │  ▾ Read                                                          ┃
-    │    n p                 Next, previous link or toggle             ┃
-    │    ⏎                   Open the selected link or toggle          ┃
-    │    t ^Enter            Open the link in a new tab                ┃
-    │    H L                 Back, forward                             ┃
+    │    n p                 Next, previous link or toggle             │
+    │    ⏎                   Open the selected link or toggle          │
+    │    t ^Enter            Open the link in a new tab                │
+    │    H L                 Back, forward                             │
     │    /                   Search in the document                    │
     │    o                   Outline                                   │
     │    O C                 Expand, collapse all details              │
     │    m '                 Add a bookmark, list them                 │
     │    y                   Copy the selected text                    │
     │                                                                  │
-    │  ▾ Files                                                         │
-    │    P                   List the files                            │
-    │    ^p                  Find a file by name                       │
+    │                                                                  │
     │  w what's new   z unfold all   Esc close                         │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 
@@ -86,6 +86,7 @@
     ━━━━━
 
     ╭─ What's new ─────────────────────────────────────────────────────╮
+    │                                                                  │
     │  v0.3.0  2027-02-14  not installed · update with Nix             ┃
     │    New Features                                                  ┃
     │    • Open a file in a viewer that is already running #31         ┃
@@ -101,15 +102,14 @@
     │    • Search Japanese text by typing romaji #15                   ┃
     │    Bug fixes                                                     ┃
     │    • Fix the colors after the system turns dark #17              ┃
-    │                                                                  ┃
-    │  v0.1.0  2027-01-10                                              ┃
-    │    The first release of teletext: read Markdown in the           ┃
-    │    terminal, with its diagrams, math and images drawn in place.  ┃
-    │    Reading                                                       ┃
-    │    • GitHub's Markdown, with alerts, details and tables          │
-    │    • Files that are read again when they change, at the place    │
-    │      you were reading                                            │
+    │                                                                  │
+    │  v0.1.0  2027-01-10                                              │
+    │    The first release of teletext: read Markdown in the           │
+    │    terminal, with its diagrams, math and images drawn in place.  │
+    │    Reading                                                       │
+    │                                                                  │
     │  o open on GitHub   Esc back to keys                             │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 

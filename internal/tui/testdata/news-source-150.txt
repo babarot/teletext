@@ -46,30 +46,30 @@
                          ━━━━━
 
                          Paragraph 0  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
-                                      │  teletext a1b2c3d   built from source                                  ┃
-                         Paragraph 1  │                                                                        ┃
-                                      │  ▾ Move                                                                ┃
-                         Paragraph 2  │    j k ↓ ↑             Down, up one line                               ┃
-                                      │    Space b PgDn PgUp   Down, up one page                               ┃
-                         Paragraph 3  │    g G Home End        Top, end                                        ┃
-                                      │    ] [                 Next, previous heading                          ┃
-                         Paragraph 4  │    h l ← →             Scroll code that is not wrapped                 ┃
+                                      │                                                                        │
+                         Paragraph 1  │  teletext a1b2c3d   built from source                                  ┃
                                       │                                                                        ┃
-                         Paragraph 5  │  ▾ Read                                                                ┃
-                                      │    n p                 Next, previous link or toggle                   ┃
-                         Paragraph 6  │    ⏎                   Open the selected link or toggle                ┃
-                                      │    t ^Enter            Open the link in a new tab                      ┃
-                         Paragraph 7  │    H L                 Back, forward                                   ┃
-                                      │    /                   Search in the document                          │
-                         Paragraph 8  │    o                   Outline                                         │
-                                      │    O C                 Expand, collapse all details                    │
-                         Paragraph 9  │    m '                 Add a bookmark, list them                       │
-                                      │    y                   Copy the selected text                          │
+                         Paragraph 2  │  ▾ Move                                                                ┃
+                                      │    j k ↓ ↑             Down, up one line                               ┃
+                         Paragraph 3  │    Space b PgDn PgUp   Down, up one page                               ┃
+                                      │    g G Home End        Top, end                                        ┃
+                         Paragraph 4  │    ] [                 Next, previous heading                          ┃
+                                      │    h l ← →             Scroll code that is not wrapped                 ┃
+                         Paragraph 5  │                                                                        ┃
+                                      │  ▾ Read                                                                ┃
+                         Paragraph 6  │    n p                 Next, previous link or toggle                   │
+                                      │    ⏎                   Open the selected link or toggle                │
+                         Paragraph 7  │    t ^Enter            Open the link in a new tab                      │
+                                      │    H L                 Back, forward                                   │
+                         Paragraph 8  │    /                   Search in the document                          │
+                                      │    o                   Outline                                         │
+                         Paragraph 9  │    O C                 Expand, collapse all details                    │
+                                      │    m '                 Add a bookmark, list them                       │
+                         Paragraph 1  │    y                   Copy the selected text                          │
+                                      │                                                                        │
                          Paragraph 1  │                                                                        │
-                                      │  ▾ Files                                                               │
-                         Paragraph 1  │    P                   List the files                                  │
-                                      │    ^p                  Find a file by name                             │
-                         Paragraph 1  │  w what's new   z unfold all   Esc close                               │
+                                      │  w what's new   z unfold all   Esc close                               │
+                         Paragraph 1  │                                                                        │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 
@@ -86,30 +86,30 @@
                          ━━━━━
 
                          Paragraph 0  ╭─ What's new ───────────────────────────────────────────────────────────╮
-                                      │  This teletext was built from source, so it may be newer than the      ┃
-                         Paragraph 1  │  last release.                                                         ┃
-                                      │  github.com/babarot/teletext/releases                                  ┃
-                         Paragraph 2  │                                                                        ┃
-                                      │  v0.4.0  2027-03-20                                                    ┃
-                         Paragraph 3  │    • Copy code #40                                                     ┃
-                                      │                                                                        ┃
-                         Paragraph 4  │  v0.3.0  2027-02-14                                                    ┃
-                                      │    New Features                                                        ┃
-                         Paragraph 5  │    • Open a file in a viewer that is already running #31               ┃
-                                      │    • Follow links and go back #33                                      ┃
-                         Paragraph 6  │    • Show an image in the size of the screen #36                       ┃
-                                      │    Bug fixes                                                           ┃
-                         Paragraph 7  │    • Keep the place in the text when an image above it is drawn later  ┃
-                                      │      than the text below it #35                                        ┃
-                         Paragraph 8  │                                                                        ┃
-                                      │  v0.2.0  2027-01-28                                                    │
-                         Paragraph 9  │    New Features                                                        │
-                                      │    • Add bookmarks #12                                                 │
-                         Paragraph 1  │    • Search Japanese text by typing romaji #15                         │
-                                      │    Bug fixes                                                           │
-                         Paragraph 1  │    • Fix the colors after the system turns dark #17                    │
                                       │                                                                        │
-                         Paragraph 1  │  o open on GitHub   Esc back to keys                                   │
+                         Paragraph 1  │  This teletext was built from source, so it may be newer than the      ┃
+                                      │  last release.                                                         ┃
+                         Paragraph 2  │  github.com/babarot/teletext/releases                                  ┃
+                                      │                                                                        ┃
+                         Paragraph 3  │  v0.4.0  2027-03-20                                                    ┃
+                                      │    • Copy code #40                                                     ┃
+                         Paragraph 4  │                                                                        ┃
+                                      │  v0.3.0  2027-02-14                                                    ┃
+                         Paragraph 5  │    New Features                                                        ┃
+                                      │    • Open a file in a viewer that is already running #31               ┃
+                         Paragraph 6  │    • Follow links and go back #33                                      ┃
+                                      │    • Show an image in the size of the screen #36                       ┃
+                         Paragraph 7  │    Bug fixes                                                           │
+                                      │    • Keep the place in the text when an image above it is drawn later  │
+                         Paragraph 8  │      than the text below it #35                                        │
+                                      │                                                                        │
+                         Paragraph 9  │  v0.2.0  2027-01-28                                                    │
+                                      │    New Features                                                        │
+                         Paragraph 1  │    • Add bookmarks #12                                                 │
+                                      │    • Search Japanese text by typing romaji #15                         │
+                         Paragraph 1  │                                                                        │
+                                      │  o open on GitHub   Esc back to keys                                   │
+                         Paragraph 1  │                                                                        │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 

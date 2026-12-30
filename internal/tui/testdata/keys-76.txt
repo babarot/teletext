@@ -6,6 +6,7 @@
     Paragraph 0.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
+    │                                                                  │
     │  teletext v0.2.0                                                 ┃
     │                                                                  ┃
     │  ▾ Move                                                          ┃
@@ -21,19 +22,18 @@
     │    t ^Enter            Open the link in a new tab                ┃
     │    H L                 Back, forward                             ┃
     │    /                   Search in the document                    ┃
-    │    o                   Outline                                   ┃
-    │    O C                 Expand, collapse all details              ┃
-    │    m '                 Add a bookmark, list them                 ┃
-    │    y                   Copy the selected text                    ┃
+    │    o                   Outline                                   │
+    │    O C                 Expand, collapse all details              │
+    │    m '                 Add a bookmark, list them                 │
+    │    y                   Copy the selected text                    │
     │                                                                  │
     │  ▾ Files                                                         │
     │    P                   List the files                            │
     │    ^p                  Find a file by name                       │
     │    f                   Browse files in a tree                    │
-    │    Tab ⇧Tab            Next, previous tab                        │
-    │    x                   Close the tab                             │
-    │    { }                 Move the tab left, right                  │
+    │                                                                  │
     │  w what's new   z unfold all   Esc close                         │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 
@@ -50,6 +50,7 @@
     Paragraph 0.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
+    │                                                                  │
     │  teletext v0.2.0                                                 ┃
     │                                                                  ┃
     │  ▾ Move                                                          ┃
@@ -60,9 +61,9 @@
     │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
     │  ▾ Read                                                          ┃
-    │    n p                 Next, previous link or toggle             ┃
-    │    ⏎                   Open the selected link or toggle          ┃
-    │    t ^Enter            Open the link in a new tab                ┃
+    │    n p                 Next, previous link or toggle             │
+    │    ⏎                   Open the selected link or toggle          │
+    │    t ^Enter            Open the link in a new tab                │
     │    H L                 Back, forward                             │
     │    /                   Search in the document                    │
     │    o                   Outline                                   │
@@ -74,10 +75,9 @@
     │    P                   List the files                            │
     │    ^p                  Find a file by name                       │
     │    f                   Browse files in a tree                    │
-    │    Tab ⇧Tab            Next, previous tab                        │
-    │    x                   Close the tab                             │
-    │    { }                 Move the tab left, right                  │
+    │                                                                  │
     │  w what's new   z fold all   Esc close                           │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 
@@ -94,9 +94,7 @@
     Paragraph 0.
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
-    │  ▾ Edit and settings                                             │
-    │    e                   Open here in your editor                  │
-    │    ,                   Settings                                  │
+    │                                                                  │
     │    < >                 Narrower, wider text                      │
     │    :                   Find a command by name                    │
     │    ?                   Keys                                      │
@@ -108,9 +106,9 @@
     │    ↓ ↑ ^n ^p           Next, previous row                        │
     │    ⏎                   Open or run it                            │
     │    ^O ^X               In Files: open all, close others          │
-    │    ← →                 In Settings: change the value; in the     ┃
-    │                        tree: fold                                ┃
-    │    s r p e             In Settings: save, revert, sample, edit   ┃
+    │    ← →                 In Settings: change the value; in the     │
+    │                        tree: fold                                │
+    │    s r p e             In Settings: save, revert, sample, edit   │
     │                        the file                                  ┃
     │    Esc                 Close                                     ┃
     │                                                                  ┃
@@ -121,7 +119,9 @@
     │    ^click              Open the link in a new tab                ┃
     │    drag                Select text, copied when you let go       ┃
     │    drag                Move the tabs                             ┃
+    │                                                                  │
     │  w what's new   z fold all   Esc close                           │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 

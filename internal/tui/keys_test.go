@@ -122,7 +122,7 @@ func TestKeysOfLists(t *testing.T) {
 // TestKeyListFollowsTheFile has the keys and the mistakes of the config file.
 func TestKeyListFollowsTheFile(t *testing.T) {
 	t.Parallel()
-	in(t, 100, 60, "text\n", nil, func(x *world) {
+	in(t, 100, 64, "text\n", nil, func(x *world) {
 		x.keys("?")
 		x.hasNot("●", "config.toml")
 		x.sets("[keys]\nclose_tab = \"X\"\nedit = \"P\"\nnonsens = \"z\"\n")

@@ -6,34 +6,34 @@
                          Paragraph 0.
 
                          Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
-                                      │  teletext v0.2.0                                                       ┃
-                         Paragraph 2  │                                                                        ┃
-                                      │  ▾ Move                                                                ┃
-                         Paragraph 3  │    j k ↓ ↑             Down, up one line                               ┃
-                                      │    Space b PgDn PgUp   Down, up one page                               ┃
-                         Paragraph 4  │    g G Home End        Top, end                                        ┃
-                                      │    ] [                 Next, previous heading                          ┃
-                         Paragraph 5  │    h l ← →             Scroll code that is not wrapped                 ┃
+                                      │                                                                        │
+                         Paragraph 2  │  teletext v0.2.0                                                       ┃
                                       │                                                                        ┃
-                         Paragraph 6  │  ▾ Read                                                                ┃
-                                      │    n p                 Next, previous link or toggle                   ┃
-                         Paragraph 7  │    ⏎                   Open the selected link or toggle                ┃
-                                      │    t ^Enter            Open the link in a new tab                      ┃
-                         Paragraph 8  │    H L                 Back, forward                                   ┃
-                                      │    /                   Search in the document                          ┃
-                         Paragraph 9  │    o                   Outline                                         ┃
-                                      │    O C                 Expand, collapse all details                    ┃
-                         Paragraph 1  │    m '                 Add a bookmark, list them                       ┃
-                                      │    y                   Copy the selected text                          ┃
+                         Paragraph 3  │  ▾ Move                                                                ┃
+                                      │    j k ↓ ↑             Down, up one line                               ┃
+                         Paragraph 4  │    Space b PgDn PgUp   Down, up one page                               ┃
+                                      │    g G Home End        Top, end                                        ┃
+                         Paragraph 5  │    ] [                 Next, previous heading                          ┃
+                                      │    h l ← →             Scroll code that is not wrapped                 ┃
+                         Paragraph 6  │                                                                        ┃
+                                      │  ▾ Read                                                                ┃
+                         Paragraph 7  │    n p                 Next, previous link or toggle                   ┃
+                                      │    ⏎                   Open the selected link or toggle                ┃
+                         Paragraph 8  │    t ^Enter            Open the link in a new tab                      ┃
+                                      │    H L                 Back, forward                                   ┃
+                         Paragraph 9  │    /                   Search in the document                          ┃
+                                      │    o                   Outline                                         │
+                         Paragraph 1  │    O C                 Expand, collapse all details                    │
+                                      │    m '                 Add a bookmark, list them                       │
+                         Paragraph 1  │    y                   Copy the selected text                          │
+                                      │                                                                        │
+                         Paragraph 1  │  ▾ Files                                                               │
+                                      │    P                   List the files                                  │
+                         Paragraph 1  │    ^p                  Find a file by name                             │
+                                      │    f                   Browse files in a tree                          │
                          Paragraph 1  │                                                                        │
-                                      │  ▾ Files                                                               │
-                         Paragraph 1  │    P                   List the files                                  │
-                                      │    ^p                  Find a file by name                             │
-                         Paragraph 1  │    f                   Browse files in a tree                          │
-                                      │    Tab ⇧Tab            Next, previous tab                              │
-                         Paragraph 1  │    x                   Close the tab                                   │
-                                      │    { }                 Move the tab left, right                        │
-                         Paragraph 1  │  w what's new   z unfold all   Esc close                               │
+                                      │  w what's new   z unfold all   Esc close                               │
+                         Paragraph 1  │                                                                        │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 
@@ -50,34 +50,34 @@
                          Paragraph 0.
 
                          Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
-                                      │  teletext v0.2.0                                                       ┃
-                         Paragraph 2  │                                                                        ┃
-                                      │  ▾ Move                                                                ┃
-                         Paragraph 3  │    j k ↓ ↑             Down, up one line                               ┃
-                                      │    Space b PgDn PgUp   Down, up one page                               ┃
-                         Paragraph 4  │    g G Home End        Top, end                                        ┃
-                                      │    ] [                 Next, previous heading                          ┃
-                         Paragraph 5  │    h l ← →             Scroll code that is not wrapped                 ┃
+                                      │                                                                        │
+                         Paragraph 2  │  teletext v0.2.0                                                       ┃
                                       │                                                                        ┃
-                         Paragraph 6  │  ▾ Read                                                                ┃
-                                      │    n p                 Next, previous link or toggle                   ┃
-                         Paragraph 7  │    ⏎                   Open the selected link or toggle                ┃
-                                      │    t ^Enter            Open the link in a new tab                      ┃
-                         Paragraph 8  │    H L                 Back, forward                                   │
-                                      │    /                   Search in the document                          │
-                         Paragraph 9  │    o                   Outline                                         │
-                                      │    O C                 Expand, collapse all details                    │
-                         Paragraph 1  │    m '                 Add a bookmark, list them                       │
-                                      │    y                   Copy the selected text                          │
+                         Paragraph 3  │  ▾ Move                                                                ┃
+                                      │    j k ↓ ↑             Down, up one line                               ┃
+                         Paragraph 4  │    Space b PgDn PgUp   Down, up one page                               ┃
+                                      │    g G Home End        Top, end                                        ┃
+                         Paragraph 5  │    ] [                 Next, previous heading                          ┃
+                                      │    h l ← →             Scroll code that is not wrapped                 ┃
+                         Paragraph 6  │                                                                        ┃
+                                      │  ▾ Read                                                                ┃
+                         Paragraph 7  │    n p                 Next, previous link or toggle                   │
+                                      │    ⏎                   Open the selected link or toggle                │
+                         Paragraph 8  │    t ^Enter            Open the link in a new tab                      │
+                                      │    H L                 Back, forward                                   │
+                         Paragraph 9  │    /                   Search in the document                          │
+                                      │    o                   Outline                                         │
+                         Paragraph 1  │    O C                 Expand, collapse all details                    │
+                                      │    m '                 Add a bookmark, list them                       │
+                         Paragraph 1  │    y                   Copy the selected text                          │
+                                      │                                                                        │
+                         Paragraph 1  │  ▾ Files                                                               │
+                                      │    P                   List the files                                  │
+                         Paragraph 1  │    ^p                  Find a file by name                             │
+                                      │    f                   Browse files in a tree                          │
                          Paragraph 1  │                                                                        │
-                                      │  ▾ Files                                                               │
-                         Paragraph 1  │    P                   List the files                                  │
-                                      │    ^p                  Find a file by name                             │
-                         Paragraph 1  │    f                   Browse files in a tree                          │
-                                      │    Tab ⇧Tab            Next, previous tab                              │
-                         Paragraph 1  │    x                   Close the tab                                   │
-                                      │    { }                 Move the tab left, right                        │
-                         Paragraph 1  │  w what's new   z fold all   Esc close                                 │
+                                      │  w what's new   z fold all   Esc close                                 │
+                         Paragraph 1  │                                                                        │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 
@@ -94,24 +94,22 @@
                          Paragraph 0.
 
                          Paragraph 1  ╭─ Keys ─────────────────────────────────────────────────────────────────╮
-                                      │  ▾ Edit and settings                                                   │
-                         Paragraph 2  │    e                   Open here in your editor                        │
-                                      │    ,                   Settings                                        │
-                         Paragraph 3  │    < >                 Narrower, wider text                            │
+                                      │                                                                        │
+                         Paragraph 2  │    < >                 Narrower, wider text                            │
                                       │    :                   Find a command by name                          │
-                         Paragraph 4  │    ?                   Keys                                            │
+                         Paragraph 3  │    ?                   Keys                                            │
                                       │    q ^c                Quit                                            │
-                         Paragraph 5  │                                                                        │
+                         Paragraph 4  │                                                                        │
                                       │  ▾ In a list                                                           │
-                         Paragraph 6  │    /                   Filter, in Files and Outline                    │
+                         Paragraph 5  │    /                   Filter, in Files and Outline                    │
                                       │    type                Filter the commands                             │
-                         Paragraph 7  │    ↓ ↑ ^n ^p           Next, previous row                              │
+                         Paragraph 6  │    ↓ ↑ ^n ^p           Next, previous row                              │
                                       │    ⏎                   Open or run it                                  │
-                         Paragraph 8  │    ^O ^X               In Files: open all, close others                │
-                                      │    ← →                 In Settings: change the value; in the tree:     ┃
-                         Paragraph 9  │                        fold                                            ┃
-                                      │    s r p e             In Settings: save, revert, sample, edit the     ┃
-                         Paragraph 1  │                        file                                            ┃
+                         Paragraph 7  │    ^O ^X               In Files: open all, close others                │
+                                      │    ← →                 In Settings: change the value; in the tree:     │
+                         Paragraph 8  │                        fold                                            │
+                                      │    s r p e             In Settings: save, revert, sample, edit the     │
+                         Paragraph 9  │                        file                                            ┃
                                       │    Esc                 Close                                           ┃
                          Paragraph 1  │                                                                        ┃
                                       │  ▾ Mouse                                                               ┃
@@ -121,7 +119,9 @@
                                       │    ^click              Open the link in a new tab                      ┃
                          Paragraph 1  │    drag                Select text, copied when you let go             ┃
                                       │    drag                Move the tabs                                   ┃
-                         Paragraph 1  │  w what's new   z fold all   Esc close                                 │
+                         Paragraph 1  │                                                                        │
+                                      │  w what's new   z fold all   Esc close                                 │
+                         Paragraph 1  │                                                                        │
                                       ╰────────────────────────────────────────────────────────────────────────╯
                          Paragraph 1
 

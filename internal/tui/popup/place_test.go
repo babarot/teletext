@@ -50,21 +50,18 @@ func TestPlace(t *testing.T) {
 // ends, then above the hints, and never at the sides of a wide one.
 func TestAir(t *testing.T) {
 	for _, tt := range []struct {
-		w, h   int
-		packed bool
-		want   air
+		w, h int
+		want air
 	}{
-		{200, 60, false, air{1, 1, 1, 2}},
-		{72, 30, false, air{1, 1, 1, 2}},
-		{72, 29, false, air{1, 0, 1, 2}},
-		{72, 16, false, air{1, 0, 1, 2}},
-		{72, 15, false, air{1, 0, 0, 2}},
-		{72, 60, true, air{1, 0, 0, 2}},
-		{71, 60, false, air{}},
-		{71, 60, true, air{}},
+		{200, 60, air{1, 1, 1, 2}},
+		{72, 30, air{1, 1, 1, 2}},
+		{72, 29, air{1, 0, 1, 2}},
+		{72, 16, air{1, 0, 1, 2}},
+		{72, 15, air{1, 0, 0, 2}},
+		{71, 60, air{}},
 	} {
-		if got := airOf(Screen{W: tt.w, H: tt.h}, tt.packed); got != tt.want {
-			t.Errorf("%d by %d, packed %t: %+v, not %+v", tt.w, tt.h, tt.packed, got, tt.want)
+		if got := airOf(Screen{W: tt.w, H: tt.h}); got != tt.want {
+			t.Errorf("%d by %d: %+v, not %+v", tt.w, tt.h, got, tt.want)
 		}
 	}
 }

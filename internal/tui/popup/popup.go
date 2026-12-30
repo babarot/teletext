@@ -202,22 +202,17 @@ func (b *Box) Rect(s Screen) Rect {
 	if p, ok := b.of.(Placer); ok {
 		spot = p.Spot()
 	}
-	return place(s, spot, b.of.Widest()+2*b.air(s).side, min(b.of.Need(), Every)+b.around(s), b.full || b.writing)
-}
-
-func (b *Box) air(s Screen) air {
-	_, packed := b.of.(Packed)
-	return airOf(s, packed)
+	return place(s, spot, b.of.Widest()+2*airOf(s).side, min(b.of.Need(), Every)+b.around(s), b.full || b.writing)
 }
 
 // RowWidth is how many cells a row has.
 func (b *Box) RowWidth(s Screen) int { return b.rowWidth(s, b.Rect(s)) }
 
-func (b *Box) rowWidth(s Screen, r Rect) int { return max(r.W-frameRows-2*b.air(s).side, 0) }
+func (b *Box) rowWidth(s Screen, r Rect) int { return max(r.W-frameRows-2*airOf(s).side, 0) }
 
 // around is how many rows it has besides those of the list.
 func (b *Box) around(s Screen) int {
-	a := b.air(s)
+	a := airOf(s)
 	return b.fixed(s) + 2*a.ends + a.hints + b.hintRows(s)
 }
 
@@ -285,7 +280,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 	if r.W <= frameRows || r.H <= 0 {
 		return
 	}
-	t, a, in, wide := s.Theme, b.air(s), r.W-frameRows, b.rowWidth(s, r)
+	t, a, in, wide := s.Theme, airOf(s), r.W-frameRows, b.rowWidth(s, r)
 	ground := t.Popup.Ground
 	pad := draw.Blank(min(a.side, in), ground)
 	places := draw.Places{{W: r.W, H: r.H, Target: At{}}}
@@ -395,7 +390,7 @@ func (b *Box) Draw(s Screen, v *draw.View) {
 // once, with what is beside it, since that takes most of the time.
 func (b *Box) lay(s Screen, r Rect, lines []draw.Line, v *draw.View) {
 	from, to, below := r.X, r.X+r.W, r.Y+r.H
-	if beside := b.air(s).beside; beside > 0 {
+	if beside := airOf(s).beside; beside > 0 {
 		from, to, below = max(r.X-beside, min(s.Side, r.X)), min(to+beside, s.W), min(below+1, s.H)
 	}
 	page := s.Theme.Page.Ground
@@ -605,7 +600,7 @@ func (b *Box) Cursor(s Screen) (x, y int, ok bool) {
 	if !b.seen(s) || r.H < 3 || r.W < inputLead+3 {
 		return 0, 0, false
 	}
-	a := b.air(s)
+	a := airOf(s)
 	x, y = min(r.X+1+a.side+inputLead+b.field.Cursor(), r.X+r.W-2), min(r.Y+1+a.ends, r.Y+r.H-1)
 	if b.later(s) {
 		y = r.Y + r.H - 2 - a.ends
@@ -775,7 +770,7 @@ func (b *Box) Press(s Screen, a At, x int) (cmd tea.Cmd, closes bool) {
 		return b.Key(s, name, "")
 	case input:
 		b.writing = true
-		b.field.Press(x - b.Rect(s).X - 1 - b.air(s).side - inputLead)
+		b.field.Press(x - b.Rect(s).X - 1 - airOf(s).side - inputLead)
 	case handle:
 		b.full, b.writing = !b.full && !b.writing, false
 	case closer:

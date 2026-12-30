@@ -1,23 +1,23 @@
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
                                                                                             ╭─ Settings ───────────────────────────────────────────╮
-                                                                                            │   Not saved: it cannot be written: it is in the Nix  │
-    ▸ front matter title, owner, updated, tags                                              │   store                                              │
-                                                                                            │   /nix/store/0123456789-home-manager-files/.config/  │
-    An example: finding a slow response                                                     │   teletext/config.toml                               │
-    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │                                                      │
-                                                                                            │   Put these in your Nix config:                      │
-    One day after lunch, people wrote that the page with the orders was slow. This          │     [text]                                           │
-    document shows how to get from there to the cause with kelp, in the order it was        │     width = 80                                       │
-    done. The numbers and names are all made up for the explanation.                        │                                                      │
-                                                                                            │     [code]                                           │
-    The first thing is to narrow down when it became slow. A day of logs has about          │     wrap = false                                     │
-    1.2 million lines, and nobody finds anything by reading from the top. kelp reads        │  2 settings not saved                                │
-    several files in the order of time, so that records in files of their own, such         │  y copy   Esc back                                   │
-    as web.log and db.log, stand next to each other when they happened together.            ╰──────────────────────────────────────────────────────╯
-
-    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files
-    do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決
+                                                                                            │                                                      │
+    ▸ front matter title, owner, updated, tags                                              │   Not saved: it cannot be written: it is in the Nix  │
+                                                                                            │   store                                              │
+    An example: finding a slow response                                                     │   /nix/store/0123456789-home-manager-files/.config/  │
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │   teletext/config.toml                               │
+                                                                                            │                                                      │
+    One day after lunch, people wrote that the page with the orders was slow. This          │   Put these in your Nix config:                      │
+    document shows how to get from there to the cause with kelp, in the order it was        │     [text]                                           │
+    done. The numbers and names are all made up for the explanation.                        │     width = 80                                       │
+                                                                                            │                                                      │
+    The first thing is to narrow down when it became slow. A day of logs has about          │     [code]                                           │
+    1.2 million lines, and nobody finds anything by reading from the top. kelp reads        │     wrap = false                                     │
+    several files in the order of time, so that records in files of their own, such         │  2 settings not saved                                │
+    as web.log and db.log, stand next to each other when they happened together.            │                                                      │
+                                                                                            │  y copy   Esc back                                   │
+    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files        │                                                      │
+    do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決        ╰──────────────────────────────────────────────────────╯
     まります。
 
     Do not decide on a cause beforehand: in the end that is the shortest way.

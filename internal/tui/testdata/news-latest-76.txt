@@ -46,6 +46,7 @@
     ━━━━━
 
     ╭─ Keys ───────────────────────────────────────────────────────────╮
+    │                                                                  │
     │  teletext v0.2.0                                                 ┃
     │                                                                  ┃
     │  ▾ Move                                                          ┃
@@ -56,20 +57,19 @@
     │    h l ← →             Scroll code that is not wrapped           ┃
     │                                                                  ┃
     │  ▾ Read                                                          ┃
-    │    n p                 Next, previous link or toggle             ┃
-    │    ⏎                   Open the selected link or toggle          ┃
-    │    t ^Enter            Open the link in a new tab                ┃
-    │    H L                 Back, forward                             ┃
+    │    n p                 Next, previous link or toggle             │
+    │    ⏎                   Open the selected link or toggle          │
+    │    t ^Enter            Open the link in a new tab                │
+    │    H L                 Back, forward                             │
     │    /                   Search in the document                    │
     │    o                   Outline                                   │
     │    O C                 Expand, collapse all details              │
     │    m '                 Add a bookmark, list them                 │
     │    y                   Copy the selected text                    │
     │                                                                  │
-    │  ▾ Files                                                         │
-    │    P                   List the files                            │
-    │    ^p                  Find a file by name                       │
+    │                                                                  │
     │  w what's new   z unfold all   Esc close                         │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 
@@ -86,6 +86,7 @@
     ━━━━━
 
     ╭─ What's new ─────────────────────────────────────────────────────╮
+    │                                                                  │
     │  v0.2.0  2027-01-28  installed                                   │
     │    New Features                                                  │
     │    • Add bookmarks #12                                           │
@@ -107,9 +108,8 @@
     │                                                                  │
     │                                                                  │
     │                                                                  │
-    │                                                                  │
-    │                                                                  │
     │  o open on GitHub   Esc back to keys                             │
+    │                                                                  │
     ╰──────────────────────────────────────────────────────────────────╯
 
 

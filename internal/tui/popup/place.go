@@ -68,17 +68,17 @@ type air struct {
 	beside int // cells around the frame that the text is kept away by, and a row below it
 }
 
-// airOf is what there is room for. On a narrow screen that is nothing, and what
-// has many rows needs them for those.
-func airOf(s Screen, packed bool) air {
+// airOf is what there is room for, which is the same for every popup. On a narrow
+// screen that is nothing.
+func airOf(s Screen) air {
 	if s.narrow() {
 		return air{}
 	}
 	a := air{side: SideCells, beside: 2}
-	if !packed && s.H >= airyRows {
+	if s.H >= airyRows {
 		a.ends = 1
 	}
-	if !packed && s.H >= closeRows {
+	if s.H >= closeRows {
 		a.hints = 1
 	}
 	return a
