@@ -227,7 +227,7 @@ func each(x *box, yield func(*box) bool) bool {
 // build makes the boxes.
 func (l *Layout) build(ctx context.Context) error {
 	notes := l.numbered()
-	l.root = &box{open: true, width: int32(l.o.Width)}
+	l.root = &box{open: true, width: int32(l.o.Width), inner: uint8(l.o.Lead)}
 	any := false
 	for _, b := range l.doc.Blocks {
 		if err := ctx.Err(); err != nil {

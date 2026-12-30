@@ -868,3 +868,68 @@ func TestNotes(t *testing.T) {
 		}
 	}
 }
+
+// TestLead has the blank rows at the start move all that is below by as many, and
+// change nothing else.
+func TestLead(t *testing.T) {
+	t.Parallel()
+	for name, src := range map[string]string{
+		"a heading":      "# One\n\ntext\n\n![](12x3.png)\n\n```\ncode\n```\n",
+		"front matter":   "---\ntitle: a\n---\n\n# One\n\ntext\n",
+		"details":        "<details open><summary>more</summary>\n\nwords\n\n</details>\n\nend\n",
+		"a picture":      "![](12x3.png)\n\nend\n",
+		"a list":         "- one\n- two\n",
+		"a note":         "[^a]\n\n[^a]: the note\n",
+		"only a setting": "---\ntitle: a\n---\n",
+		"nothing":        "",
+	} {
+		for _, front := range []Front{Folded, Shown, Hidden} {
+			d := parse(t, src)
+			o := Options{Width: 40, Front: front, Picture: drawnAs}
+			plain := lay(t, d, o)
+			for lead := range 3 {
+				o.Lead = lead
+				l := lay(t, d, o)
+				if plain.Len() == 0 {
+					if l.Len() != 0 || l.First() != 0 {
+						t.Errorf("%s: %d blank rows alone, and the first is %d", name, l.Len(), l.First())
+					}
+					continue
+				}
+				if l.Len() != plain.Len()+lead || l.First() != lead {
+					t.Fatalf("%s: %d rows from %d on, want %d from %d on", name, l.Len(), l.First(), plain.Len()+lead, lead)
+				}
+				if want := strings.Repeat("\n", lead) + screen(plain); screen(l) != want {
+					t.Errorf("%s: with %d blank rows it is\n%s", name, lead, screen(l))
+				}
+				for i, r := range l.Rows(0, lead) {
+					if !r.Gap || r.Off >= 0 || r.Fold != NoFold {
+						t.Errorf("%s: row %d is %+v", name, i, r)
+					}
+				}
+				for row := range plain.Len() {
+					p, below := plain.PlaceAt(row)
+					if q, n := l.PlaceAt(row + lead); q != p || n != below {
+						t.Errorf("%s: row %d is at %+v and %d, want %+v and %d", name, row, q, n, p, below)
+					}
+				}
+				for b := range d.All() {
+					was, shown := plain.RowOf(doc.Place{Key: b.Key})
+					if row, is := l.RowOf(doc.Place{Key: b.Key}); is != shown || shown && row != was+lead {
+						t.Errorf("%s: %v is on row %d, want %d", name, b.Kind, row, was+lead)
+					}
+				}
+				was, is := plain.Pictures(0, plain.Len(), 9), l.Pictures(0, l.Len(), 9)
+				if len(was) != len(is) {
+					t.Fatalf("%s: %d pictures, want %d", name, len(is), len(was))
+				}
+				for i := range is {
+					if is[i].Row != was[i].Row+lead {
+						t.Errorf("%s: a picture is on row %d, want %d", name, is[i].Row, was[i].Row+lead)
+					}
+				}
+				check(t, l)
+			}
+		}
+	}
+}

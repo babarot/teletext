@@ -30,6 +30,10 @@ type Options struct {
 	Width int // of a row, at least 1
 	Pen   Pen
 
+	// Lead is how many blank rows are before the first block, if there is any. They
+	// are rows like those between two blocks, so that all that goes by rows counts
+	// them: the text scrolls them away, and nobody has to add them.
+	Lead     int
 	Spacing  Spacing
 	Headings Headings
 	// HeadingRules has a thin rule as wide as the text below the headings of
@@ -313,6 +317,9 @@ func (l *Layout) Shift(cells int) int {
 
 // Len is how many rows there are.
 func (l *Layout) Len() int { return l.root.total() }
+
+// First is the first row after those of Options.Lead, or 0 when there are no rows.
+func (l *Layout) First() int { return min(l.o.Lead, l.Len()) }
 
 // seen is the box a place is in, or the closed one that hides it.
 func (l *Layout) seen(p doc.Place) (*box, int) {
