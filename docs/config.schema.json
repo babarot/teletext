@@ -69,7 +69,7 @@
         },
         "view": {
           "default": "tabs",
-          "description": "How to go from file to file: tabs at the top, a tree at the left, or a tree that opens over the text.",
+          "description": "How to go from file to file: tabs, a tree at the left, or a tree over the text.",
           "enum": [
             "tabs",
             "sidebar",
@@ -848,7 +848,7 @@
     },
     "start_space": {
       "default": true,
-      "description": "Leave two blank lines above the start of a document, on a screen that is not narrow or low.",
+      "description": "Leave two blank lines above the start of a document, unless the screen is small.",
       "type": "boolean"
     },
     "table": {
@@ -923,7 +923,7 @@
       "properties": {
         "align": {
           "default": "center",
-          "description": "Where the text is on a wider screen.",
+          "description": "Where the text is on a wider screen. Beside the settings it is at the left.",
           "enum": [
             "left",
             "center"
@@ -932,7 +932,7 @@
         },
         "headings": {
           "default": "underline",
-          "description": "How headings look: with a line below, on a ground of their own, with # before them, or only bold.",
+          "description": "How headings look: with a line below, on a ground, with # before them, or only bold.",
           "enum": [
             "underline",
             "band",
@@ -995,7 +995,7 @@
             }
           ],
           "default": "terminal",
-          "description": "The theme on a dark background, or one of [themes]. terminal is the colors of the terminal itself.",
+          "description": "The theme on a dark background, or one of [themes]. terminal follows the terminal.",
           "type": "string"
         },
         "light": {
@@ -1019,7 +1019,7 @@
         },
         "mode": {
           "default": "auto",
-          "description": "Which theme to use: auto follows the background of the terminal, dark and light keep to one.",
+          "description": "Which theme to use: auto follows the terminal, dark and light keep to one.",
           "enum": [
             "auto",
             "dark",

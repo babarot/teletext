@@ -23,8 +23,8 @@ func TestSave(t *testing.T) {
 		x.has("Nothing to save")
 		x.goes("text.width")
 		x.keys("l", "down", "l", "s")
-		x.says("text.width", "text.width ‹ 120 ›")
-		x.says("text.align", "text.align ‹ left ›")
+		x.says("text.width", "text.width 120")
+		x.says("text.align", "text.align left")
 		x.has("Saved 2 settings")
 		x.hasNot("not saved")
 		if x.setting() != "text.align" || x.conf.saved() != 1 {
@@ -39,29 +39,38 @@ func TestSave(t *testing.T) {
 // TestSaveTakesLong goes on with everything while a save is on its way.
 func TestSaveTakesLong(t *testing.T) {
 	t.Parallel()
-	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
-		x.conf.waits(3 * time.Second)
-		x.goes("text.width")
-		x.keys("l", "s", "s", "s")
-		x.hasNot("Saving…")
-		if x.pass(time.Second); x.conf.saved() != 1 {
-			t.Errorf("it is saved %d times", x.conf.saved())
-		}
-		x.has("Saving…")
-		x.says("text.width", "● text.width ‹ 120 ›")
-		x.keys("l", "down", "l") // more, and another value for the same
-		x.says("text.width", "● text.width ‹ full ›")
-		x.pass(3 * time.Second)
-		x.has("Saved 1 setting", "2 settings not saved")
-		x.says("text.width", "● text.width ‹ full ›")
-		x.keys("up", "r")
-		x.says("text.width", "text.width ‹ 120 ›")
-		x.keys("l", "s", "esc")
-		if x.pass(4 * time.Second); x.m.saving != nil {
-			t.Error("it does not end when the panel is closed")
-		}
-		x.has("Saved 1 setting")
-	})
+	for _, w := range []int{50, 150} {
+		in(t, w, 44, numbered(0, 60), plain, savesSlowly)
+	}
+}
+
+func savesSlowly(x *world) {
+	t := x.t
+	x.conf.waits(3 * time.Second)
+	x.goes("text.width")
+	x.keys("l", "s", "s", "s")
+	x.hasNot("Saving…")
+	if x.pass(time.Second); x.conf.saved() != 1 {
+		t.Errorf("it is saved %d times", x.conf.saved())
+	}
+	x.has("Saving…")
+	title := x.lines()[x.m.over.box.Rect(x.m.popupScreen()).Y]
+	if wide := x.m.w >= narrow; strings.Contains(title, "Settings  Saving…") != wide {
+		t.Errorf("%d columns: the title is %q", x.m.w, title)
+	}
+	x.says("text.width", "● text.width 120")
+	x.keys("l", "down", "l") // more, and another value for the same
+	x.says("text.width", "● text.width full")
+	x.pass(3 * time.Second)
+	x.has("Saved 1 setting", "2 settings not saved")
+	x.says("text.width", "● text.width full")
+	x.keys("up", "r")
+	x.says("text.width", "text.width 120")
+	x.keys("l", "s", "esc")
+	if x.pass(4 * time.Second); x.m.saving != nil {
+		t.Error("it does not end when the panel is closed")
+	}
+	x.has("Saved 1 setting")
 }
 
 // TestSaveByHand has what to put in the file be told when it cannot be written.
@@ -73,7 +82,7 @@ func TestSaveByHand(t *testing.T) {
 		wait time.Duration
 		has  []string
 	}{
-		"nix":       {unwritable, 0, []string{"it is in the", "/nix/store/0123456789", "Put these in your Nix config:"}},
+		"nix":       {unwritable, 0, []string{"it cannot be written: it is in", "/nix/store/0123456789", "Put these in your Nix config:"}},
 		"no right":  {&config.Unwritable{Path: "/k/\x1b[2Jconfig.toml", Err: fs.ErrPermission}, 0, []string{"permission", "/k/", "Add these lines to it yourself:"}},
 		"locked":    {errors.New("another teletext has been saving it for 5s"), 5 * time.Second, []string{"another teletext"}},
 		"a mistake": {config.ErrNotTOML, 0, []string{"mistake"}},
@@ -99,7 +108,7 @@ func TestSaveByHand(t *testing.T) {
 						t.Errorf("copied is %q", x.conf.clip)
 					}
 					x.keys("esc")
-					x.says("text.width", "● text.width ‹ 120 ›")
+					x.says("text.width", "● text.width 120")
 					if x.setting() != "text.width" {
 						t.Errorf("%v is chosen", x.setting())
 					}
@@ -109,7 +118,7 @@ func TestSaveByHand(t *testing.T) {
 							t.Errorf("%d saves are on their way", x.conf.saved())
 						}
 						x.pass(9 * time.Second)
-						x.says("text.width", "text.width ‹ 120 ›")
+						x.says("text.width", "text.width 120")
 						x.has("Saved 1 setting")
 						x.hasNot("Not saved:")
 						return
@@ -117,7 +126,7 @@ func TestSaveByHand(t *testing.T) {
 					x.keys("s")
 					x.pass(11 * time.Second)
 					x.sets("text.width = 120\n") // someone did
-					x.says("text.width", "text.width ‹ 120 ›")
+					x.says("text.width", "text.width 120")
 					x.hasNot("Not saved:")
 					x.keys(",")
 					x.hasNot("Settings")
@@ -141,7 +150,7 @@ func TestSaveFailsLater(t *testing.T) {
 		x.keys(",")
 		x.has("Not saved: no", "width = 120")
 		x.keys("esc", "esc", ",")
-		x.has("files.view")
+		x.told("files.view")
 		x.keys("r", "s")
 		x.has("Nothing to save")
 	})
@@ -159,7 +168,7 @@ func TestSaveAndNews(t *testing.T) {
 		x.do(x.m.onConfig(old))
 		x.send(nil)
 		x.settle()
-		x.says("text.width", "text.width ‹ 120 ›")
+		x.says("text.width", "text.width 120")
 	})
 }
 

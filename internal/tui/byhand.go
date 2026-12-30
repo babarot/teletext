@@ -28,7 +28,7 @@ func (p *panel) byHand(w int) []panelRow {
 	m := p.m
 	t := &m.theme
 	plain, muted := draw.Style{Ink: t.Popup.Text}, draw.Style{Ink: t.Muted}
-	lead, none := text.Const("  "), panelRow{}
+	lead, none := p.lead(), panelRow{}
 	why := text.Clean(m.refused.Error()).Line()
 	rows := wrapped(m.pen, w, lead, text.Concat(text.Const("Not saved: "), why), draw.Style{Ink: t.Error})
 	if u, ok := errors.AsType[*config.Unwritable](m.refused); ok {
@@ -40,7 +40,7 @@ func (p *panel) byHand(w int) []panelRow {
 	}
 	rows = append(append(rows, none), wrapped(m.pen, w, lead, do, plain)...)
 	for l := range strings.Lines(p.lines()) {
-		rows = append(rows, wrapped(m.pen, w, text.Const("    "), text.Clean(strings.TrimSuffix(l, "\n")).Line(), draw.Style{Ink: t.Heading})...)
+		rows = append(rows, wrapped(m.pen, w, text.Concat(lead, text.Const("  ")), text.Clean(strings.TrimSuffix(l, "\n")).Line(), draw.Style{Ink: t.Heading})...)
 	}
 	return rows
 }

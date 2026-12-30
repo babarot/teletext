@@ -24,8 +24,8 @@ func TestEditConfig(t *testing.T) {
 		x.keys("e")
 		x.pass(200 * time.Millisecond)
 		// What is tried stays, unless the file has another value now
-		x.says("text.width", "● text.width ‹ 120 ›")
-		x.says("text.spacing", "text.spacing ‹ compact ›")
+		x.says("text.width", "● text.width 120")
+		x.says("text.spacing", "text.spacing compact")
 		x.has("config.toml has 1 mistake", "• line 3: code.wrap", "1 setting not saved")
 		if x.setting() != "text.spacing" || !reads(x, key, off) {
 			t.Errorf("%v is chosen on\n%s", x.setting(), x.screen())
@@ -42,7 +42,7 @@ func TestEditConfig(t *testing.T) {
 		x.keys("e")
 		x.pass(200 * time.Millisecond)
 		x.has("Editor exited with 2")
-		x.says("text.width", "text.width ‹ 60 ›")
+		x.says("text.width", "text.width 60")
 	})
 }
 
@@ -80,7 +80,7 @@ func TestEditConfigInAWindow(t *testing.T) {
 		x.keys(",", "e")
 		x.pass(2 * time.Second)
 		x.has("Opened in the editor", "─ Settings ─")
-		x.says("text.width", "text.width ‹ 60 ›")
+		x.says("text.width", "text.width 60")
 	})
 }
 
@@ -100,7 +100,7 @@ func TestEditConfigBesideSample(t *testing.T) {
 		if x.m.aside == nil || x.m.mark.left != 0 || x.lines()[2] != was {
 			t.Errorf("the sample is not as it was:\n%s", x.screen())
 		}
-		x.says("text.width", "text.width ‹ 80 ›")
+		x.says("text.width", "text.width 80")
 		x.keys("p")
 		x.has("Paragraph 0.")
 	})
@@ -124,7 +124,7 @@ func TestEditConfigWhileSaving(t *testing.T) {
 		if len(x.editor.opened) == 0 {
 			t.Error("it is not opened")
 		}
-		x.says("text.width", "text.width ‹ 120 ›")
+		x.says("text.width", "text.width 120")
 		// One that takes too long keeps it from being opened
 		x.conf.waits(5 * time.Second)
 		x.editor.do = func() { t.Error("the editor runs") }
@@ -132,7 +132,7 @@ func TestEditConfigWhileSaving(t *testing.T) {
 		x.pass(2 * time.Second)
 		x.has("Cannot edit, the file does not answer", "Saving…")
 		x.pass(3500 * time.Millisecond)
-		x.says("text.width", "text.width ‹ full ›")
+		x.says("text.width", "text.width full")
 	})
 }
 
@@ -187,7 +187,7 @@ func TestSaveAfterEditConfig(t *testing.T) {
 			t.Error("it is saved before the file was read")
 		}
 		x.pass(time.Second)
-		x.says("text.width", "text.width ‹ 80 ›")
+		x.says("text.width", "text.width 80")
 		x.keys("s")
 		x.has("Saved 1 setting")
 		if is := x.conf.is.Settings; is.Text.Width != 80 || is.Text.Align != "left" || x.conf.saved() != 1 {

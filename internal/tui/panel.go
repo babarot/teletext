@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"image/color"
 	"math"
 	"slices"
 	"strings"
@@ -15,7 +16,7 @@ import (
 )
 
 const (
-	panelCells = 54
+	panelCells = 48
 	// mistakeRows is the most rows that tell of the mistakes in the config file,
 	// so that they leave room for the settings.
 	mistakeRows = 6
@@ -51,13 +52,16 @@ type panel struct {
 	reads  bool
 	chosen any
 	sample bool // it is to be shown
+	names  int  // the cells of the longest name
 }
 
 // panelRow is a setting, or something to read.
 type panelRow struct {
 	of      *config.Setting // or nil
+	name    text.Line       // of it, below its heading
 	value   any
 	unsaved bool
+	usual   bool // the value is the default
 	says    draw.Run
 }
 
@@ -67,7 +71,7 @@ type stepPlace struct {
 	by   int
 }
 
-// Packed has the settings stand close, as there are many.
+// Packed has the settings stand close on a narrow screen, as there are many.
 func (p *panel) Packed() {}
 
 func (p *panel) Spot() popup.Spot { return popup.RightEdge }
@@ -205,6 +209,15 @@ func columns(v any) int {
 	return w
 }
 
+// belowTitle is the name of a setting without its table, where the heading above it
+// says the same.
+func belowTitle(title, name string) text.Line {
+	if table, key, ok := strings.Cut(name, "."); ok && strings.EqualFold(table, title) {
+		name = key
+	}
+	return text.Clean(name).Line()
+}
+
 // panelItems are the settings of the panel in their order, and nil where a part
 // begins that has a title.
 func panelItems() (items []*config.Setting, titles []string) {
@@ -251,15 +264,34 @@ func (p *panel) update() tea.Cmd {
 	}
 	p.rows = p.mistakes(w)
 	items, titles := panelItems()
-	for _, d := range items {
+	title, usual := "", config.Default()
+	for i, d := range items {
 		if d == nil {
-			head := draw.Run{Text: text.Concat(text.Const("  "), text.Clean(titles[0]).Line()), Ink: m.theme.Muted, Bold: true}
-			p.rows, titles = append(p.rows, panelRow{says: head}), titles[1:]
+			if i > 0 && m.w >= narrow {
+				p.rows = append(p.rows, panelRow{})
+			}
+			title, titles = titles[0], titles[1:]
+			head := draw.Run{Text: text.Concat(p.lead(), text.Clean(title).Line()), Ink: m.theme.Muted, Bold: true}
+			p.rows = append(p.rows, panelRow{says: head})
 			continue
 		}
-		p.rows = append(p.rows, panelRow{of: d, value: d.Get(m.settings), unsaved: unsaved[d.Name]})
+		v := d.Get(m.settings)
+		p.rows = append(p.rows, panelRow{of: d, name: belowTitle(title, d.Name), value: v, unsaved: unsaved[d.Name], usual: v == d.Get(usual)})
+	}
+	p.names = 0
+	for _, r := range p.rows {
+		p.names = max(p.names, m.pen.Width(r.name))
 	}
 	return nil
+}
+
+// lead is what stands before all that is only to be read. On a wide screen it
+// begins below the title.
+func (p *panel) lead() text.Line {
+	if p.m.w >= narrow {
+		return text.Const(" ")
+	}
+	return text.Const("  ")
 }
 
 // mistakes tells what is wrong in the config file, in rows of w cells.
@@ -276,19 +308,19 @@ func (p *panel) mistakes(w int) []panelRow {
 	red := draw.Style{Ink: m.theme.Error}
 	bold := red
 	bold.Bold = true
-	rows := wrapped(m.pen, w, text.Const("  "), head, bold)
+	rows := wrapped(m.pen, w, p.lead(), head, bold)
 	for _, is := range m.problems {
 		says := text.Clean(is.Message()).Line()
 		if is.Line > 0 {
 			says = text.Concat(text.Const("line "), text.Int(is.Line), text.Const(": "), says)
 		}
-		rows = append(rows, wrapped(m.pen, w, text.Const("  • "), says, red)...)
+		rows = append(rows, wrapped(m.pen, w, text.Concat(p.lead(), text.Const("• ")), says, red)...)
 		if len(rows) > mistakeRows {
 			break
 		}
 	}
 	if len(rows) > mistakeRows {
-		rows = append(rows[:mistakeRows-1], wrapped(m.pen, w, text.Const("  "), text.Const("… teletext config check lists them all"), red)...)
+		rows = append(rows[:mistakeRows-1], wrapped(m.pen, w, p.lead(), text.Const("… teletext config check lists them all"), red)...)
 	}
 	return append(rows, panelRow{})
 }
@@ -335,6 +367,9 @@ func (p *panel) Row(i int, l popup.Look) draw.View {
 		r.says.Style = style(r.says.Style)
 		return draw.View{Lines: []draw.Line{m.pen.Line(r.says)}}
 	}
+	if m.w >= narrow {
+		return p.wideRow(r, l)
+	}
 	dot := text.Const("   ")
 	if r.unsaved {
 		dot = text.Const(" ● ")
@@ -353,6 +388,62 @@ func (p *panel) Row(i int, l popup.Look) draw.View {
 	)
 	left = m.pen.Fit(left, max(l.W-right.Width(), 0), l.Fill.Ground)
 	return draw.View{Lines: []draw.Line{draw.Join(left, right)}, Places: at.Move(left.Width(), 0)}
+}
+
+// wideRow has the value near the name, for the eye to find it, and the arrows only
+// where they are of use. They stay in their place while one goes through the values.
+func (p *panel) wideRow(r panelRow, l popup.Look) draw.View {
+	m := p.m
+	t := &m.theme
+	run := func(says text.Line, ink color.Color) draw.Run {
+		return draw.Run{Text: says, Ink: ink, Ground: l.Fill.Ground}
+	}
+	dot, arrows := text.Const("   "), [2]text.Line{text.Const("   "), text.Const("   ")}
+	if r.unsaved {
+		dot = text.Const(" ● ")
+	}
+	name, value := run(r.name, l.Fill.Text), l.Fill.Text
+	switch {
+	case l.On:
+		name.Ink, name.Bold = t.Heading, true
+		arrows = [2]text.Line{text.Const(" ‹ "), text.Const(" › ")}
+	case r.usual:
+		value = t.Muted
+	}
+	left := m.pen.Fit(m.pen.Line(run(dot, t.Changed), name), 3+p.names+1, l.Fill.Ground)
+	room := max(l.W-left.Width()-6, 1) // beside the arrows
+	widest := m.pen.Width(valueName(r.value))
+	for _, v := range r.of.Choices(m.settings) {
+		widest = max(widest, m.pen.Width(valueName(v)))
+	}
+	says := beginning(m.pen, valueName(r.value), room)
+	gap := text.Const(" ").Repeat(min(widest, room) - m.pen.Width(says))
+	labels := []draw.Label{{Run: run(arrows[0], t.Accent)}, {Run: run(says, value)}, {Run: run(gap, value)}, {Run: run(arrows[1], t.Accent)}}
+	if l.On {
+		labels[0].Target, labels[3].Target = stepPlace{r.of.Name, -1}, stepPlace{r.of.Name, 1}
+	}
+	right, at := m.pen.Labels(labels...)
+	return draw.View{Lines: []draw.Line{draw.Join(left, right)}, Places: at.Move(left.Width(), 0)}
+}
+
+// Explains tells that there is a setting to tell of.
+func (p *panel) Explains() bool { return !p.reads }
+
+// Explain has the name that the setting has in the config file, its default and
+// what it does.
+func (p *panel) Explain(i, w int) []draw.Line {
+	m, d := p.m, p.rows[i].of
+	if d == nil {
+		return nil
+	}
+	muted := draw.Style{Ink: m.theme.Muted, Ground: m.theme.Popup.Ground}
+	usual := m.pen.Line(draw.Run{Text: text.Concat(text.Const("default "), valueName(d.Get(config.Default()))), Style: muted})
+	name := m.pen.Line(draw.Run{Text: text.Concat(text.Const(" "), text.Clean(d.Name).Line()), Style: muted})
+	lines := []draw.Line{draw.Join(m.pen.Fit(name, max(w-1-usual.Width(), 0), muted.Ground), usual)}
+	for _, l := range m.pen.WrapWords(text.Clean(strings.TrimSuffix(d.Does, ".")).Line(), max(w-2, 1)) {
+		lines = append(lines, m.pen.Line(draw.Run{Text: text.Concat(text.Const(" "), l), Ink: m.theme.Popup.Text, Ground: muted.Ground}))
+	}
+	return lines
 }
 
 // beginning is l, or as much of its start as there is room for.

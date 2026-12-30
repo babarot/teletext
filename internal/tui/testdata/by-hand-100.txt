@@ -1,23 +1,23 @@
   ≡   Files 1     a.md
 ────────────────━━━━━━━━────────────────────────────────────────────────────────────────────────────
-                                          ╭─ Settings  2 settings not saved ─────────────────────╮
-                                          │                                                      │
-    ▸ front matter title, owner, updated  │   Not saved: it cannot be written: it is in the Nix  │
-                                          │   store                                              │
-    An example: finding a slow response   │   /nix/store/0123456789-home-manager-files/.config/  │
-    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━   │   teletext/config.toml                               │
-                                          │                                                      │
-    One day after lunch, people wrote th  │   Put these in your Nix config:                      │
-    document shows how to get from there  │     [text]                                           │
-    done. The numbers and names are all   │     width = 80                                       │
-                                          │                                                      │
-    The first thing is to narrow down wh  │     [code]                                           │
-    1.2 million lines, and nobody finds   │     wrap = false                                     │
-    several files in the order of time,   │                                                      │
-    as web.log and db.log, stand next to  │  y copy   Esc back                                   │
-                                          │                                                      │
-    次に、遅かった要求を1つ選び、その要   ╰──────────────────────────────────────────────────────╯
-    do not have to use the same format.
+                                                ╭─ Settings  2 settings not saved ───────────────╮
+                                                │                                                │
+    ▸ front matter title, owner, updated, tags  │  Not saved: it cannot be written: it is in     │
+                                                │  the Nix store                                 │
+    An example: finding a slow response         │  /nix/store/0123456789-home-manager-files/.co  │
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━         │  nfig/teletext/config.toml                     │
+                                                │                                                │
+    One day after lunch, people wrote that the  │  Put these in your Nix config:                 │
+    document shows how to get from there to th  │    [text]                                      │
+    done. The numbers and names are all made u  │    width = 80                                  │
+                                                │                                                │
+    The first thing is to narrow down when it   │    [code]                                      │
+    1.2 million lines, and nobody finds anythi  │    wrap = false                                │
+    several files in the order of time, so tha  │                                                │
+    as web.log and db.log, stand next to each   │  y copy   Esc back                             │
+                                                │                                                │
+    次に、遅かった要求を1つ選び、その要求が通   ╰────────────────────────────────────────────────╯
+    do not have to use the same format. どこで
     まります。
 
     Do not decide on a cause beforehand: in the end that is the shortest way.

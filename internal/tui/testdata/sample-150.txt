@@ -1,88 +1,88 @@
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                            ╭─ Settings ───────────────────────────────────────────╮
-                                                                                            │                                                      │
-    ▸ front matter title                                                                    │   Files                                              │
-                                                                                            │    files.view                              ‹ tabs ›  │
-    Sample heading                                                                          │    files.open_in                        ‹ new_tab ›  │
-    ━━━━━━━━━━━━━━                                                                          │   Tabs                                               │
-                                                                                            │    tabs.underline                           ‹ row ›  │
-    This text shows what a setting changes. It has bold, italic, struck, code, a link, a n  │    tabs.underline_style                ‹ detached ›  │
-     Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and  │    tabs.fill                                ‹ off ›  │
-    lines wrap when the width, the alignment or the spacing changes.                        │    tabs.sort                               ‹ none ›  │
-                                                                                            │    tabs.show                             ‹ always ›  │
-    • A list has marks                                                                      │   Theme                                              │
-    ☑ and tasks                                                                             │    theme.mode                              ‹ auto ›  │
-      1. and lists in it                                                                    │    theme.dark                          ‹ terminal ›  │
-                                                                                            │    theme.light                         ‹ terminal ›  │
-    ▎ A quote is set apart.                                                                 │   Text                                               │
-                                                                                            │    text.width                               ‹ 100 ›  │
-    ▎ Note                                                                                  │    text.align                            ‹ center ›  │
-    ▎ So is a note, with a color of its own.                                                │    text.spacing                          ‹ normal ›  │
-                                                                                            │    text.headings                      ‹ underline ›  │
-    Term                                                                                    │    text.urls                                ‹ off ›  │
-      What it means.                                                                        │    front_matter                          ‹ folded ›  │
-                                                                                            │    details.start                           ‹ auto ›  │
-    Table                                                                                   │   Blocks                                             │
-    ─────                                                                                   │    code.frame                               ‹ bar ›  │
-                                                                                            │    code.numbers                             ‹ off ›  │
-    ┌───────┬───────┐                                                                       │    code.wrap                                 ‹ on ›  │
-    │ Name  │ Value │                                                                       │    table.frame                             ‹ grid ›  │
-    ├───────┼───────┤                                                                       │    images.size                           ‹ normal ›  │
-    │ Frame │    12 │                                                                       │    images.remote                             ‹ on ›  │
-    ├───────┼───────┤                                                                       │   Screen                                             │
-    │ Width │   345 │                                                                       │    scrollbar                               ‹ auto ›  │
-    └───────┴───────┘                                                                       │    start_space                               ‹ on ›  │
-                                                                                            │    end_space                                 ‹ on ›  │
-    Code                                                                                    │   Release                                            │
-    ────                                                                                    │    release.check                             ‹ on ›  │
-                                                                                            │                                                      │
-    │ // a long line is wrapped, or cut at the edge                                         │  s save   r revert   p document   e edit file        │
-    │ func Hello(name string) string { return "hello, " + name + ", this line is long enou  │                                                      │
-    │ e edge of the screen" }                                                               ╰──────────────────────────────────────────────────────╯
-
+                                                                                                  ╭─ Settings ─────────────────────────────────────╮
+                                                                                                  │                                                │
+    ▸ front matter title                                                                          │  Files                                         ┃
+                                                                                                  │    view               tabs                     ┃
+    Sample heading                                                                                │    open_in            new_tab                  ┃
+    ━━━━━━━━━━━━━━                                                                                │                                                ┃
+                                                                                                  │  Tabs                                          ┃
+    This text shows what a setting changes. It has bold, italic, struck, code, a link, a note⁽¹⁾  │    underline          row                      ┃
+     Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and where  │    underline_style    detached                 ┃
+    lines wrap when the width, the alignment or the spacing changes.                              │    fill               off                      ┃
+                                                                                                  │    sort               none                     ┃
+    • A list has marks                                                                            │    show               always                   ┃
+    ☑ and tasks                                                                                   │                                                ┃
+      1. and lists in it                                                                          │  Theme                                         ┃
+                                                                                                  │    mode               auto                     ┃
+    ▎ A quote is set apart.                                                                       │    dark               terminal                 ┃
+                                                                                                  │    light              terminal                 ┃
+    ▎ Note                                                                                        │                                                ┃
+    ▎ So is a note, with a color of its own.                                                      │  Text                                          ┃
+                                                                                                  │    width            ‹ 100  ›                   ┃
+    Term                                                                                          │    align              center                   ┃
+      What it means.                                                                              │    spacing            normal                   ┃
+                                                                                                  │    headings           underline                ┃
+    Table                                                                                         │    urls               off                      ┃
+    ─────                                                                                         │    front_matter       folded                   ┃
+                                                                                                  │    details.start      auto                     │
+    ┌───────┬───────┐                                                                             │                                                │
+    │ Name  │ Value │                                                                             │  Blocks                                        │
+    ├───────┼───────┤                                                                             │    code.frame         bar                      │
+    │ Frame │    12 │                                                                             │    code.numbers       off                      │
+    ├───────┼───────┤                                                                             │    code.wrap          on                       │
+    │ Width │   345 │                                                                             │    table.frame        grid                     │
+    └───────┴───────┘                                                                             │                                                │
+                                                                                                  │  ────────────────────────────────────────────  │
+    Code                                                                                          │  text.width                       default 100  │
+    ────                                                                                          │  The columns of the text at most               │
+                                                                                                  │                                                │
+    │ // a long line is wrapped, or cut at the edge                                               │                                                │
+    │ func Hello(name string) string { return "hello, " + name + ", this line is long enough to   │  s save   r revert   p document   e edit file  │
+    │ e edge of the screen" }                                                                     │                                                │
+                                                                                                  ╰────────────────────────────────────────────────╯
     Details
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    Diagram                                                                                 ╭─ Settings ───────────────────────────────────────────╮
-    ───────                                                                                 │                                                      │
-                                                                                            │   Files                                              │
-                                                                                            │    files.view                              ‹ tabs ›  │
-                                                                                            │    files.open_in                        ‹ new_tab ›  │
-                                                                                            │   Tabs                                               │
-                                                                                            │    tabs.underline                           ‹ row ›  │
-                                                                                            │    tabs.underline_style                ‹ detached ›  │
-                                                                                            │    tabs.fill                                ‹ off ›  │
-    Image                                                                                   │    tabs.sort                               ‹ none ›  │
-    ─────                                                                                   │    tabs.show                             ‹ always ›  │
-                                                                                            │   Theme                                              │
-                                                                                            │    theme.mode                              ‹ auto ›  │
-                                                                                            │    theme.dark                          ‹ terminal ›  │
-                                                                                            │    theme.light                         ‹ terminal ›  │
-                                                                                            │   Text                                               │
-                                                                                            │    text.width                               ‹ 100 ›  │
-                                                                                            │    text.align                            ‹ center ›  │
-    Math                                                                                    │    text.spacing                          ‹ normal ›  │
-    ────                                                                                    │    text.headings                      ‹ underline ›  │
-                                                                                            │    text.urls                                ‹ off ›  │
-    The area is πr², and the sum is                                                         │    front_matter                          ‹ folded ›  │
-                                                                                            │    details.start                           ‹ auto ›  │
-                                                                                            │   Blocks                                             │
-                                                                                            │    code.frame                               ‹ bar ›  │
-                                                                                            │    code.numbers                             ‹ off ›  │
-                                                                                            │    code.wrap                                 ‹ on ›  │
-                                                                                            │    table.frame                             ‹ grid ›  │
-                                                                                            │    images.size                           ‹ normal ›  │
-    ──────────────────────────────────────────────────────────────────────────────────────  │    images.remote                             ‹ on ›  │
-                                                                                            │   Screen                                             │
-    End                                                                                     │    scrollbar                               ‹ auto ›  │
-    ───                                                                                     │    start_space                               ‹ on ›  │
-                                                                                            │    end_space                                 ‹ on ›  │
-    Only the notes come after this.                                                         │   Release                                            │
-                                                                                            │    release.check                             ‹ on ›  │
-    ──────────────────────────────────────────────────────────────────────────────────────  │                                                      │
-                                                                                            │  s save   r revert   p document   e edit file        │
-    ⁽¹⁾ At the end of the text.                                                             │                                                      │
-                                                                                            ╰──────────────────────────────────────────────────────╯
-
+    Diagram                                                                                       ╭─ Settings ─────────────────────────────────────╮
+    ───────                                                                                       │                                                │
+                                                                                                  │    view               tabs                     │
+                                                                                                  │    open_in            new_tab                  ┃
+                                                                                                  │                                                ┃
+                                                                                                  │  Tabs                                          ┃
+                                                                                                  │    underline          row                      ┃
+                                                                                                  │    underline_style    detached                 ┃
+                                                                                                  │    fill               off                      ┃
+    Image                                                                                         │    sort               none                     ┃
+    ─────                                                                                         │    show               always                   ┃
+                                                                                                  │                                                ┃
+                                                                                                  │  Theme                                         ┃
+                                                                                                  │    mode               auto                     ┃
+                                                                                                  │    dark               terminal                 ┃
+                                                                                                  │    light              terminal                 ┃
+                                                                                                  │                                                ┃
+                                                                                                  │  Text                                          ┃
+    Math                                                                                          │    width              100                      ┃
+    ────                                                                                          │    align              center                   ┃
+                                                                                                  │    spacing            normal                   ┃
+    The area is πr², and the sum is                                                               │    headings           underline                ┃
+                                                                                                  │    urls               off                      ┃
+                                                                                                  │    front_matter       folded                   ┃
+                                                                                                  │    details.start      auto                     ┃
+                                                                                                  │                                                ┃
+                                                                                                  │  Blocks                                        │
+                                                                                                  │    code.frame         bar                      │
+                                                                                                  │    code.numbers       off                      │
+    ────────────────────────────────────────────────────────────────────────────────────────────  │    code.wrap          on                       │
+                                                                                                  │    table.frame        grid                     │
+    End                                                                                           │    images.size      ‹ normal ›                 │
+    ───                                                                                           │                                                │
+                                                                                                  │  ────────────────────────────────────────────  │
+    Only the notes come after this.                                                               │  images.size                   default normal  │
+                                                                                                  │  The size of diagrams and math, which goes     │
+    ────────────────────────────────────────────────────────────────────────────────────────────  │  with that of the terminal's font              │
+                                                                                                  │                                                │
+    ⁽¹⁾ At the end of the text.                                                                   │  s save   r revert   p document   e edit file  │
+                                                                                                  │                                                │
+                                                                                                  ╰────────────────────────────────────────────────╯
 

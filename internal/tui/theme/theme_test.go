@@ -112,6 +112,23 @@ func checkReadable(t *testing.T, name string, th Theme) {
 	}
 }
 
+// TestMutedInAPopup has what stands back there be read as well.
+func TestMutedInAPopup(t *testing.T) {
+	check := func(name string, th Theme) {
+		if got := contrast(th.RGB(th.Muted), th.RGB(th.Popup.Ground)); got < 2.5 {
+			t.Errorf("%s: muted has a contrast of %.2f in a popup", name, got)
+		}
+	}
+	for _, name := range slices.Concat(DarkNames(), LightNames()) {
+		check(name, on(t, name))
+	}
+	for name, sides := range terminals() {
+		for _, term := range sides {
+			check(fmt.Sprintf("%s, dark %t", name, term.SchemeDark), choose(t, Auto, terminalName, terminalName, nil, term))
+		}
+	}
+}
+
 func TestEveryPaletteIsReadable(t *testing.T) {
 	for _, name := range slices.Concat(DarkNames(), LightNames()) {
 		th := on(t, name)

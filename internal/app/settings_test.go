@@ -21,9 +21,10 @@ func TestProgramSettings(t *testing.T) {
 	p.types(",")
 	p.wants("─ Settings ─", "config.toml has 1 mistake", "• line 2: odd: not a setting")
 	p.types("\x1b[<0;60;13M\x1b[<0;60;13m") // a row, which is chosen
+	p.wants("tabs.underline", "default row")
 	p.types("g" + strings.Repeat("j", 13))
 	p.types("l")
-	p.wants("1 setting not saved", "‹ plain ›")
+	p.wants("1 setting not saved", "‹ plain     ›", "text.headings", "default underline")
 	p.types("s")
 	p.wants("Saved 1 setting")
 	path := filepath.Join(p.home, ".config", "teletext", "config.toml")

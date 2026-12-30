@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,7 @@ import (
 	"github.com/babarot/teletext/internal/config"
 	"github.com/babarot/teletext/internal/picture"
 	"github.com/babarot/teletext/internal/picture/render"
+	"github.com/babarot/teletext/internal/tui/popup"
 	"github.com/babarot/teletext/internal/tui/theme"
 )
 
@@ -52,21 +54,56 @@ func drawsBySize(r render.Request) (picture.State, time.Duration) {
 	return drawn(int(200*r.Scale), int(100*r.Scale)), 0
 }
 
-// told is what the panel has on the row of a setting: the mark, the name and the
-// value.
+// told is what the panel has on the row of a setting: the mark, the name in the
+// config file and the value.
 func (x *world) told(name string) string {
 	x.t.Helper()
-	for _, l := range x.lines() {
-		if i := strings.LastIndex(l, " "+name+" "); i >= 0 && strings.Contains(l[i:], "‹") {
-			l = l[strings.LastIndex(l[:i], "│")+len("│"):]
-			l, _, _ = strings.Cut(l, "│")
-			l, _, _ = strings.Cut(l, "┃")
-			return strings.Join(strings.Fields(l), " ")
+	mark, value, _, _ := x.settingRow(name)
+	return strings.TrimSpace(mark + " " + name + " " + value)
+}
+
+// settingRow finds the row of a setting: its mark, its value, whether it has the arrows,
+// and where on the screen it is.
+func (x *world) settingRow(name string) (mark, value string, arrows bool, at image.Point) {
+	x.t.Helper()
+	short := name
+	for _, part := range panelParts() {
+		if slices.Contains(part.names, name) && x.m.w >= narrow {
+			short = belowTitle(part.title, name).String()
 		}
 	}
+	r := x.m.over.box.Rect(x.m.popupScreen())
+	lead := 1 + popup.SideCells
+	if x.m.w < narrow {
+		lead = 1
+	}
+	for y, l := range x.lines() {
+		if y <= r.Y || y >= r.Y+r.H-1 {
+			continue
+		}
+		l = ansi.Cut(l, r.X+lead, r.X+r.W-1) // what tells of the chosen one begins further left
+		rest, ok := strings.CutPrefix(l[min(len(" "), len(l)):], "● ")
+		if mark = "●"; !ok {
+			if mark = ""; !strings.HasPrefix(l, "   ") {
+				continue
+			}
+			rest = l[len("   "):]
+		}
+		if rest, ok = strings.CutPrefix(rest, short+" "); !ok {
+			continue
+		}
+		value = strings.TrimSpace(rest)
+		if in, ok := strings.CutPrefix(value, "‹ "); ok {
+			value, arrows = strings.TrimSpace(strings.TrimSuffix(in, "›")), true
+		}
+		return mark, value, arrows, image.Pt(r.X+lead+3, y)
+	}
 	x.t.Fatalf("no %s on the screen:\n%s", name, x.screen())
-	return ""
+	return "", "", false, image.Point{}
 }
+
+// isArrow reports whether a place is that of an arrow, which is in one of the popup.
+func isArrow(target any) bool { return strings.Contains(fmt.Sprintf("%#v", target), "tui.stepPlace{") }
 
 // says looks at that.
 func (x *world) says(name, want string) {
@@ -119,19 +156,19 @@ func TestPanel(t *testing.T) {
 			t.Errorf("the text is not at the left, or another:\n%s", x.screen())
 		}
 		x.goes("text.width")
-		x.says("text.width", "text.width ‹ 100 ›")
+		x.says("text.width", "text.width 100")
 		x.keys("l")
-		x.says("text.width", "● text.width ‹ 120 ›")
+		x.says("text.width", "● text.width 120")
 		x.has("1 setting not saved")
 		x.keys("enter")
-		x.says("text.width", "● text.width ‹ full ›")
+		x.says("text.width", "● text.width full")
 		x.keys("right", "h", "left")
-		x.says("text.width", "● text.width ‹ 120 ›")
+		x.says("text.width", "● text.width 120")
 		x.keys("h")
-		x.says("text.width", "text.width ‹ 100 ›")
+		x.says("text.width", "text.width 100")
 		x.hasNot("not saved")
 		x.keys("left", "down", "l")
-		x.says("text.align", "● text.align ‹ left ›")
+		x.says("text.align", "● text.align left")
 		x.has("2 settings not saved")
 		x.keys("esc")
 		if x.m.settings.Text.Width != 80 || x.m.settings.Text.Align != "left" {
@@ -162,30 +199,31 @@ func TestPanelMouse(t *testing.T) {
 	t.Parallel()
 	in(t, 150, 44, numbered(0, 60), plain, func(x *world) {
 		x.keys(",")
-		at := func(name, s string) (int, int) {
+		at := func(name, s string) (int, int) { // of the name, or of an arrow right of it
 			t.Helper()
-			for y, l := range x.lines() {
-				if i := strings.Index(l, " "+name+" "); i >= 0 {
-					return ansi.StringWidth(l[:i+strings.Index(l[i:], s)]), y
-				}
+			_, _, _, p := x.settingRow(name)
+			if s != "" {
+				p.X += ansi.StringWidth(strings.Split(ansi.Cut(x.lines()[p.Y], p.X, x.m.w), s)[0])
 			}
-			t.Fatalf("no %s", name)
-			return 0, 0
+			return p.X, p.Y
 		}
-		x.click(at("code.frame", "code.frame"))
-		x.says("code.frame", "code.frame ‹ bar ›")
+		x.click(at("code.frame", ""))
+		x.says("code.frame", "code.frame bar")
 		if x.setting() != "code.frame" {
 			t.Errorf("%v is chosen", x.setting())
 		}
+		x.click(at("table.frame", "grid")) // the value of another one only chooses it
+		x.click(at("table.frame", "grid"))
+		x.says("table.frame", "table.frame grid")
 		x.click(at("table.frame", "›"))
-		x.says("table.frame", "● table.frame ‹ lines ›")
+		x.says("table.frame", "● table.frame lines")
 		if x.setting() != "table.frame" {
 			t.Errorf("%v is chosen", x.setting())
 		}
 		x.click(at("table.frame", "‹"))
 		x.click(at("table.frame", "‹"))
-		x.says("table.frame", "● table.frame ‹ none ›")
-		col, row := at("table.frame", "table.frame")
+		x.says("table.frame", "● table.frame none")
+		col, row := at("table.frame", "")
 		x.send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown})
 		if x.setting() != "images.size" {
 			t.Errorf("%v is chosen", x.setting())
@@ -225,9 +263,9 @@ func TestPanelOddWidth(t *testing.T) {
 	in(t, 150, 44, "text\n", plain, func(x *world) {
 		x.sets("text.width = 90\n")
 		x.goes("text.width")
-		x.says("text.width", "text.width ‹ 90 ›")
+		x.says("text.width", "text.width 90")
 		x.keys("l")
-		x.says("text.width", "● text.width ‹ 100 ›")
+		x.says("text.width", "● text.width 100")
 	})
 }
 
@@ -237,16 +275,16 @@ func TestPanelTellsOfAll(t *testing.T) {
 	t.Parallel()
 	in(t, 150, 44, "text\n", all(beside("/k/0.md", "# B\n"), with(t, "theme.dark", "nord")), func(x *world) {
 		x.keys(">", "s", ",")
-		x.says("theme.dark", "● theme.dark ‹ nord ›")
-		x.says("text.width", "● text.width ‹ 120 ›")
-		x.says("tabs.sort", "● tabs.sort ‹ name ›")
+		x.says("theme.dark", "● theme.dark nord")
+		x.says("text.width", "● text.width 120")
+		x.says("tabs.sort", "● tabs.sort name")
 		x.keys("esc", "{", ",")
-		x.says("tabs.sort", "tabs.sort ‹ none ›")
+		x.says("tabs.sort", "tabs.sort none")
 		x.goes("table.frame")
 		x.sets("table.frame = \"lines\"\ntext.width = 60\n") // what changed there is used, and the rest stays
-		x.says("table.frame", "table.frame ‹ lines ›")
-		x.says("text.width", "text.width ‹ 60 ›")
-		x.says("theme.dark", "● theme.dark ‹ nord ›")
+		x.says("table.frame", "table.frame lines")
+		x.says("text.width", "text.width 60")
+		x.says("theme.dark", "● theme.dark nord")
 		if x.setting() != "table.frame" {
 			t.Errorf("%v is chosen", x.setting())
 		}
@@ -356,7 +394,7 @@ func TestEverySettingChangesTheScreen(t *testing.T) {
 						x.pass(time.Second)
 					}
 					v := d.Get(x.m.settings)
-					if told := x.told(d.Name); !strings.HasSuffix(told, "‹ "+valueName(v).String()+" ›") {
+					if told := x.told(d.Name); !strings.HasSuffix(told, " "+valueName(v).String()) {
 						t.Errorf("with %v it tells %q", v, told)
 					}
 					var all string
@@ -432,14 +470,16 @@ func TestPanelMistakes(t *testing.T) {
 			x.hasNot("mistake")
 			x.sets("text.widht = 80\ncode.wrap = 3\n")
 			x.keys("g")
-			x.has("config.toml has 2 mistakes", "• line 1: text.widht", "• line 2: code.wrap", "did you", "code.wrap", " Files ", "files.view")
+			x.has("config.toml has 2 mistakes", "• line 1: text.widht", "• line 2: code.wrap", "did you", "code.wrap", " Files ")
+			x.told("files.view")
 			var many strings.Builder
 			for i := range 30 {
 				fmt.Fprintf(&many, "\"odd\\u001b[2J%d\" = 1\n", i)
 			}
 			x.sets(many.String())
 			x.keys("G", "g")
-			x.has("config.toml has 30 mistakes", "… teletext config check lists them all", "files.view")
+			x.has("config.toml has 30 mistakes", "… teletext config check lists them all")
+			x.told("files.view")
 			checkScreen(x)
 			x.sets("")
 			x.hasNot("mistake")
@@ -489,4 +529,210 @@ func TestPanelTellsTheKeysInUse(t *testing.T) {
 		x.has("config.toml has 1 mistake", "X is used")
 		x.hasNot("x is used")
 	})
+}
+
+// wideSizes are screens that differ in what there is room for in a popup.
+var wideSizes = [][2]int{{150, 60}, {150, 30}, {100, 29}, {150, 20}, {72, 19}, {150, 16}, {72, 15}, {72, 10}}
+
+// TestPanelNames has the heading say what the name leaves out, and no two of the
+// same below one heading.
+func TestPanelNames(t *testing.T) {
+	t.Parallel()
+	for _, tt := range [][3]string{
+		{"Tabs", "tabs.fill", "fill"}, {"Blocks", "code.frame", "code.frame"}, {"Text", "front_matter", "front_matter"},
+		{"Text", "details.start", "details.start"}, {"", "code.wrap", "code.wrap"},
+	} {
+		if got := belowTitle(tt[0], tt[1]).String(); got != tt[2] {
+			t.Errorf("below %q %s is %s, not %s", tt[0], tt[1], got, tt[2])
+		}
+	}
+	for _, part := range panelParts() {
+		seen := map[string]bool{}
+		for _, name := range part.names {
+			short := belowTitle(part.title, name).String()
+			if seen[short] {
+				t.Errorf("%s: %s is there twice", part.title, short)
+			}
+			seen[short] = true
+		}
+	}
+}
+
+// TestPanelTellsWhatItIs has the name in the config file, the default and all that
+// the setting does be read below the list.
+func TestPanelTellsWhatItIs(t *testing.T) {
+	t.Parallel()
+	in(t, 72, 44, "text\n", plain, func(x *world) {
+		x.keys(",")
+		r := x.m.over.box.Rect(x.m.popupScreen())
+		for _, part := range panelParts() {
+			for _, name := range part.names {
+				x.goes(name)
+				if is := x.m.over.box.Rect(x.m.popupScreen()); is != r {
+					t.Errorf("%s: it is at %v, and was at %v", name, is, r)
+				}
+				d, _ := config.Find(name)
+				var about []string
+				for _, l := range x.lines()[r.Y+r.H-7 : r.Y+r.H-4] {
+					about = append(about, strings.Fields(strings.NewReplacer("│", "", "┃", "").Replace(ansi.Cut(l, r.X, r.X+r.W)))...)
+				}
+				want := name + " default " + valueName(d.Get(config.Default())).String() + " " + strings.TrimSuffix(d.Does, ".")
+				if got := strings.Join(about, " "); got != want {
+					t.Errorf("it tells %q, not %q", got, want)
+				}
+			}
+		}
+	})
+}
+
+// TestPanelArrows has the arrows be on the chosen row alone, and stay where they are
+// for one who goes on pressing.
+func TestPanelArrows(t *testing.T) {
+	t.Parallel()
+	long := "mine-" + strings.Repeat("e", 60)
+	in(t, 100, 60, "text\n", nil, func(x *world) {
+		x.sets("theme.mode = \"dark\"\n[themes." + long + "]\nbase = \"nord\"\n")
+		x.keys(",")
+		for _, part := range panelParts() {
+			for _, name := range part.names {
+				x.goes(name)
+				for _, other := range part.names {
+					if _, _, arrows, _ := x.settingRow(other); arrows != (other == name) {
+						t.Errorf("%s is chosen, and %s has arrows %v", name, other, arrows)
+					}
+				}
+				_, _, _, at := x.settingRow(name)
+				row := func() string { return ansi.Cut(x.lines()[at.Y], at.X, x.m.w) }
+				right := at.X + ansi.StringWidth(strings.Split(row(), "›")[0])
+				d, _ := config.Find(name)
+				was := x.told(name)
+				values := d.Choices(x.m.settings)
+				from := slices.Index(values, d.Get(x.m.settings))
+				for i := range values {
+					x.click(right, at.Y)
+					checkScreen(x)
+					if got, want := d.Get(x.m.settings), values[(from+i+1)%len(values)]; got != want {
+						t.Fatalf("%s: press %d leads to %v, not %v", name, i+1, got, want)
+					}
+					if got := at.X + ansi.StringWidth(strings.Split(row(), "›")[0]); got != right {
+						t.Fatalf("%s: after %d the arrow is at %d, and was at %d", name, i+1, got, right)
+					}
+				}
+				if got := x.told(name); got != was {
+					t.Errorf("once around it tells %q, and told %q", got, was)
+				}
+			}
+		}
+	})
+}
+
+// TestPanelPresses presses every cell of it, and what is read there twice. A row is
+// chosen by that, and nothing changes: an arrow comes only to where there was nothing.
+func TestPanelPresses(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 30, "text\n", plain, func(x *world) {
+		x.keys(",")
+		r := x.m.over.box.Rect(x.m.popupScreen())
+		for y := r.Y + 1; y < r.Y+r.H-1; y++ {
+			if _, _, _, at := x.settingRow("files.view"); y == at.Y || strings.Contains(x.lines()[y], "s save") {
+				continue // the chosen one has its arrows, and the hints are keys
+			}
+			for col := r.X + 1; col < r.X+r.W-1; col++ {
+				x.keys("g")
+				if isArrow(x.m.screen().Places.At(col, y).Target) {
+					t.Fatalf("an arrow on row %d of what is not chosen", y)
+				}
+				was, blank := x.m.settings, ansi.Cut(x.lines()[y], col, col+1) == " "
+				if x.click(col, y); !blank {
+					x.click(col, y)
+				}
+				if fmt.Sprintf("%+v", x.m.settings) != fmt.Sprintf("%+v", was) {
+					t.Fatalf("a press at %d of row %d changes something:\n%s", col-r.X, y-r.Y, x.screen())
+				}
+			}
+		}
+	})
+}
+
+// TestPanelShades has what is not the default stand out, and the mark tell what is
+// not saved.
+func TestPanelShades(t *testing.T) {
+	t.Parallel()
+	in(t, 100, 60, "text\n", plain, func(x *world) {
+		x.sets("tabs.sort = \"name\"\ntext.width = 80\ntext.align = \"center\"\ntext.urls = 3\n")
+		x.goes("code.wrap")
+		x.keys("l")
+		x.goes("text.width")
+		x.keys("l")
+		x.keys("g")
+		th := &x.m.theme
+		for name, want := range map[string]struct {
+			mark, value string
+			usual       bool
+		}{
+			"files.open_in": {"", "new_tab", true}, "text.align": {"", "center", true}, "tabs.sort": {"", "name", false},
+			"code.wrap": {"●", "off", false}, "text.width": {"●", "100", true}, "text.urls": {"", "off", true},
+			"files.view": {"", "tabs", false}, // it is chosen
+		} {
+			mark, value, _, at := x.settingRow(name)
+			var ink any
+			cells := 0
+			for _, r := range x.m.screen().Lines[at.Y].Runs() {
+				if cells >= at.X && r.Text.String() == value {
+					ink = r.Ink
+				}
+				cells += x.m.pen.Width(r.Text)
+			}
+			color := any(th.Popup.Text)
+			if want.usual {
+				color = th.Muted
+			} else if name == "files.view" {
+				color = th.Selected.Text
+			}
+			if mark != want.mark || value != want.value || ink != color {
+				t.Errorf("%s is %q %q in %v, not %+v", name, mark, value, ink, want)
+			}
+		}
+	})
+}
+
+// TestPanelRoom has the chosen setting and the mistakes be read on every screen, and
+// the panel stay as it is from row to row.
+func TestPanelRoom(t *testing.T) {
+	t.Parallel()
+	for _, size := range wideSizes {
+		in(t, size[0], size[1], "text\n", plain, func(x *world) {
+			x.keys(",")
+			r := x.m.over.box.Rect(x.m.popupScreen())
+			first := func() string { return x.lines()[x.m.over.box.Rect(x.m.popupScreen()).Y+1+min(1, size[1]/30)] }
+			if !strings.Contains(first(), "│  Files ") {
+				t.Errorf("%v: it begins with %q", size, first())
+			}
+			for _, key := range []string{"pgdown", "pgup", "G", "g", "j", "k"} {
+				for range 5 {
+					x.keys(key)
+					x.told(fmt.Sprint(x.setting()))
+					checkScreen(x)
+					if is := x.m.over.box.Rect(x.m.popupScreen()); is != r {
+						t.Fatalf("%v: it is at %v, and was at %v", size, is, r)
+					}
+				}
+				if key == "pgup" || key == "g" || key == "k" {
+					if x.setting() != "files.view" || !strings.Contains(first(), "│  Files ") {
+						t.Errorf("%v, %s: back at %v it begins with %q", size, key, x.setting(), first())
+					}
+				}
+			}
+			var many strings.Builder
+			for i := range 30 {
+				fmt.Fprintf(&many, "odd%d = 1\n", i)
+			}
+			x.sets(many.String())
+			x.keys("G", "g")
+			x.told("files.view")
+			if size[1] >= 16 {
+				x.has("config.toml has 30 mistakes", "… teletext config check lists them all")
+			}
+		})
+	}
 }

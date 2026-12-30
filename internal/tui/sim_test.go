@@ -210,7 +210,7 @@ var steps = []step{
 		return fmt.Sprintf("%dx%d", w, h)
 	}},
 	{"turn the phone", 3, false, func(s *sim) string {
-		sizes := [][2]int{{48, 100}, {100, 48}, {71, 20}, {72, 20}, {40, 10}, {100, 9}, {100, 10}}
+		sizes := [][2]int{{48, 100}, {100, 48}, {71, 20}, {72, 20}, {40, 10}, {100, 9}, {100, 10}, {100, 19}, {100, 20}, {100, 29}, {100, 30}}
 		size := sizes[s.r.IntN(len(sizes))]
 		s.send(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
 		return fmt.Sprint(size)
@@ -330,6 +330,26 @@ var steps = []step{
 		}
 		keys := []string{"down", "down", "up", "pgdown", "g", "l", "l", "l", "h", "enter", "r", "s", "s", "y", "esc"}
 		return keyOf(keys...)(s)
+	}},
+	{"press in the panel", 12, false, func(s *sim) string {
+		if !s.m.trying() {
+			return "there is none"
+		}
+		r := s.m.over.box.Rect(s.m.popupScreen())
+		if r.W == 0 || r.H == 0 {
+			return "it is not seen"
+		}
+		x, y := r.X+s.r.IntN(r.W), r.Y+s.r.IntN(r.H)
+		if s.r.IntN(2) == 0 { // an arrow is seldom met
+			for _, p := range s.m.screen().Places {
+				if isArrow(p.Target) && s.r.IntN(2) == 0 {
+					x, y = p.X, p.Y
+				}
+			}
+		}
+		s.send(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+		s.send(tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft})
+		return fmt.Sprintf("%d,%d", x, y)
 	}},
 	{"sample", 5, false, func(s *sim) string {
 		if !s.m.trying() {

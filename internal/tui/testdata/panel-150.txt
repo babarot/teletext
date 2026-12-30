@@ -1,132 +1,132 @@
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                            ╭─ Settings ───────────────────────────────────────────╮
-                                                                                            │                                                      │
-    ▸ front matter title, owner, updated, tags                                              │   Files                                              │
-                                                                                            │    files.view                              ‹ tabs ›  │
-    An example: finding a slow response                                                     │    files.open_in                        ‹ new_tab ›  │
-    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │   Tabs                                               │
-                                                                                            │    tabs.underline                           ‹ row ›  │
-    One day after lunch, people wrote that the page with the orders was slow. This documen  │    tabs.underline_style                ‹ detached ›  │
-    get from there to the cause with kelp, in the order it was done. The numbers and names  │    tabs.fill                                ‹ off ›  │
-    up for the explanation.                                                                 │    tabs.sort                               ‹ none ›  │
-                                                                                            │    tabs.show                             ‹ always ›  │
-    The first thing is to narrow down when it became slow. A day of logs has about 1.2 mil  │   Theme                                              │
-    and nobody finds anything by reading from the top. kelp reads several files in the ord  │    theme.mode                              ‹ auto ›  │
-    that records in files of their own, such as web.log and db.log, stand next to each oth  │    theme.dark                          ‹ terminal ›  │
-    happened together.                                                                      │    theme.light                         ‹ terminal ›  │
-                                                                                            │   Text                                               │
-    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files do no  │    text.width                               ‹ 100 ›  │
-    the same format. どこで時間を使ったかが分かれば、直す場所も決まります。                 │    text.align                            ‹ center ›  │
-                                                                                            │    text.spacing                          ‹ normal ›  │
-    Do not decide on a cause beforehand: in the end that is the shortest way.               │    text.headings                      ‹ underline ›  │
-                                                                                            │    text.urls                                ‹ off ›  │
-    The whole way                                                                           │    front_matter                          ‹ folded ›  │
-    ─────────────                                                                           │    details.start                           ‹ auto ›  │
-                                                                                            │   Blocks                                             │
-    Could not draw this diagram. Showing its source                                         │    code.frame                               ‹ bar ›  │
-    │ flowchart LR                                                                          │    code.numbers                             ‹ off ›  │
-    │   A[Narrow down the time] --> B{Slow requests?}                                       │    code.wrap                                 ‹ on ›  │
-    │   B -->|Yes| C[Choose one]                                                            │    table.frame                             ‹ grid ›  │
-    │   B -->|No| D[Widen the range]                                                        │    images.size                           ‹ normal ›  │
-    │   C --> E[Follow it]                                                                  │    images.remote                             ‹ on ›  │
-    │   D --> E                                                                             │   Screen                                             │
-                                                                                            │    scrollbar                               ‹ auto ›  │
-    This is how the response time changed. It goes up from about 13:10.                     │    start_space                               ‹ on ›  │
-                                                                                            │    end_space                                 ‹ on ›  │
-    Could not draw this image. Showing its source                                           │   Release                                            │
-    │ ![How the response time changed](images/latency.svg)                                  │    release.check                             ‹ on ›  │
-                                                                                            │                                                      │
-    The steps                                                                               │  s save   r revert   p sample   e edit file          │
-    ─────────                                                                               │                                                      │
-                                                                                            ╰──────────────────────────────────────────────────────╯
-    1. Narrow down the time
+                                                                                                  ╭─ Settings ─────────────────────────────────────╮
+                                                                                                  │                                                │
+    ▸ front matter title, owner, updated, tags                                                    │  Files                                         ┃
+                                                                                                  │    view             ‹ tabs    ›                ┃
+    An example: finding a slow response                                                           │    open_in            new_tab                  ┃
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                           │                                                ┃
+                                                                                                  │  Tabs                                          ┃
+    One day after lunch, people wrote that the page with the orders was slow. This document show  │    underline          row                      ┃
+    get from there to the cause with kelp, in the order it was done. The numbers and names are a  │    underline_style    detached                 ┃
+    up for the explanation.                                                                       │    fill               off                      ┃
+                                                                                                  │    sort               none                     ┃
+    The first thing is to narrow down when it became slow. A day of logs has about 1.2 million l  │    show               always                   ┃
+    and nobody finds anything by reading from the top. kelp reads several files in the order of   │                                                ┃
+    that records in files of their own, such as web.log and db.log, stand next to each other whe  │  Theme                                         ┃
+    happened together.                                                                            │    mode               auto                     ┃
+                                                                                                  │    dark               terminal                 ┃
+    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files do not have  │    light              terminal                 ┃
+    the same format. どこで時間を使ったかが分かれば、直す場所も決まります。                       │                                                ┃
+                                                                                                  │  Text                                          ┃
+    Do not decide on a cause beforehand: in the end that is the shortest way.                     │    width              100                      ┃
+                                                                                                  │    align              center                   ┃
+    The whole way                                                                                 │    spacing            normal                   ┃
+    ─────────────                                                                                 │    headings           underline                ┃
+                                                                                                  │    urls               off                      ┃
+    Could not draw this diagram. Showing its source                                               │    front_matter       folded                   ┃
+    │ flowchart LR                                                                                │    details.start      auto                     │
+    │   A[Narrow down the time] --> B{Slow requests?}                                             │                                                │
+    │   B -->|Yes| C[Choose one]                                                                  │  Blocks                                        │
+    │   B -->|No| D[Widen the range]                                                              │    code.frame         bar                      │
+    │   C --> E[Follow it]                                                                        │    code.numbers       off                      │
+    │   D --> E                                                                                   │    code.wrap          on                       │
+                                                                                                  │    table.frame        grid                     │
+    This is how the response time changed. It goes up from about 13:10.                           │                                                │
+                                                                                                  │  ────────────────────────────────────────────  │
+    Could not draw this image. Showing its source                                                 │  files.view                      default tabs  │
+    │ ![How the response time changed](images/latency.svg)                                        │  How to go from file to file: tabs, a tree at  │
+                                                                                                  │  the left, or a tree over the text             │
+    The steps                                                                                     │                                                │
+    ─────────                                                                                     │  s save   r revert   p sample   e edit file    │
+                                                                                                  │                                                │
+    1. Narrow down the time                                                                       ╰────────────────────────────────────────────────╯
 
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                            ╭─ Settings  1 setting not saved ──────────────────────╮
-                                                                                            │                                                      │
-    ▸ front matter title, owner, updated, tags                                              │   Files                                              │
-                                                                                            │    files.view                              ‹ tabs ›  │
-    An example: finding a slow response                                                     │    files.open_in                        ‹ new_tab ›  │
-    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │   Tabs                                               │
-                                                                                            │    tabs.underline                           ‹ row ›  │
-    One day after lunch, people wrote that the page with the orders was slow. This          │    tabs.underline_style                ‹ detached ›  │
-    document shows how to get from there to the cause with kelp, in the order it was        │    tabs.fill                                ‹ off ›  │
-    done. The numbers and names are all made up for the explanation.                        │    tabs.sort                               ‹ none ›  │
-                                                                                            │    tabs.show                             ‹ always ›  │
-    The first thing is to narrow down when it became slow. A day of logs has about          │   Theme                                              │
-    1.2 million lines, and nobody finds anything by reading from the top. kelp reads        │    theme.mode                              ‹ auto ›  │
-    several files in the order of time, so that records in files of their own, such         │    theme.dark                          ‹ terminal ›  │
-    as web.log and db.log, stand next to each other when they happened together.            │    theme.light                         ‹ terminal ›  │
-                                                                                            │   Text                                               │
-    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files        │  ● text.width                                ‹ 80 ›  │
-    do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決        │    text.align                            ‹ center ›  │
-    まります。                                                                              │    text.spacing                          ‹ normal ›  │
-                                                                                            │    text.headings                      ‹ underline ›  │
-    Do not decide on a cause beforehand: in the end that is the shortest way.               │    text.urls                                ‹ off ›  │
-                                                                                            │    front_matter                          ‹ folded ›  │
-    The whole way                                                                           │    details.start                           ‹ auto ›  │
-    ─────────────                                                                           │   Blocks                                             │
-                                                                                            │    code.frame                               ‹ bar ›  │
-    Could not draw this diagram. Showing its source                                         │    code.numbers                             ‹ off ›  │
-    │ flowchart LR                                                                          │    code.wrap                                 ‹ on ›  │
-    │   A[Narrow down the time] --> B{Slow requests?}                                       │    table.frame                             ‹ grid ›  │
-    │   B -->|Yes| C[Choose one]                                                            │    images.size                           ‹ normal ›  │
-    │   B -->|No| D[Widen the range]                                                        │    images.remote                             ‹ on ›  │
-    │   C --> E[Follow it]                                                                  │   Screen                                             │
-    │   D --> E                                                                             │    scrollbar                               ‹ auto ›  │
-                                                                                            │    start_space                               ‹ on ›  │
-    This is how the response time changed. It goes up from about 13:10.                     │    end_space                                 ‹ on ›  │
-                                                                                            │   Release                                            │
-    Could not draw this image. Showing its source                                           │    release.check                             ‹ on ›  │
-    │ ![How the response time changed](images/latency.svg)                                  │                                                      │
-                                                                                            │  s save   r revert   p sample   e edit file          │
-    The steps                                                                               │                                                      │
-    ─────────                                                                               ╰──────────────────────────────────────────────────────╯
-
+                                                                                                  ╭─ Settings  1 setting not saved ────────────────╮
+                                                                                                  │                                                │
+    ▸ front matter title, owner, updated, tags                                                    │  Files                                         ┃
+                                                                                                  │    view               tabs                     ┃
+    An example: finding a slow response                                                           │    open_in            new_tab                  ┃
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                           │                                                ┃
+                                                                                                  │  Tabs                                          ┃
+    One day after lunch, people wrote that the page with the orders was slow. This                │    underline          row                      ┃
+    document shows how to get from there to the cause with kelp, in the order it was              │    underline_style    detached                 ┃
+    done. The numbers and names are all made up for the explanation.                              │    fill               off                      ┃
+                                                                                                  │    sort               none                     ┃
+    The first thing is to narrow down when it became slow. A day of logs has about                │    show               always                   ┃
+    1.2 million lines, and nobody finds anything by reading from the top. kelp reads              │                                                ┃
+    several files in the order of time, so that records in files of their own, such               │  Theme                                         ┃
+    as web.log and db.log, stand next to each other when they happened together.                  │    mode               auto                     ┃
+                                                                                                  │    dark               terminal                 ┃
+    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files              │    light              terminal                 ┃
+    do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決              │                                                ┃
+    まります。                                                                                    │  Text                                          ┃
+                                                                                                  │  ● width            ‹ 80   ›                   ┃
+    Do not decide on a cause beforehand: in the end that is the shortest way.                     │    align              center                   ┃
+                                                                                                  │    spacing            normal                   ┃
+    The whole way                                                                                 │    headings           underline                ┃
+    ─────────────                                                                                 │    urls               off                      ┃
+                                                                                                  │    front_matter       folded                   ┃
+    Could not draw this diagram. Showing its source                                               │    details.start      auto                     │
+    │ flowchart LR                                                                                │                                                │
+    │   A[Narrow down the time] --> B{Slow requests?}                                             │  Blocks                                        │
+    │   B -->|Yes| C[Choose one]                                                                  │    code.frame         bar                      │
+    │   B -->|No| D[Widen the range]                                                              │    code.numbers       off                      │
+    │   C --> E[Follow it]                                                                        │    code.wrap          on                       │
+    │   D --> E                                                                                   │    table.frame        grid                     │
+                                                                                                  │                                                │
+    This is how the response time changed. It goes up from about 13:10.                           │  ────────────────────────────────────────────  │
+                                                                                                  │  text.width                       default 100  │
+    Could not draw this image. Showing its source                                                 │  The columns of the text at most               │
+    │ ![How the response time changed](images/latency.svg)                                        │                                                │
+                                                                                                  │                                                │
+    The steps                                                                                     │  s save   r revert   p sample   e edit file    │
+    ─────────                                                                                     │                                                │
+                                                                                                  ╰────────────────────────────────────────────────╯
     1. Narrow down the time
   ≡   Files 1     a.md
 ────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-                                                                                            ╭─ Settings  1 setting not saved ──────────────────────╮
-                                                                                            │                                                      │
-    ▸ front matter title, owner, updated, tags                                              │   config.toml has 2 mistakes                         ┃
-                                                                                            │   • line 1: text.widht: not a setting; did you mean  ┃
-    An example: finding a slow response                                                     │     text.width?                                      ┃
-    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │   • line 2: code.wrap: must be true or false, not 3  ┃
-                                                                                            │                                                      ┃
-    One day after lunch, people wrote that the page with the orders was slow. This          │   Files                                              ┃
-    document shows how to get from there to the cause with kelp, in the order it was        │    files.view                              ‹ tabs ›  ┃
-    done. The numbers and names are all made up for the explanation.                        │    files.open_in                        ‹ new_tab ›  ┃
-                                                                                            │   Tabs                                               ┃
-    The first thing is to narrow down when it became slow. A day of logs has about          │    tabs.underline                           ‹ row ›  ┃
-    1.2 million lines, and nobody finds anything by reading from the top. kelp reads        │    tabs.underline_style                ‹ detached ›  ┃
-    several files in the order of time, so that records in files of their own, such         │    tabs.fill                                ‹ off ›  ┃
-    as web.log and db.log, stand next to each other when they happened together.            │    tabs.sort                               ‹ none ›  ┃
-                                                                                            │    tabs.show                             ‹ always ›  ┃
-    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files        │   Theme                                              ┃
-    do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決        │    theme.mode                              ‹ auto ›  ┃
-    まります。                                                                              │    theme.dark                          ‹ terminal ›  ┃
-                                                                                            │    theme.light                         ‹ terminal ›  ┃
-    Do not decide on a cause beforehand: in the end that is the shortest way.               │   Text                                               ┃
-                                                                                            │  ● text.width                                ‹ 80 ›  ┃
-    The whole way                                                                           │    text.align                            ‹ center ›  ┃
-    ─────────────                                                                           │    text.spacing                          ‹ normal ›  ┃
-                                                                                            │    text.headings                      ‹ underline ›  ┃
-    Could not draw this diagram. Showing its source                                         │    text.urls                                ‹ off ›  ┃
-    │ flowchart LR                                                                          │    front_matter                          ‹ folded ›  ┃
-    │   A[Narrow down the time] --> B{Slow requests?}                                       │    details.start                           ‹ auto ›  ┃
-    │   B -->|Yes| C[Choose one]                                                            │   Blocks                                             ┃
-    │   B -->|No| D[Widen the range]                                                        │    code.frame                               ‹ bar ›  ┃
-    │   C --> E[Follow it]                                                                  │    code.numbers                             ‹ off ›  ┃
-    │   D --> E                                                                             │    code.wrap                                 ‹ on ›  ┃
-                                                                                            │    table.frame                             ‹ grid ›  ┃
-    This is how the response time changed. It goes up from about 13:10.                     │    images.size                           ‹ normal ›  │
-                                                                                            │    images.remote                             ‹ on ›  │
-    Could not draw this image. Showing its source                                           │   Screen                                             │
-    │ ![How the response time changed](images/latency.svg)                                  │    scrollbar                               ‹ auto ›  │
-                                                                                            │                                                      │
-    The steps                                                                               │  s save   r revert   p sample   e edit file          │
-    ─────────                                                                               │                                                      │
-                                                                                            ╰──────────────────────────────────────────────────────╯
+                                                                                                  ╭─ Settings  1 setting not saved ────────────────╮
+                                                                                                  │                                                │
+    ▸ front matter title, owner, updated, tags                                                    │  config.toml has 2 mistakes                    ┃
+                                                                                                  │  • line 1: text.widht: not a setting; did you  ┃
+    An example: finding a slow response                                                           │    mean text.width?                            ┃
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                           │  • line 2: code.wrap: must be true or false,   ┃
+                                                                                                  │    not 3                                       ┃
+    One day after lunch, people wrote that the page with the orders was slow. This                │                                                ┃
+    document shows how to get from there to the cause with kelp, in the order it was              │  Files                                         ┃
+    done. The numbers and names are all made up for the explanation.                              │    view             ‹ tabs    ›                ┃
+                                                                                                  │    open_in            new_tab                  ┃
+    The first thing is to narrow down when it became slow. A day of logs has about                │                                                ┃
+    1.2 million lines, and nobody finds anything by reading from the top. kelp reads              │  Tabs                                          ┃
+    several files in the order of time, so that records in files of their own, such               │    underline          row                      ┃
+    as web.log and db.log, stand next to each other when they happened together.                  │    underline_style    detached                 ┃
+                                                                                                  │    fill               off                      ┃
+    次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files              │    sort               none                     ┃
+    do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決              │    show               always                   ┃
+    まります。                                                                                    │                                                ┃
+                                                                                                  │  Theme                                         ┃
+    Do not decide on a cause beforehand: in the end that is the shortest way.                     │    mode               auto                     ┃
+                                                                                                  │    dark               terminal                 ┃
+    The whole way                                                                                 │    light              terminal                 │
+    ─────────────                                                                                 │                                                │
+                                                                                                  │  Text                                          │
+    Could not draw this diagram. Showing its source                                               │  ● width              80                       │
+    │ flowchart LR                                                                                │    align              center                   │
+    │   A[Narrow down the time] --> B{Slow requests?}                                             │    spacing            normal                   │
+    │   B -->|Yes| C[Choose one]                                                                  │    headings           underline                │
+    │   B -->|No| D[Widen the range]                                                              │    urls               off                      │
+    │   C --> E[Follow it]                                                                        │    front_matter       folded                   │
+    │   D --> E                                                                                   │    details.start      auto                     │
+                                                                                                  │                                                │
+    This is how the response time changed. It goes up from about 13:10.                           │  ────────────────────────────────────────────  │
+                                                                                                  │  files.view                      default tabs  │
+    Could not draw this image. Showing its source                                                 │  How to go from file to file: tabs, a tree at  │
+    │ ![How the response time changed](images/latency.svg)                                        │  the left, or a tree over the text             │
+                                                                                                  │                                                │
+    The steps                                                                                     │  s save   r revert   p sample   e edit file    │
+    ─────────                                                                                     │                                                │
+                                                                                                  ╰────────────────────────────────────────────────╯
     1. Narrow down the time
