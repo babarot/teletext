@@ -23,8 +23,8 @@
 │   files.open_in                    ‹ new_tab › ┃
 │  Tabs                                          ┃
 │   tabs.underline                       ‹ row › ┃
-│   tabs.underline_style            ‹ attached › ┃
-│   tabs.fill                             ‹ on › ┃
+│   tabs.underline_style            ‹ detached › ┃
+│   tabs.fill                            ‹ off › ┃
 │   tabs.sort                           ‹ none › ┃
 │   tabs.show                         ‹ always › ┃
 │  Theme                                         ┃
@@ -67,8 +67,8 @@
 │   files.open_in                    ‹ new_tab › ┃
 │  Tabs                                          ┃
 │   tabs.underline                       ‹ row › ┃
-│   tabs.underline_style            ‹ attached › ┃
-│   tabs.fill                             ‹ on › ┃
+│   tabs.underline_style            ‹ detached › ┃
+│   tabs.fill                            ‹ off › ┃
 │   tabs.sort                           ‹ none › ┃
 │   tabs.show                         ‹ always › ┃
 │  Theme                                         ┃
@@ -117,8 +117,8 @@
 │   files.open_in                    ‹ new_tab › ┃
 │  Tabs                                          ┃
 │   tabs.underline                       ‹ row › ┃
-│   tabs.underline_style            ‹ attached › │
-│   tabs.fill                             ‹ on › │
+│   tabs.underline_style            ‹ detached › │
+│   tabs.fill                            ‹ off › │
 │   tabs.sort                           ‹ none › │
 │   tabs.show                         ‹ always › │
 │  Theme                                         │

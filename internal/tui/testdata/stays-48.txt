@@ -227,8 +227,8 @@ n 808080 on 3b3d3f
 │   files.open_in                  ‹ new_tab › ┃	b1c33f3c7f4
 │  Tabs                                        ┃	b1e6c40f1
 │   tabs.underline                     ‹ row › ┃	b1c37f3c3f4
-│   tabs.underline_style          ‹ attached › │	b1c32f3c8f3b1
-│   tabs.fill                           ‹ on › │	b1c38f3c2f3b1
+│   tabs.underline_style          ‹ detached › │	b1c32f3c8f3b1
+│   tabs.fill                          ‹ off › │	b1c37f3c3f3b1
 │   tabs.sort                         ‹ none › │	b1c36f3c4f3b1
 │ ● tabs.show                         ‹ auto › │	b1j3c33f3c4f3b1
 │  Theme                                       │	b1e7c39b1
@@ -246,8 +246,8 @@ n 808080 on 3b3d3f
 │   files.open_in                  ‹ new_tab › ┃	b1c33f3c7f4
 │  Tabs                                        ┃	b1e6c40f1
 │   tabs.underline                     ‹ row › ┃	b1g3h14g20i3g3i3f1
-│   tabs.underline_style          ‹ attached › │	b1c32f3c8f3b1
-│   tabs.fill                           ‹ on › │	b1c38f3c2f3b1
+│   tabs.underline_style          ‹ detached › │	b1c32f3c8f3b1
+│   tabs.fill                          ‹ off › │	b1c37f3c3f3b1
 │   tabs.sort                         ‹ none › │	b1c36f3c4f3b1
 │ ● tabs.show                         ‹ auto › │	b1j3c33f3c4f3b1
 │  Theme                                       │	b1e7c39b1
@@ -265,8 +265,8 @@ n 808080 on 3b3d3f
 │   files.open_in                  ‹ new_tab › ┃	b1c33f3c7f4
 │  Tabs                                        ┃	b1e6c40f1
 │   tabs.underline                     ‹ row › ┃	b1g3h14g20i3g3i3f1
-│   tabs.underline_style          ‹ attached › ┃	b1c32f3c8f4
-│   tabs.fill                           ‹ on › ┃	b1c38f3c2f4
+│   tabs.underline_style          ‹ detached › ┃	b1c32f3c8f4
+│   tabs.fill                          ‹ off › ┃	b1c37f3c3f4
 │   tabs.sort                         ‹ none › ┃	b1c36f3c4f4
 │ ● tabs.show                         ‹ auto › ┃	b1j3c33f3c4f4
 │  Theme                                       ┃	b1e7c39f1

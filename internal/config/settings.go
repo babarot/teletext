@@ -105,7 +105,7 @@ func Default() Settings {
 		FrontMatter: "folded",
 		Images:      Images{Size: "normal", Remote: true},
 		Files:       Files{View: "tabs", OpenIn: "new_tab"},
-		Tabs:        Tabs{Show: "always", Sort: "none", Underline: "row", UnderlineStyle: "attached", Fill: true},
+		Tabs:        Tabs{Show: "always", Sort: "none", Underline: "row", UnderlineStyle: "detached", Fill: false},
 		Scrollbar:   "auto",
 		EndSpace:    true,
 		Release:     Release{Check: true},

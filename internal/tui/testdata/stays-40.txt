@@ -100,8 +100,8 @@ j 808080 on 3b3d3f
 ╭─ Settings ─────━━━━━───────────── × ─╮	b2c1d8c1b5c5b13c3b2
 │  Tabs                                │	b1e6c32b1
 │   tabs.underline             ‹ row › ┃	b1g3h14g12i3g3i3f1
-│   tabs.underline_style  ‹ attached › ┃	b1c24f3c8f4
-│   tabs.fill                   ‹ on › │	b1c30f3c2f3b1
+│   tabs.underline_style  ‹ detached › ┃	b1c24f3c8f4
+│   tabs.fill                  ‹ off › │	b1c29f3c3f3b1
 │   tabs.sort                 ‹ none › │	b1c28f3c4f3b1
 │ 1 setting not saved                  │	b1j20c18b1
 │ s save   r revert   p sample         │	b1c1d1f5c3d1f7c3d1f7c9b1

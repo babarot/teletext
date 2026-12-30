@@ -868,7 +868,7 @@
       "description": "The line of tabs.",
       "properties": {
         "fill": {
-          "default": true,
+          "default": false,
           "description": "Fill the active tab with a color. Without it, only its text is colored.",
           "type": "boolean"
         },
@@ -901,7 +901,7 @@
           "type": "string"
         },
         "underline_style": {
-          "default": "attached",
+          "default": "detached",
           "description": "Where that line is: attached to the tabs, or detached, with a gap.",
           "enum": [
             "attached",

@@ -108,7 +108,7 @@ func TestDeleted(t *testing.T) {
 			x.has("File deleted")
 			x.pass(aSecond)
 			x.hasNot("File deleted")
-			if l := strings.TrimRight(x.lines()[1], " ▔"); !strings.HasSuffix(l, " Deleted") {
+			if l := strings.TrimRight(x.lines()[1], " ─"); !strings.HasSuffix(l, " Deleted") {
 				t.Errorf("%d columns: no label: %q", w, l)
 			}
 			x.has("Paragraph 25.")

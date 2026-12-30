@@ -57,9 +57,14 @@ func cut(x *world, p draw.Place) string {
 
 // chosen is the name on the tab that is drawn as the chosen one.
 func (x *world) chosen() string {
+	t := &x.m.theme
 	for _, r := range x.m.screen().Lines[0].Runs() {
-		if r.Bold && r.Ground == x.m.theme.TabActive.Ground {
-			return strings.TrimSpace(r.Text.String())
+		on := r.Ground == t.TabActive.Ground
+		if !x.m.settings.Tabs.Fill { // the arrows look the same
+			on = (r.Ink == t.Accent || r.Ink == t.Error) && !strings.ContainsAny(r.Text.String(), "‹›")
+		}
+		if name := strings.TrimSpace(r.Text.String()); r.Bold && on && name != "" {
+			return name
 		}
 	}
 	return ""
@@ -874,7 +879,7 @@ func TestTabLook(t *testing.T) {
 func TestTabLine(t *testing.T) {
 	t.Parallel()
 	in(t, 110, 20, "Words of 1.\n", ten(), func(x *world) {
-		ink := x.m.theme.TabActive.Ground
+		ink := x.m.theme.Accent
 		start := x.m.tabLead().Lines[0].Width() + x.m.tabStrip().arrow
 		for range 9 {
 			x.glides("tab")
@@ -888,22 +893,22 @@ func TestTabLine(t *testing.T) {
 		if from, _, _ := x.lineBelow(ink); from >= 0 {
 			t.Errorf("the tab is out of sight, and the line at %d", from)
 		}
-		if l := x.lines()[1]; l != strings.Repeat("▔", 110) {
+		if l := x.lines()[1]; l != strings.Repeat("─", 110) {
 			t.Errorf("the row of it is %q", l)
 		}
 		x.resize(110, 1) // there is no second row
 		x.resize(71, 20)
-		if strings.Contains(x.screen(), "▔") {
+		if strings.Contains(x.screen(), "─") {
 			t.Errorf("a title has a line:\n%s", x.screen())
 		}
 	})
 	in(t, 100, 20, "Words.\n", all(shown, notes(3), with(t, "files.view", "sidebar")), func(x *world) {
-		if l := []rune(x.lines()[1]); slices.Index(l, '▔') != x.m.geometry().x {
+		if l := []rune(x.lines()[1]); slices.Index(l, '─') != x.m.geometry().x {
 			t.Errorf("beside the files the line is %q", string(l))
 		}
 	})
 	in(t, 100, 20, "Words.\n", nil, func(x *world) { // one file, and no row of tabs
-		x.hasNot("▔")
+		x.hasNot("─")
 	})
 }
 
@@ -917,7 +922,7 @@ func TestTabScreen(t *testing.T) {
 			b.WriteString(x.screen())
 			x.glides("tab", "tab", "tab")
 		}
-		for _, change := range [][2]string{{"tabs.underline", "active"}, {"tabs.underline_style", "detached"}, {"tabs.underline", "row"}, {"tabs.underline", "none"}} {
+		for _, change := range [][2]string{{"tabs.underline", "active"}, {"tabs.underline_style", "attached"}, {"tabs.underline", "row"}, {"tabs.underline", "none"}} {
 			trying(t, x.m.live, change[0], change[1])
 			x.m.apply()
 			b.WriteString(x.screen())

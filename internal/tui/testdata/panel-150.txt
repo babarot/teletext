@@ -1,13 +1,13 @@
   ≡   Files 1     a.md
-▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     ▸ front matter title, owner, updated, tags                                              ╭─ Settings ───────────────────────────────────────────╮
                                                                                             │   Files                                              │
     An example: finding a slow response                                                     │    files.view                              ‹ tabs ›  │
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │    files.open_in                        ‹ new_tab ›  │
                                                                                             │   Tabs                                               │
     One day after lunch, people wrote that the page with the orders was slow. This documen  │    tabs.underline                           ‹ row ›  │
-    get from there to the cause with kelp, in the order it was done. The numbers and names  │    tabs.underline_style                ‹ attached ›  │
-    up for the explanation.                                                                 │    tabs.fill                                 ‹ on ›  │
+    get from there to the cause with kelp, in the order it was done. The numbers and names  │    tabs.underline_style                ‹ detached ›  │
+    up for the explanation.                                                                 │    tabs.fill                                ‹ off ›  │
                                                                                             │    tabs.sort                               ‹ none ›  │
     The first thing is to narrow down when it became slow. A day of logs has about 1.2 mil  │    tabs.show                             ‹ always ›  │
     and nobody finds anything by reading from the top. kelp reads several files in the ord  │   Theme                                              │
@@ -43,15 +43,15 @@
     --since and --until set the range that is read.
 
   ≡   Files 1     a.md
-▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     ▸ front matter title, owner, updated, tags                                              ╭─ Settings ───────────────────────────────────────────╮
                                                                                             │   Files                                              │
     An example: finding a slow response                                                     │    files.view                              ‹ tabs ›  │
     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                                                     │    files.open_in                        ‹ new_tab ›  │
                                                                                             │   Tabs                                               │
     One day after lunch, people wrote that the page with the orders was slow. This          │    tabs.underline                           ‹ row ›  │
-    document shows how to get from there to the cause with kelp, in the order it was        │    tabs.underline_style                ‹ attached ›  │
-    done. The numbers and names are all made up for the explanation.                        │    tabs.fill                                 ‹ on ›  │
+    document shows how to get from there to the cause with kelp, in the order it was        │    tabs.underline_style                ‹ detached ›  │
+    done. The numbers and names are all made up for the explanation.                        │    tabs.fill                                ‹ off ›  │
                                                                                             │    tabs.sort                               ‹ none ›  │
     The first thing is to narrow down when it became slow. A day of logs has about          │    tabs.show                             ‹ always ›  │
     1.2 million lines, and nobody finds anything by reading from the top. kelp reads        │   Theme                                              │
@@ -87,7 +87,7 @@
 
     --since and --until set the range that is read.
   ≡   Files 1     a.md
-▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     ▸ front matter title, owner, updated, tags                                              ╭─ Settings ───────────────────────────────────────────╮
                                                                                             │   config.toml has 2 mistakes                         ┃
     An example: finding a slow response                                                     │   • line 1: text.widht: not a setting; did you mean  ┃
@@ -99,8 +99,8 @@
                                                                                             │    files.open_in                        ‹ new_tab ›  ┃
     The first thing is to narrow down when it became slow. A day of logs has about          │   Tabs                                               ┃
     1.2 million lines, and nobody finds anything by reading from the top. kelp reads        │    tabs.underline                           ‹ row ›  ┃
-    several files in the order of time, so that records in files of their own, such         │    tabs.underline_style                ‹ attached ›  ┃
-    as web.log and db.log, stand next to each other when they happened together.            │    tabs.fill                                 ‹ on ›  ┃
+    several files in the order of time, so that records in files of their own, such         │    tabs.underline_style                ‹ detached ›  ┃
+    as web.log and db.log, stand next to each other when they happened together.            │    tabs.fill                                ‹ off ›  ┃
                                                                                             │    tabs.sort                               ‹ none ›  ┃
     次に、遅かった要求を1つ選び、その要求が通った場所を順にたどります。The two files        │    tabs.show                             ‹ always ›  ┃
     do not have to use the same format. どこで時間を使ったかが分かれば、直す場所も決        │   Theme                                              ┃

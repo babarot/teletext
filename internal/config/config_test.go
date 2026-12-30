@@ -80,7 +80,7 @@ func TestDefaults(t *testing.T) {
 		"table.frame=grid", "details.start=auto",
 		"images.size=normal", "images.remote=true",
 		"files.view=tabs", "files.open_in=new_tab", "tabs.show=always", "tabs.sort=none",
-		"tabs.underline=row", "tabs.underline_style=attached", "tabs.fill=true",
+		"tabs.underline=row", "tabs.underline_style=detached", "tabs.fill=false",
 		"release.check=true",
 		"fonts.latin=", "fonts.japanese=", "open.editor=", "open.url=", "search.migemo_dict=",
 	}

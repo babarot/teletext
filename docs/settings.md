@@ -86,8 +86,8 @@ wrap = false
 | `tabs.show` | `"always"` | show the tabs `always`, or with `auto` only if there are two or more |
 | `tabs.sort` | `"none"` | initial tab order: `none` as given on the command line, or by `name` |
 | `tabs.underline` | `"row"` | the line below the tabs: `none`, only below the `active` one, or across the `row` |
-| `tabs.underline_style` | `"attached"` | where that line is: `attached` to the tabs, or `detached`, with a gap. Use the second if your font does not draw the first well |
-| `tabs.fill` | `true` | fill the active tab with a color. With `false`, only its text is colored |
+| `tabs.underline_style` | `"detached"` | where that line is: `detached`, with a gap, or `attached` to the tabs, which some fonts do not draw well |
+| `tabs.fill` | `false` | fill the active tab with a color. With `false`, only its text and the line below it are colored |
 | `release.check` | `true` | check GitHub for a new version once a day. Release builds only, see [Network access](safety.md#network-access). |
 | `fonts.latin` | `""` | font for diagrams, see [Fonts](#fonts) |
 | `fonts.japanese` | `""` | font for Japanese text in diagrams and math |
@@ -174,7 +174,7 @@ dark = "mine"
 [themes.mine]
 base = "tokyonight"
 heading = "#ff9e64"
-tab_active_bg = "#7aa2f7"
+selected_bg = "#3d59a1"
 ```
 
 The theme also appears in the settings (`,`), and you can use it for a single run with `teletext --theme mine README.md`. To see your changes as you work, keep teletext open next to your editor: the colors update each time you save the file.
@@ -190,7 +190,7 @@ Colors are written as `#` and six hex digits, in quotes. These colors can be set
 | `muted` | less important text, such as comments in code | from `base` |
 | `code` | inline code | from `base` |
 | `keyword` `string` `number` `function` | syntax highlighting | from `base` |
-| `tab_active` `tab_active_bg` | text and background of the active tab, unless `tabs.fill` is `false` | the background color on the heading color |
+| `tab_active` `tab_active_bg` | text and background of the active tab if `tabs.fill` is `true`. If not, it has the heading color | the background color on the heading color |
 | `tab` `tab_bg` | text and background of the other tabs | the muted color, without a background |
 | `button` `button_bg` | text and background of the buttons before the tabs | the text color on a mix of background and text |
 | `selected` `selected_bg` | text and background of the selected row in a list | the text color on a mix of background and text |

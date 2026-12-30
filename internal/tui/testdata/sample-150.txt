@@ -1,13 +1,13 @@
   ≡   Files 1     a.md
-▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     ▸ front matter title                                                                    ╭─ Settings ───────────────────────────────────────────╮
                                                                                             │   Files                                              │
     Sample heading                                                                          │    files.view                              ‹ tabs ›  │
     ━━━━━━━━━━━━━━                                                                          │    files.open_in                        ‹ new_tab ›  │
                                                                                             │   Tabs                                               │
     This text shows what a setting changes. It has bold, italic, struck, code, a link, a n  │    tabs.underline                           ‹ row ›  │
-     Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and  │    tabs.underline_style                ‹ attached ›  │
-    lines wrap when the width, the alignment or the spacing changes.                        │    tabs.fill                                 ‹ on ›  │
+     Ctrl . The paragraph is long on purpose, so that you can see how wide the text is and  │    tabs.underline_style                ‹ detached ›  │
+    lines wrap when the width, the alignment or the spacing changes.                        │    tabs.fill                                ‹ off ›  │
                                                                                             │    tabs.sort                               ‹ none ›  │
     • A list has marks                                                                      │    tabs.show                             ‹ always ›  │
     ☑ and tasks                                                                             │   Theme                                              │
@@ -43,15 +43,15 @@
     ───────
 
   ≡   Files 1     a.md
-▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+────────────────━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     Diagram                                                                                 ╭─ Settings ───────────────────────────────────────────╮
     ───────                                                                                 │   Files                                              │
                                                                                             │    files.view                              ‹ tabs ›  │
                                                                                             │    files.open_in                        ‹ new_tab ›  │
                                                                                             │   Tabs                                               │
                                                                                             │    tabs.underline                           ‹ row ›  │
-                                                                                            │    tabs.underline_style                ‹ attached ›  │
-                                                                                            │    tabs.fill                                 ‹ on ›  │
+                                                                                            │    tabs.underline_style                ‹ detached ›  │
+                                                                                            │    tabs.fill                                ‹ off ›  │
                                                                                             │    tabs.sort                               ‹ none ›  │
     Image                                                                                   │    tabs.show                             ‹ always ›  │
     ─────                                                                                   │   Theme                                              │

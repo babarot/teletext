@@ -74,8 +74,8 @@ m 800000 on 252729
 │   files.open_in                                         ‹ new_tab › ┃	c1d56g3d7g4
 │  Tabs                                                               ┃	c1f6d63g1
 │   tabs.underline                                            ‹ row › ┃	c1d60g3d3g4
-│   tabs.underline_style                                 ‹ attached › │	c1d55g3d8g3c1
-│   tabs.fill                                                  ‹ on › │	c1d61g3d2g3c1
+│   tabs.underline_style                                 ‹ detached › │	c1d55g3d8g3c1
+│   tabs.fill                                                 ‹ off › │	c1d60g3d3g3c1
 │   tabs.sort                                                ‹ none › │	c1d59g3d4g3c1
 │ ● tabs.show                                                ‹ auto › │	c1k3d56g3d4g3c1
 │  Theme                                                              │	c1f7d62c1
